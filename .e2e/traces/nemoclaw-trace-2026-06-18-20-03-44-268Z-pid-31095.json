@@ -1,0 +1,151 @@
+{
+  "resource_spans": [
+    {
+      "resource": {
+        "attributes": {
+          "service.name": "nemoclaw",
+          "service.version": "unknown",
+          "host.type": "Linux",
+          "os.platform": "linux",
+          "process.pid": 31095,
+          "ci": false
+        }
+      },
+      "scope_spans": [
+        {
+          "scope": {
+            "name": "nemoclaw.onboard",
+            "version": "1.0.0"
+          },
+          "spans": [
+            {
+              "trace_id": "8c1e274a021decdc44ccf7e0caec38ce",
+              "span_id": "332401fe43b72381",
+              "name": "nemoclaw.onboard",
+              "kind": "INTERNAL",
+              "start_time_unix_nano": "1781813024268000000",
+              "status": {
+                "code": "ERROR",
+                "message": "process exited with code 1"
+              },
+              "attributes": {
+                "resume": false,
+                "fresh": false,
+                "non_interactive": true,
+                "agent": "hermes",
+                "trace_enabled": true,
+                "trace_file_enabled": false,
+                "trace_dir_enabled": false
+              },
+              "events": [],
+              "end_time_unix_nano": "1781813033623000000",
+              "duration_ms": 9355
+            },
+            {
+              "trace_id": "8c1e274a021decdc44ccf7e0caec38ce",
+              "span_id": "4451ed8c744a7bd6",
+              "parent_span_id": "332401fe43b72381",
+              "name": "nemoclaw.onboard.phase.preflight",
+              "kind": "INTERNAL",
+              "start_time_unix_nano": "1781813024279000000",
+              "status": {
+                "code": "OK"
+              },
+              "attributes": {},
+              "events": [],
+              "end_time_unix_nano": "1781813027075000000",
+              "duration_ms": 2796
+            },
+            {
+              "trace_id": "8c1e274a021decdc44ccf7e0caec38ce",
+              "span_id": "c241004261ad2488",
+              "parent_span_id": "332401fe43b72381",
+              "name": "nemoclaw.onboard.phase.provider_selection",
+              "kind": "INTERNAL",
+              "start_time_unix_nano": "1781813027316000000",
+              "status": {
+                "code": "OK"
+              },
+              "attributes": {
+                "sandbox_name": "nous-hackathon-hermes",
+                "agent": "hermes"
+              },
+              "events": [],
+              "end_time_unix_nano": "1781813032022000000",
+              "duration_ms": 4706
+            },
+            {
+              "trace_id": "8c1e274a021decdc44ccf7e0caec38ce",
+              "span_id": "b5ca7921e62e4c55",
+              "parent_span_id": "332401fe43b72381",
+              "name": "nemoclaw.onboard.phase.inference",
+              "kind": "INTERNAL",
+              "start_time_unix_nano": "1781813032959000000",
+              "status": {
+                "code": "OK"
+              },
+              "attributes": {
+                "sandbox_name": "nous-hackathon-hermes",
+                "provider": "hermes-provider",
+                "model": "nvidia/nemotron-3-ultra:free",
+                "credential_env": "OPENAI_API_KEY"
+              },
+              "events": [],
+              "end_time_unix_nano": "1781813033073000000",
+              "duration_ms": 114
+            },
+            {
+              "trace_id": "8c1e274a021decdc44ccf7e0caec38ce",
+              "span_id": "a5bc9231b6526cd0",
+              "parent_span_id": "332401fe43b72381",
+              "name": "nemoclaw.onboard.phase.sandbox",
+              "kind": "INTERNAL",
+              "start_time_unix_nano": "1781813033274000000",
+              "status": {
+                "code": "ERROR",
+                "message": "process exited with code 1"
+              },
+              "attributes": {
+                "sandbox_name": "nous-hackathon-hermes",
+                "provider": "hermes-provider",
+                "model": "nvidia/nemotron-3-ultra:free",
+                "agent": "hermes"
+              },
+              "events": [],
+              "end_time_unix_nano": "1781813033623000000",
+              "duration_ms": 349
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "trace_id": "8c1e274a021decdc44ccf7e0caec38ce",
+    "generated_at": "2026-06-18T20:03:53.623Z",
+    "total_duration_ms": 9355,
+    "slowest_spans": [
+      {
+        "name": "nemoclaw.onboard.phase.provider_selection",
+        "duration_ms": 4706,
+        "status": "OK"
+      },
+      {
+        "name": "nemoclaw.onboard.phase.preflight",
+        "duration_ms": 2796,
+        "status": "OK"
+      },
+      {
+        "name": "nemoclaw.onboard.phase.sandbox",
+        "duration_ms": 349,
+        "status": "ERROR"
+      },
+      {
+        "name": "nemoclaw.onboard.phase.inference",
+        "duration_ms": 114,
+        "status": "OK"
+      }
+    ],
+    "output_path": "/mnt/f/HermesVision/NousHackathon/.e2e/traces/nemoclaw-trace-2026-06-18-20-03-44-268Z-pid-31095.json"
+  }
+}

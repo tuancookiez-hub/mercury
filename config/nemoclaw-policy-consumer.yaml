@@ -1,0 +1,45 @@
+# NemoClaw Network Policy — Consumer Mode
+# Hermes Shopper: Personal shopping agent
+
+network:
+  allowed:
+    - "127.0.0.1:8081"      # ACP merchantserver
+    - "api.stripe.com"           # Stripe API
+    - "mcp.stripe.com"           # Stripe MCP server
+    - "api.openai.com"           # Inference provider (if using OpenAI)
+    - "integrate.api.nvidia.com" # Inference provider (if using NVIDIA)
+  blocked:
+    - "*"                        # Default deny all other traffic
+
+spend_policy:
+  mode: consumer
+  max_per_transaction: 50000     # RM500.00 (in cents)
+  max_daily: 100000              # RM1000.00
+  auto_approve_below: 20000      # RM200.00 — auto-buy
+  require_approval_above: 20000  # RM200.00 — ask user
+  require_dual_approval: false
+
+credentials:
+  - key: stripe_api_key
+    description: "Stripe restricted API key (rk_test_...)"
+    injected_at_runtime: true
+    stored_to_disk: false
+  - key: acp_merchant_url
+    description: "ACP merchant endpoint URL"
+    injected_at_runtime: true
+
+payment_rails:
+  stripe:
+    enabled: true
+    environment: test
+  alipay:
+    enabled: false               # Blocked by NemoClaw
+  wechat_pay:
+    enabled: false               # Blocked by NemoClaw
+  unionpay:
+    enabled: false               # Blocked by NemoClaw
+
+audit:
+  retain_days: 30
+  format: markdown
+  path: docs/audits/

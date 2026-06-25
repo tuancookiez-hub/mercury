@@ -1,0 +1,24 @@
+services:
+  buyer:
+    build: ./sandboxes/community
+    environment:
+      HERMES_TIER: community
+      BUYER_DASHBOARD_PORT: "8095"
+    ports:
+      - "8095:8095"
+
+  merchant:
+    build: ./sandboxes/enterprise
+    environment:
+      HERMES_TIER: enterprise
+      MERCHANT_DASHBOARD_PORT: "8096"
+    ports:
+      - "8096:8096"
+
+  acp-server:
+    build: ./sandboxes/enterprise
+    environment:
+      HERMES_TIER: enterprise
+    command: ["hermes-acp-server", "--merchant-id", "bobs-pc-parts", "--port", "8081"]
+    ports:
+      - "8081:8081"

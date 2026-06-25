@@ -1,0 +1,70 @@
+preset:
+  name: acp-registry-alice
+  description: "ACP merchant Alice (8082) + registry (8090) access for buyer"
+
+network_policies:
+  acp_alice:
+    name: acp_alice
+    endpoints:
+      - host: host.openshell.internal
+        port: 8082
+        protocol: rest
+        enforcement: enforce
+        allowed_ips:
+          - 10.0.0.0/8
+          - 172.16.0.0/12
+          - 192.168.0.0/16
+          - fd00::/8
+        rules:
+          - allow: { method: GET, path: "/**" }
+          - allow: { method: POST, path: "/**" }
+      - host: host.docker.internal
+        port: 8082
+        protocol: rest
+        enforcement: enforce
+        allowed_ips:
+          - 10.0.0.0/8
+          - 172.16.0.0/12
+          - 192.168.0.0/16
+          - fd00::/8
+        rules:
+          - allow: { method: GET, path: "/**" }
+          - allow: { method: POST, path: "/**" }
+    binaries:
+      - path: /usr/bin/python3
+      - path: /usr/local/bin/python3
+      - path: /opt/hermes/.venv/bin/python
+      - path: /usr/bin/curl
+
+  acp_registry:
+    name: acp_registry
+    endpoints:
+      - host: host.openshell.internal
+        port: 8090
+        protocol: rest
+        enforcement: enforce
+        allowed_ips:
+          - 10.0.0.0/8
+          - 172.16.0.0/12
+          - 192.168.0.0/16
+          - fd00::/8
+        rules:
+          - allow: { method: GET, path: "/**" }
+          - allow: { method: POST, path: "/**" }
+      - host: host.docker.internal
+        port: 8090
+        protocol: rest
+        enforcement: enforce
+        allowed_ips:
+          - 10.0.0.0/8
+          - 172.16.0.0/12
+          - 192.168.0.0/16
+          - fd00::/8
+        rules:
+          - allow: { method: GET, path: "/**" }
+          - allow: { method: POST, path: "/**" }
+    binaries:
+      - path: /usr/bin/python3
+      - path: /usr/local/bin/python3
+      - path: /opt/hermes/.venv/bin/python
+      - path: /usr/bin/curl

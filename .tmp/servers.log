@@ -1,0 +1,58 @@
+Starting registry on 8090...
+Merchant registry running on http://0.0.0.0:8090
+Registered merchants: ['bobs-pc-parts', 'alices-office-supplies']
+Starting Bob's PC Parts on 8081...
+Starting Alice's Office Supplies on 8082...
+ACP Merchant Server: Bob's PC Parts (bobs-pc-parts)
+  Listening:   http://0.0.0.0:8081
+  Discovery:   http://127.0.0.1:8081/.well-known/acp.json
+  Products:    http://127.0.0.1:8081/acp/feed/products
+  Dashboard:   http://127.0.0.1:8081/dashboard
+  Catalog:     3 products from F:\HermesVision\NousHackathon\src\hermes-skills\merchants\bobs-pc-parts\products.json
+  Database:    F:\HermesVision\NousHackathon\data\acp_orders_bobs-pc-parts.db
+  Stripe:      test mode (Checkout Sessions)
+
+
+=== Server Status ===
+Registry:  http://127.0.0.1:8090  (PID 2603)
+Bob:       http://127.0.0.1:8081  (PID 2605)
+Alice:     http://127.0.0.1:8082  (PID 2628)
+
+127.0.0.1 - - [20/Jun/2026 18:44:02] "GET /health HTTP/1.1" 200 -
+{
+  "status": "ok",
+  "merchants": 2
+}
+[bobs-pc-parts] GET /health HTTP/1.1
+{
+  "status": "ok",
+  "merchant": "bobs-pc-parts",
+  "products": 3,
+  "stripe": "connected"
+}
+ACP Merchant Server: Alice's Office Supplies (alices-office-supplies)
+  Listening:   http://0.0.0.0:8082
+  Discovery:   http://127.0.0.1:8082/.well-known/acp.json
+  Products:    http://127.0.0.1:8082/acp/feed/products
+  Dashboard:   http://127.0.0.1:8082/dashboard
+  Catalog:     3 products from F:\HermesVision\NousHackathon\src\hermes-skills\merchants\alices-office-supplies\products.json
+  Database:    F:\HermesVision\NousHackathon\data\acp_orders_alices-office-supplies.db
+  Stripe:      test mode (Checkout Sessions)
+
+[alices-office-supplies] GET /health HTTP/1.1
+{
+  "status": "ok",
+  "merchant": "alices-office-supplies",
+  "products": 3,
+  "stripe": "connected"
+}
+
+Dashboards:
+  Bob:   http://127.0.0.1:8081/dashboard
+  Alice: http://127.0.0.1:8082/dashboard
+127.0.0.1 - - [20/Jun/2026 18:44:11] "GET /health HTTP/1.1" 200 -
+[bobs-pc-parts] GET /health HTTP/1.1
+[alices-office-supplies] GET /health HTTP/1.1
+[alices-office-supplies] GET /dashboard HTTP/1.1
+[alices-office-supplies] GET /assets/logo.png HTTP/1.1
+[alices-office-supplies] GET /dashboard HTTP/1.1

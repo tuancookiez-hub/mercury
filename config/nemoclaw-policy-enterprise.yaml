@@ -1,0 +1,56 @@
+# NemoClaw Network Policy — Enterprise Mode
+# Hermes Shopper: B2B bulk procurement agent
+
+network:
+  allowed:
+    - "127.0.0.1:8081"            # ACP merchant server
+    - "api.stripe.com"             # Stripe API
+    - "mcp.stripe.com"             # Stripe MCP server
+    - "api.openai.com"             # Inference provider
+    - "integrate.api.nvidia.com"   # NVIDIA inference
+    - "*.acp-merchants.com"        # External ACP merchants (enterprise)
+    - "*.acp-bulk-suppliers.com"   # Bulk supplier ACP endpoints
+  blocked:
+    - "*"
+
+spend_policy:
+  mode: enterprise
+  max_per_transaction: 5000000     # RM50,000.00
+  max_daily: 10000000              # RM100,000.00
+  auto_approve_below: 100000       # RM1,000.00
+  require_approval_above: 500000   # RM5,000.00
+  require_dual_approval_above: 2000000  # RM20,000.00
+  require_dual_approval: true
+
+credentials:
+  - key: stripe_api_key
+    description: "Stripe restricted API key (rk_live_... or rk_test_...)"
+    injected_at_runtime: true
+    stored_to_disk: false
+  - key: enterprise_cost_center
+    description: "Department/cost center code"
+    injected_at_runtime: true
+  - key: acp_merchant_url
+    description: "ACP merchant endpoint URL"
+    injected_at_runtime: true
+
+payment_rails:
+  stripe:
+    enabled: true
+    environment: test              # Switch to live for production
+  alipay:
+    enabled: false
+  wechat_pay:
+    enabled: false
+  unionpay:
+    enabled: false
+
+audit:
+  retain_days: 365                 # Enterprise compliance: 1 year
+  format: markdown+json            # Compliance-ready format
+  path: docs/audits/enterprise/
+  include:
+    - approval_chain
+    - cost_center
+    - compliance_metadata
+    - supplier_verification

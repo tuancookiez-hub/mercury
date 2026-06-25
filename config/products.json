@@ -1,0 +1,222 @@
+[
+  {
+    "id": "prod_keyboard_keychron_k8",
+    "title": "Keychron K8 TKL Mechanical Keyboard",
+    "description": "Wireless/wired mechanical keyboard with TKL layout, Gateron Brown tactile switches, RGB backlight, 4000mAh battery.",
+    "category": "keyboard",
+    "variants": [
+      {
+        "id": "sku_keychron_k8_brown",
+        "title": "Keychron K8 - Brown Switch / TKL",
+        "price": { "amount": 17900, "currency": "MYR" },
+        "availability": { "available": true, "status": "in_stock" },
+        "variant_options": [
+          { "name": "Switch", "value": "Tactile (Brown)" },
+          { "name": "Size", "value": "TKL (87 keys)" },
+          { "name": "Connection", "value": "Wireless + Wired" }
+        ],
+        "seller": { "name": "TechStore MY" }
+      },
+      {
+        "id": "sku_keychron_k8_red",
+        "title": "Keychron K8 - Red Switch / TKL",
+        "price": { "amount": 17900, "currency": "MYR" },
+        "availability": { "available": true, "status": "in_stock" },
+        "variant_options": [
+          { "name": "Switch", "value": "Linear (Red)" },
+          { "name": "Size", "value": "TKL (87 keys)" },
+          { "name": "Connection", "value": "Wireless + Wired" }
+        ],
+        "seller": { "name": "TechStore MY" }
+      }
+    ],
+    "media": [{ "type": "image", "url": "https://placehold.co/400x300/333/fff?text=Keychron+K8", "alt_text": "Keychron K8 TKL Keyboard" }],
+    "external_references": [
+      { "source": "Shopee", "price": 16500, "currency": "MYR", "note": "Cheaper but no Stripe/ACP" },
+      { "source": "Lazada", "price": 17200, "currency": "MYR", "note": "Slightly cheaper but no Stripe/ACP" },
+      { "source": "Amazon MY", "price": 18900, "currency": "MYR", "note": "More expensive" }
+    ]
+  },
+  {
+    "id": "prod_keyboard_redragon_k552",
+    "title": "Redragon K552 Kumara Mechanical Keyboard",
+    "description": "Budget mechanical keyboard with TKL layout, Outemu Red linear switches, rainbow LED backlight, wired only.",
+    "category": "keyboard",
+    "variants": [
+      {
+        "id": "sku_redragon_k552_red",
+        "title": "Redragon K552 - Red Switch / TKL",
+        "price": { "amount": 8900, "currency": "MYR" },
+        "availability": { "available": true, "status": "in_stock" },
+        "variant_options": [
+          { "name": "Switch", "value": "Linear (Red)" },
+          { "name": "Size", "value": "TKL (87 keys)" },
+          { "name": "Connection", "value": "Wired" }
+        ],
+        "seller": { "name": "GadgetsMY" }
+      },
+      {
+        "id": "sku_redragon_k552_blue",
+        "title": "Redragon K552 - Blue Switch / TKL",
+        "price": { "amount": 8900, "currency": "MYR" },
+        "availability": { "available": true, "status": "in_stock" },
+        "variant_options": [
+          { "name": "Switch", "value": "Clicky (Blue)" },
+          { "name": "Size", "value": "TKL (87 keys)" },
+          { "name": "Connection", "value": "Wired" }
+        ],
+        "seller": { "name": "GadgetsMY" }
+      }
+    ],
+    "media": [{ "type": "image", "url": "https://placehold.co/400x300/333/fff?text=Redragon+K552", "alt_text": "Redragon K552 Keyboard" }],
+    "external_references": [
+      { "source": "Shopee", "price": 7500, "currency": "MYR", "note": "Cheaper but no Stripe/ACP" },
+      { "source": "Lazada", "price": 8200, "currency": "MYR", "note": "Slightly cheaper but no Stripe/ACP" }
+    ]
+  },
+  {
+    "id": "prod_keyboard_royalkludge_rk71",
+    "title": "Royal Kludge RK71 Mechanical Keyboard",
+    "description": "Compact 71-key mechanical keyboard with Brown tactile switches, wireless Bluetooth + wired, hot-swappable.",
+    "category": "keyboard",
+    "variants": [
+      {
+        "id": "sku_rk71_brown",
+        "title": "Royal Kludge RK71 - Brown Switch",
+        "price": { "amount": 14900, "currency": "MYR" },
+        "availability": { "available": true, "status": "in_stock" },
+        "variant_options": [
+          { "name": "Switch", "value": "Tactile (Brown)" },
+          { "name": "Size", "value": "71 keys (compact)" },
+          { "name": "Connection", "value": "Wireless + Wired" }
+        ],
+        "seller": { "name": "GadgetsMY" }
+      }
+    ],
+    "media": [{ "type": "image", "url": "https://placehold.co/400x300/333/fff?text=RK71", "alt_text": "Royal Kludge RK71 Keyboard" }],
+    "external_references": [
+      { "source": "Shopee", "price": 13500, "currency": "MYR", "note": "Cheaper but no Stripe/ACP" },
+      { "source": "Lazada", "price": 14200, "currency": "MYR", "note": "Slightly cheaper but no Stripe/ACP" }
+    ]
+  },
+  {
+    "id": "prod_mouse_logitech_g304",
+    "title": "Logitech G304 Wireless Gaming Mouse",
+    "description": "Wireless gaming mouse with HERO sensor, 12000 DPI, 250hr battery, 6 programmable buttons.",
+    "category": "mouse",
+    "variants": [
+      {
+        "id": "sku_g304_black",
+        "title": "Logitech G304 - Black",
+        "price": { "amount": 12900, "currency": "MYR" },
+        "availability": { "available": true, "status": "in_stock" },
+        "variant_options": [
+          { "name": "Color", "value": "Black" },
+          { "name": "DPI", "value": "12000" },
+          { "name": "Connection", "value": "Wireless" }
+        ],
+        "seller": { "name": "TechStore MY" }
+      }
+    ],
+    "media": [{ "type": "image", "url": "https://placehold.co/400x300/333/fff?text=G304", "alt_text": "Logitech G304 Mouse" }],
+    "external_references": [
+      { "source": "Shopee", "price": 11500, "currency": "MYR", "note": "Cheaper but no Stripe/ACP" },
+      { "source": "Lazada", "price": 11900, "currency": "MYR", "note": "Slightly cheaper but no Stripe/ACP" }
+    ]
+  },
+  {
+    "id": "prod_usbc_hub_anker",
+    "title": "Anker 555 USB-C Hub (8-in-1)",
+    "description": "8-in-1 USB-C hub with HDMI 4K, USB 3.0, PD charging, SD card reader, Ethernet.",
+    "category": "accessory",
+    "variants": [
+      {
+        "id": "sku_anker_555",
+        "title": "Anker 555 8-in-1 USB-C Hub",
+        "price": { "amount": 15900, "currency": "MYR" },
+        "availability": { "available": true, "status": "in_stock" },
+        "variant_options": [
+          { "name": "Ports", "value": "8-in-1" },
+          { "name": "HDMI", "value": "4K@60Hz" }
+        ],
+        "seller": { "name": "TechStore MY" }
+      }
+    ],
+    "media": [{ "type": "image", "url": "https://placehold.co/400x300/333/fff?text=Anker+555", "alt_text": "Anker 555 USB-C Hub" }],
+    "external_references": [
+      { "source": "Shopee", "price": 14000, "currency": "MYR", "note": "Cheaper but no Stripe/ACP" },
+      { "source": "Lazada", "price": 14800, "currency": "MYR", "note": "Slightly cheaper but no Stripe/ACP" }
+    ]
+  },
+  {
+    "id": "prod_webcam_logitech_c920",
+    "title": "Logitech C920 HD Pro Webcam",
+    "description": "1080p HD webcam with autofocus, dual stereo mics, auto light correction.",
+    "category": "accessory",
+    "variants": [
+      {
+        "id": "sku_c920",
+        "title": "Logitech C920 HD Pro Webcam",
+        "price": { "amount": 22900, "currency": "MYR" },
+        "availability": { "available": true, "status": "in_stock" },
+        "variant_options": [
+          { "name": "Resolution", "value": "1080p" },
+          { "name": "Microphone", "value": "Dual stereo" }
+        ],
+        "seller": { "name": "TechStore MY" }
+      }
+    ],
+    "media": [{ "type": "image", "url": "https://placehold.co/400x300/333/fff?text=C920", "alt_text": "Logitech C920 Webcam" }],
+    "external_references": [
+      { "source": "Shopee", "price": 19900, "currency": "MYR", "note": "Cheaper but no Stripe/ACP" },
+      { "source": "Lazada", "price": 21500, "currency": "MYR", "note": "Slightly cheaper but no Stripe/ACP" }
+    ]
+  },
+  {
+    "id": "prod_headset_hyperx_cloud2",
+    "title": "HyperX Cloud II Gaming Headset",
+    "description": "7.1 surround sound gaming headset with memory foam ear cushions, noise-cancelling microphone, aluminum frame.",
+    "category": "accessory",
+    "variants": [
+      {
+        "id": "sku_cloud2_black",
+        "title": "HyperX Cloud II - Black",
+        "price": { "amount": 29900, "currency": "MYR" },
+        "availability": { "available": true, "status": "in_stock" },
+        "variant_options": [
+          { "name": "Color", "value": "Black" },
+          { "name": "Surround", "value": "7.1 Virtual" }
+        ],
+        "seller": { "name": "TechStore MY" }
+      }
+    ],
+    "media": [{ "type": "image", "url": "https://placehold.co/400x300/333/fff?text=Cloud+II", "alt_text": "HyperX Cloud II Headset" }],
+    "external_references": [
+      { "source": "Shopee", "price": 26900, "currency": "MYR", "note": "Cheaper but no Stripe/ACP" },
+      { "source": "Lazada", "price": 28500, "currency": "MYR", "note": "Slightly cheaper but no Stripe/ACP" }
+    ]
+  },
+  {
+    "id": "prod_mousepad_xl",
+    "title": "Extended XL Gaming Mouse Pad",
+    "description": "900x400mm extended gaming mouse pad with anti-slip base, waterproof surface, stitched edges.",
+    "category": "accessory",
+    "variants": [
+      {
+        "id": "sku_mousepad_xl_black",
+        "title": "XL Mouse Pad - Black",
+        "price": { "amount": 3500, "currency": "MYR" },
+        "availability": { "available": true, "status": "in_stock" },
+        "variant_options": [
+          { "name": "Color", "value": "Black" },
+          { "name": "Size", "value": "900x400mm" }
+        ],
+        "seller": { "name": "GadgetsMY" }
+      }
+    ],
+    "media": [{ "type": "image", "url": "https://placehold.co/400x300/333/fff?text=Mousepad+XL", "alt_text": "XL Gaming Mouse Pad" }],
+    "external_references": [
+      { "source": "Shopee", "price": 2500, "currency": "MYR", "note": "Cheaper but no Stripe/ACP" }
+    ]
+  }
+]

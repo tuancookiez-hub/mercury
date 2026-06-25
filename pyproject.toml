@@ -1,0 +1,54 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hermes-acp"
+version = "0.3.0"
+description = "NemoHermes ACP Exchange — AI-to-AI commerce demo (buyer/merchant dashboards + ACP server) with tiered editions"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [
+    { name = "Nous Hermes Networks" },
+]
+keywords = ["acp", "agentic-commerce", "ai-agents", "stripe", "hackathon"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Office/Business :: Financial",
+    "Topic :: Internet :: WWW/HTTP :: HTTP Servers",
+]
+
+# Stdlib-only. We intentionally do not pin anything beyond the standard
+# library so this stays a zero-install demo project. (Stripe is only used
+# at runtime by merchant sandboxes that already vendor it.)
+dependencies = []
+
+[project.optional-dependencies]
+# Convenience extra: pulls in PyYAML for users who want YAML config files
+# instead of the default JSON. The application itself never imports yaml
+# directly — it uses a tiny ad-hoc loader if `pyyaml` is present.
+yaml = ["PyYAML>=6.0"]
+
+[project.scripts]
+hermes-buyer-dashboard   = "buyer_dashboard:main"
+hermes-merchant-dashboard = "combined_merchant_dashboard:main"
+hermes-acp-server        = "acp_server:main"
+
+[tool.setuptools]
+# We don't ship a package layout yet — console scripts point at top-level
+# modules that exist in the repo at runtime via PYTHONPATH. Setting
+# py-modules to empty disables auto-discovery so `pip install -e .` works
+# even though the modules live in src/hermes-skills/.../scripts/.
+py-modules = []
+
+[tool.setuptools.packages.find]
+where = ["src/hermes-skills"]
+include = ["*"]
+namespaces = true

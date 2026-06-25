@@ -1,0 +1,106 @@
+# NemoClaw Network Policy — Merchant Sandbox
+# Hermes ACP Merchant: hosts product feed and creates Stripe checkout sessions
+
+version: 9
+
+filesystem_policy:
+  include_workdir: true
+  read_only:
+    - /usr
+    - /lib
+    - /opt/hermes
+    - /dev/urandom
+    - /app
+    - /etc
+    - /var/log
+    - /usr/lib/wsl
+    - /sandbox/skills/merchant
+  read_write:
+    - /sandbox
+    - /tmp
+    - /dev/null
+    - /sandbox/.hermes
+    - /proc
+    - /dev/dxg
+    - /sandbox/data
+
+landlock:
+  compatibility: best_effort
+
+process:
+  run_as_user: sandbox
+  run_as_group: sandbox
+
+network_policies:
+  stripe:
+    name: stripe
+    endpoints:
+      - host: api.stripe.com
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        rules:
+          - allow: { method: GET, path: "/v1/**" }
+          - allow: { method: POST, path: "/v1/**" }
+          - allow: { method: DELETE, path: "/v1/**" }
+    binaries:
+      - path: /usr/bin/python3
+      - path: /usr/local/bin/python3
+      - path: /opt/hermes/.venv/bin/python
+
+  registry:
+    name: registry
+    endpoints:
+      - host: host.docker.internal
+        port: 8090
+        protocol: rest
+        enforcement: enforce
+        rules:
+          - allow: { method: GET, path: "/merchants/**" }
+          - allow: { method: POST, path: "/merchants/**" }
+          - allow: { method: PUT, path: "/merchants/**" }
+    binaries:
+      - path: /usr/bin/python3
+      - path: /usr/local/bin/python3
+      - path: /opt/hermes/.venv/bin/python
+      - path: /usr/bin/curl
+
+  managed_inference:
+    name: managed_inference
+    endpoints:
+      - host: inference.local
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        rules:
+          - allow: { method: POST, path: "/v1/chat/completions" }
+          - allow: { method: POST, path: "/v1/completions" }
+          - allow: { method: POST, path: "/v1/embeddings" }
+          - allow: { method: GET, path: "/v1/models" }
+          - allow: { method: GET, path: "/v1/models/**" }
+    binaries:
+      - path: /usr/local/bin/hermes
+      - path: /usr/bin/python3*
+      - path: /opt/hermes/.venv/bin/python
+
+  nous_research:
+    name: nous_research
+    endpoints:
+      - host: nousresearch.com
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        rules:
+          - allow: { method: GET, path: "/**" }
+          - allow: { method: POST, path: "/**" }
+      - host: hermes-agent.nousresearch.com
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        rules:
+          - allow: { method: GET, path: "/**" }
+          - allow: { method: POST, path: "/**" }
+    binaries:
+      - path: /usr/local/bin/hermes
+      - path: /usr/bin/python3*
+      - path: /opt/hermes/.venv/bin/python

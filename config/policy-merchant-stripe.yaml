@@ -1,0 +1,53 @@
+preset:
+  name: acp-merchant-stripe
+  description: "ACP merchant: Stripe API + registry access"
+
+network_policies:
+  stripe:
+    name: stripe
+    endpoints:
+      - host: api.stripe.com
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        rules:
+          - allow: { method: GET, path: "/v1/**" }
+          - allow: { method: POST, path: "/v1/**" }
+          - allow: { method: DELETE, path: "/v1/**" }
+    binaries:
+      - path: /usr/bin/python3
+      - path: /usr/local/bin/python3
+      - path: /opt/hermes/.venv/bin/python
+
+  registry:
+    name: registry
+    endpoints:
+      - host: host.openshell.internal
+        port: 8090
+        protocol: rest
+        enforcement: enforce
+        allowed_ips:
+          - 10.0.0.0/8
+          - 172.16.0.0/12
+          - 192.168.0.0/16
+          - fd00::/8
+        rules:
+          - allow: { method: GET, path: "/merchants/**" }
+          - allow: { method: POST, path: "/merchants/**" }
+      - host: host.docker.internal
+        port: 8090
+        protocol: rest
+        enforcement: enforce
+        allowed_ips:
+          - 10.0.0.0/8
+          - 172.16.0.0/12
+          - 192.168.0.0/16
+          - fd00::/8
+        rules:
+          - allow: { method: GET, path: "/merchants/**" }
+          - allow: { method: POST, path: "/merchants/**" }
+    binaries:
+      - path: /usr/bin/python3
+      - path: /usr/local/bin/python3
+      - path: /opt/hermes/.venv/bin/python
+      - path: /usr/bin/curl

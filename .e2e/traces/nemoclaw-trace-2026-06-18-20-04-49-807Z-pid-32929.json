@@ -1,0 +1,1147 @@
+{
+  "resource_spans": [
+    {
+      "resource": {
+        "attributes": {
+          "service.name": "nemoclaw",
+          "service.version": "unknown",
+          "host.type": "Linux",
+          "os.platform": "linux",
+          "process.pid": 32929,
+          "ci": false
+        }
+      },
+      "scope_spans": [
+        {
+          "scope": {
+            "name": "nemoclaw.onboard",
+            "version": "1.0.0"
+          },
+          "spans": [
+            {
+              "trace_id": "923ad4492615ad3b3f549ba4d6628588",
+              "span_id": "f89442effef4bc8e",
+              "name": "nemoclaw.onboard",
+              "kind": "INTERNAL",
+              "start_time_unix_nano": "1781813089808000000",
+              "status": {
+                "code": "ERROR",
+                "message": "process exited with code 1"
+              },
+              "attributes": {
+                "resume": false,
+                "fresh": false,
+                "non_interactive": true,
+                "agent": "hermes",
+                "trace_enabled": true,
+                "trace_file_enabled": false,
+                "trace_dir_enabled": false
+              },
+              "events": [],
+              "end_time_unix_nano": "1781813593287000000",
+              "duration_ms": 503479
+            },
+            {
+              "trace_id": "923ad4492615ad3b3f549ba4d6628588",
+              "span_id": "7ac7814f3ef8cc62",
+              "parent_span_id": "f89442effef4bc8e",
+              "name": "nemoclaw.onboard.phase.preflight",
+              "kind": "INTERNAL",
+              "start_time_unix_nano": "1781813089815000000",
+              "status": {
+                "code": "OK"
+              },
+              "attributes": {},
+              "events": [],
+              "end_time_unix_nano": "1781813092495000000",
+              "duration_ms": 2680
+            },
+            {
+              "trace_id": "923ad4492615ad3b3f549ba4d6628588",
+              "span_id": "5d59b82905c18137",
+              "parent_span_id": "f89442effef4bc8e",
+              "name": "nemoclaw.onboard.phase.provider_selection",
+              "kind": "INTERNAL",
+              "start_time_unix_nano": "1781813092783000000",
+              "status": {
+                "code": "OK"
+              },
+              "attributes": {
+                "sandbox_name": "nous-hackathon-hermes",
+                "agent": "hermes"
+              },
+              "events": [],
+              "end_time_unix_nano": "1781813097455000000",
+              "duration_ms": 4672
+            },
+            {
+              "trace_id": "923ad4492615ad3b3f549ba4d6628588",
+              "span_id": "52b23b0d013a4aaa",
+              "parent_span_id": "f89442effef4bc8e",
+              "name": "nemoclaw.onboard.phase.inference",
+              "kind": "INTERNAL",
+              "start_time_unix_nano": "1781813098201000000",
+              "status": {
+                "code": "OK"
+              },
+              "attributes": {
+                "sandbox_name": "nous-hackathon-hermes",
+                "provider": "hermes-provider",
+                "model": "nvidia/nemotron-3-ultra:free",
+                "credential_env": "OPENAI_API_KEY"
+              },
+              "events": [],
+              "end_time_unix_nano": "1781813098306000000",
+              "duration_ms": 105
+            },
+            {
+              "trace_id": "923ad4492615ad3b3f549ba4d6628588",
+              "span_id": "0b64524a1858c52b",
+              "parent_span_id": "f89442effef4bc8e",
+              "name": "nemoclaw.onboard.phase.sandbox",
+              "kind": "INTERNAL",
+              "start_time_unix_nano": "1781813098334000000",
+              "status": {
+                "code": "ERROR",
+                "message": "process exited with code 1"
+              },
+              "attributes": {
+                "sandbox_name": "nous-hackathon-hermes",
+                "provider": "hermes-provider",
+                "model": "nvidia/nemotron-3-ultra:free",
+                "agent": "hermes"
+              },
+              "events": [
+                {
+                  "name": "sandbox_create_phase",
+                  "time_unix_nano": "1781813099619000000",
+                  "attributes": {
+                    "phase": "build",
+                    "elapsed_seconds": 0
+                  }
+                },
+                {
+                  "name": "docker_build_step_start",
+                  "time_unix_nano": "1781813100096000000",
+                  "attributes": {
+                    "step": "Step 1/47",
+                    "index": 1,
+                    "total": 47,
+                    "instruction": "ARG BASE_IMAGE=ghcr.io/nvidia/nemoclaw/hermes-sandbox-base@sha256:7595d38c321a0b44eebd071ad49a62a344383c62ceb403e30b7898fccf2be421"
+                  }
+                },
+                {
+                  "name": "docker_build_step_end",
+                  "time_unix_nano": "1781813100097000000",
+                  "attributes": {
+                    "status": "completed",
+                    "step": "Step 1/47",
+                    "instruction": "ARG BASE_IMAGE=ghcr.io/nvidia/nemoclaw/hermes-sandbox-base@sha256:7595d38c321a0b44eebd071ad49a62a344383c62ceb403e30b7898fccf2be421",
+                    "duration_ms": 1
+                  }
+                },
+                {
+                  "name": "docker_build_step_start",
+                  "time_unix_nano": "1781813100097000000",
+                  "attributes": {
+                    "step": "Step 2/47",
+                    "index": 2,
+                    "total": 47,
+                    "instruction": "FROM ${BASE_IMAGE}"
+                  }
+                },
+                {
+                  "name": "docker_build_step_end",
+                  "time_unix_nano": "1781813100118000000",
+                  "attributes": {
+                    "status": "completed",
+                    "step": "Step 2/47",
+                    "instruction": "FROM ${BASE_IMAGE}",
+                    "duration_ms": 21
+                  }
+                },
+                {
+                  "name": "docker_build_step_start",
+                  "time_unix_nano": "1781813100119000000",
+                  "attributes": {
+                    "step": "Step 3/47",
+                    "index": 3,
+                    "total": 47,
+                    "instruction": "RUN set -eu; hermes_path=\"$(command -v hermes 2>/dev/null || true)\"; if [ \"$hermes_path\" != \"/usr/local/bin/hermes\" ]; then echo \"ERROR: expected hermes at /usr/local/bin/hermes, got ${hermes_path:-missing}\" >&2; exit 1; fi; test -x /usr/lo"
+                  }
+                },
+                {
+                  "name": "docker_build_step_end",
+                  "time_unix_nano": "1781813100126000000",
+                  "attributes": {
+                    "status": "completed",
+                    "step": "Step 3/47",
+                    "instruction": "RUN set -eu; hermes_path=\"$(command -v hermes 2>/dev/null || true)\"; if [ \"$hermes_path\" != \"/usr/local/bin/hermes\" ]; then echo \"ERROR: expected hermes at /usr/local/bin/hermes, got ${hermes_path:-missing}\" >&2; exit 1; fi; test -x /usr/lo",
+                    "duration_ms": 8
+                  }
+                },
+                {
+                  "name": "docker_build_step_start",
+                  "time_unix_nano": "1781813100126000000",
+                  "attributes": {
+                    "step": "Step 4/47",
+                    "index": 4,
+                    "total": 47,
+                    "instruction": "RUN (apt-get remove --purge -y gcc gcc-12 g++ g++-12 cpp cpp-12 make netcat-openbsd netcat-traditional ncat 2>/dev/null || true) && apt-get autoremove --purge -y && rm -rf /var/lib/apt/lists/*"
+                  }
+                },
+                {
+                  "name": "docker_build_step_end",
+                  "time_unix_nano": "1781813100133000000",
+                  "attributes": {
+                    "status": "completed",
+                    "step": "Step 4/47",
+                    "instruction": "RUN (apt-get remove --purge -y gcc gcc-12 g++ g++-12 cpp cpp-12 make netcat-openbsd netcat-traditional ncat 2>/dev/null || true) && apt-get autoremove --purge -y && rm -rf /var/lib/apt/lists/*",
+                    "duration_ms": 7
+                  }
+                },
+                {
+                  "name": "docker_build_step_start",
+                  "time_unix_nano": "1781813100133000000",
+                  "attributes": {
+                    "step": "Step 5/47",
+                    "index": 5,
+                    "total": 47,
+                    "instruction": "ARG SSL_CERT_FILE=/etc/openshell-tls/ca-bundle.pem"
+                  }
+                },
+                {
+                  "name": "docker_build_step_end",
+                  "time_unix_nano": "1781813100140000000",
+                  "attributes": {
+                    "status": "completed",
+                    "step": "Step 5/47",
+                    "instruction": "ARG SSL_CERT_FILE=/etc/openshell-tls/ca-bundle.pem",
+                    "duration_ms": 7
+                  }
+                },
+                {
+                  "name": "docker_build_step_start",
+                  "time_unix_nano": "1781813100140000000",
+                  "attributes": {
+                    "step": "Step 6/47",
+                    "index": 6,
+                    "total": 47,
+                    "instruction": "RUN _hermes_certifi=$(/opt/hermes/.venv/bin/python -c 'import certifi; print(certifi.where())') && ln -sf \"$SSL_CERT_FILE\" \"$_hermes_certifi\""
+                  }
+                },
+                {
+                  "name": "docker_build_step_end",
+                  "time_unix_nano": "1781813100151000000",
+                  "attributes": {
+                    "status": "completed",
+                    "step": "Step 6/47",
+                    "instruction": "RUN _hermes_certifi=$(/opt/hermes/.venv/bin/python -c 'import certifi; print(certifi.where())') && ln -sf \"$SSL_CERT_FILE\" \"$_hermes_certifi\"",
+                    "duration_ms": 10
+                  }
+                },
+                {
+                  "name": "docker_build_step_start",
+                  "time_unix_nano": "1781813100151000000",
+                  "attributes": {
+                    "step": "Step 7/47",
+                    "index": 7,
+                    "total": 47,
+                    "instruction": "ENV HERMES_TELEGRAM_DISABLE_FALLBACK_IPS=1"
+                  }
+                },
+                {
+                  "name": "docker_build_step_end",
+                  "time_unix_nano": "1781813100158000000",
+                  "attributes": {
+                    "status": "completed",
+                    "step": "Step 7/47",
+                    "instruction": "ENV HERMES_TELEGRAM_DISABLE_FALLBACK_IPS=1",
+                    "duration_ms": 8
+                  }
+                },
+                {
+                  "name": "docker_build_step_start",
+                  "time_unix_nano": "1781813100158000000",
+                  "attributes": {
+                    "step": "Step 8/47",
+                    "index": 8,
+                    "total": 47,
+                    "instruction": "COPY agents/hermes/plugin/ /opt/nemoclaw-hermes-plugin/"
+                  }
+                },
+                {
+                  "name": "docker_build_step_end",
+                  "time_unix_nano": "1781813100165000000",
+                  "attributes": {
+                    "status": "completed",
+                    "step": "Step 8/47",
+                    "instruction": "COPY agents/hermes/plugin/ /opt/nemoclaw-hermes-plugin/",
+                    "duration_ms": 7
+                  }
+                },
+                {
+                  "name": "docker_build_step_start",
+                  "time_unix_nano": "1781813100165000000",
+                  "attributes": {
+                    "step": "Step 9/47",
+                    "index": 9,
+                    "total": 47,
+                    "instruction": "RUN chmod -R a+rX /opt/nemoclaw-hermes-plugin/"
+                  }
+                },
+                {
+                  "name": "docker_build_step_end",
+                  "time_unix_nano": "1781813100172000000",
+                  "attributes": {
+                    "status": "completed",
+                    "step": "Step 9/47",
+                    "instruction": "RUN chmod -R a+rX /opt/nemoclaw-hermes-plugin/",
+                    "duration_ms": 7
+                  }
+                },
+                {
+                  "name": "docker_build_step_start",
+                  "time_unix_nano": "1781813100172000000",
+                  "attributes": {
+                    "step": "Step 10/47",
+                    "index": 10,
+                    "total": 47,
+                    "instruction": "COPY agents/hermes/generate-config.ts /opt/nemoclaw-hermes-config/generate-config.ts"
+                  }
+                },
+                {
+                  "name": "docker_build_step_end",
+                  "time_unix_nano": "1781813100181000000",
+                  "attributes": {
+                    "status": "completed",
+                    "step": "Step 10/47",
+                    "instruction": "COPY agents/hermes/generate-config.ts /opt/nemoclaw-hermes-config/generate-config.ts",
+                    "duration_ms": 9
+                  }
+                },
+                {
+                  "name": "docker_build_step_start",
+                  "time_unix_nano": "1781813100181000000",
+                  "attributes": {
+                    "step": "Step 11/47",
+                    "index": 11,
+                    "total": 47,
+                    "instruction": "COPY agents/hermes/config/ /opt/nemoclaw-hermes-config/config/"
+                  }
+                },
+                {
+                  "name": "docker_build_step_end",
+                  "time_unix_nano": "1781813100191000000",
+                  "attributes": {
+                    "status": "completed",
+                    "step": "Step 11/47",
+                    "instruction": "COPY agents/hermes/config/ /opt/nemoclaw-hermes-config/config/",
+                    "duration_ms": 10
+                  }
+                },
+                {
+                  "name": "docker_build_step_start",
+                  "time_unix_nano": "1781813100191000000",
+                  "attributes": {
+                    "step": "Step 12/47",
+                    "index": 12,
+                    "total": 47,
+                    "instruction": "COPY agents/hermes/host/managed-tool-gateway-matrix.json /opt/nemoclaw-hermes-config/managed-tool-gateway-matrix.json"
+                  }
+                },
+                {
+                  "name": "docker_build_step_end",
+                  "time_unix_nano": "1781813100200000000",
+                  "attributes": {
+                    "status": "completed",
+                    "step": "Step 12/47",
+                    "instruction": "COPY agents/hermes/host/managed-tool-gateway-matrix.json /opt/nemoclaw-hermes-config/managed-tool-gateway-matrix.json",
+                    "duration_ms": 9
+                  }
+                },
+                {
+                  "name": "docker_build_step_start",
+                  "time_unix_nano": "1781813100200000000",
+                  "attributes": {
+                    "step": "Step 13/47",
+                    "index": 13,
+                    "total": 47,
+                    "instruction": "RUN find /opt/nemoclaw-hermes-config -type d -exec chmod 755 {} + && find /opt/nemoclaw-hermes-config -type f -exec chmod 444 {} +"
+                  }
+                },
+                {
+                  "name": "docker_build_step_end",
+                  "time_unix_nano": "1781813100212000000",
+                  "attributes": {
+                    "status": "completed",
+                    "step": "Step 13/47",
+                    "instruction": "RUN find /opt/nemoclaw-hermes-config -type d -exec chmod 755 {} + && find /opt/nemoclaw-hermes-config -type f -exec chmod 444 {} +",
+                    "duration_ms": 12
+                  }
+                },
+                {
+                  "name": "docker_build_step_start",
+                  "time_unix_nano": "1781813100212000000",
+                  "attributes": {
+                    "step": "Step 14/47",
+                    "index": 14,
+                    "total": 47,
+                    "instruction": "COPY nemoclaw-blueprint/ /opt/nemoclaw-blueprint/"
+                  }
+                },
+                {
+                  "name": "docker_build_step_end",
+                  "time_unix_nano": "1781813100220000000",
+                  "attributes": {
+                    "status": "completed",
+                    "step": "Step 14/47",
+                    "instruction": "COPY nemoclaw-blueprint/ /opt/nemoclaw-blueprint/",
+                    "duration_ms": 8
+                  }
+                },
+                {
+                  "name": "docker_build_step_start",
+                  "time_unix_nano": "1781813100220000000",
+                  "attributes": {
+                    "step": "Step 15/47",
+                    "index": 15,
+                    "total": 47,
+                    "instruction": "RUN chmod -R a+rX /opt/nemoclaw-blueprint/"
+                  }
+                },
+                {
+                  "name": "docker_build_step_end",
+                  "time_unix_nano": "1781813100229000000",
+                  "attributes": {
+                    "status": "completed",
+                    "step": "Step 15/47",
+                    "instruction": "RUN chmod -R a+rX /opt/nemoclaw-blueprint/",
+                    "duration_ms": 9
+                  }
+                },
+                {
+                  "name": "docker_build_step_start",
+                  "time_unix_nano": "1781813100229000000",
+                  "attributes": {
+                    "step": "Step 16/47",
+                    "index": 16,
+                    "total": 47,
+                    "instruction": "COPY scripts/lib/sandbox-init.sh /usr/local/lib/nemoclaw/sandbox-init.sh"
+                  }
+                },
+                {
+                  "name": "docker_build_step_end",
+                  "time_unix_nano": "1781813100237000000",
+                  "attributes": {
+                    "status": "completed",
+                    "step": "Step 16/47",
+                    "instruction": "COPY scripts/lib/sandbox-init.sh /usr/local/lib/nemoclaw/sandbox-init.sh",
+                    "duration_ms": 8
+                  }
+                },
+                {
+                  "name": "docker_build_step_start",
+                  "time_unix_nano": "1781813100238000000",
+                  "attributes": {
+                    "step": "Step 17/47",
+                    "index": 17,
+                    "total": 47,
+                    "instruction": "COPY agents/hermes/start.sh /usr/local/bin/nemoclaw-start"
+                  }
+                },
+                {
+                  "name": "docker_build_step_end",
+                  "time_unix_nano": "1781813100247000000",
+                  "attributes": {
+                    "status": "completed",
+                    "step": "Step 17/47",
+                    "instruction": "COPY agents/hermes/start.sh /usr/local/bin/nemoclaw-start",
+                    "duration_ms": 10
+                  }
+                },
+                {
+                  "name": "docker_build_step_start",
+                  "time_unix_nano": "1781813100247000000",
+                  "attributes": {
+                    "step": "Step 18/47",
+                    "index": 18,
+                    "total": 47,
+                    "instruction": "RUN chmod 755 /usr/local/bin/nemoclaw-start /usr/local/lib/nemoclaw/sandbox-init.sh"
+                  }
+                },
+                {
+                  "name": "docker_build_step_end",
+                  "time_unix_nano": "1781813100256000000",
+                  "attributes": {
+                    "status": "completed",
+                    "step": "Step 18/47",
+                    "instruction": "RUN chmod 755 /usr/local/bin/nemoclaw-start /usr/local/lib/nemoclaw/sandbox-init.sh",
+                    "duration_ms": 9
+                  }
+                },
+                {
+                  "name": "docker_build_step_start",
+                  "time_unix_nano": "1781813100256000000",
+                  "attributes": {
+                    "step": "Step 19/47",
+                    "index": 19,
+                    "total": 47,
+                    "instruction": "ARG NEMOCLAW_MODEL=nvidia/nemotron-3-ultra:free"
+                  }
+                },
+                {
+                  "name": "docker_build_step_end",
+                  "time_unix_nano": "1781813100266000000",
+                  "attributes": {
+                    "status": "completed",
+                    "step": "Step 19/47",
+                    "instruction": "ARG NEMOCLAW_MODEL=nvidia/nemotron-3-ultra:free",
+                    "duration_ms": 10
+                  }
+                },
+                {
+                  "name": "docker_build_step_start",
+                  "time_unix_nano": "1781813100266000000",
+                  "attributes": {
+                    "step": "Step 20/47",
+                    "index": 20,
+                    "total": 47,
+                    "instruction": "ARG NEMOCLAW_PROVIDER_KEY=<REDACTED>"
+                  }
+                },
+                {
+                  "name": "docker_build_step_end",
+                  "time_unix_nano": "1781813100275000000",
+                  "attributes": {
+                    "status": "completed",
+                    "step": "Step 20/47",
+                    "instruction": "ARG NEMOCLAW_PROVIDER_KEY=<REDACTED>",
+                    "duration_ms": 9
+                  }
+                },
+                {
+                  "name": "docker_build_step_start",
+                  "time_unix_nano": "1781813100275000000",
+                  "attributes": {
+                    "step": "Step 21/47",
+                    "index": 21,
+                    "total": 47,
+                    "instruction": "ARG NEMOCLAW_INFERENCE_BASE_URL=https://inference.local/v1"
+                  }
+                },
+                {
+                  "name": "docker_build_step_end",
+                  "time_unix_nano": "1781813100284000000",
+                  "attributes": {
+                    "status": "completed",
+                    "step": "Step 21/47",
+                    "instruction": "ARG NEMOCLAW_INFERENCE_BASE_URL=https://inference.local/v1",
+                    "duration_ms": 9
+                  }
+                },
+                {
+                  "name": "docker_build_step_start",
+                  "time_unix_nano": "1781813100284000000",
+                  "attributes": {
+                    "step": "Step 22/47",
+                    "index": 22,
+                    "total": 47,
+                    "instruction": "ARG CHAT_UI_URL=http://127.0.0.1:8642"
+                  }
+                },
+                {
+                  "name": "docker_build_step_end",
+                  "time_unix_nano": "1781813100293000000",
+                  "attributes": {
+                    "status": "completed",
+                    "step": "Step 22/47",
+                    "instruction": "ARG CHAT_UI_URL=http://127.0.0.1:8642",
+                    "duration_ms": 9
+                  }
+                },
+                {
+                  "name": "docker_build_step_start",
+                  "time_unix_nano": "1781813100293000000",
+                  "attributes": {
+                    "step": "Step 23/47",
+                    "index": 23,
+                    "total": 47,
+                    "instruction": "ARG NEMOCLAW_MESSAGING_CHANNELS_B64=W10="
+                  }
+                },
+                {
+                  "name": "docker_build_step_end",
+                  "time_unix_nano": "1781813100300000000",
+                  "attributes": {
+                    "status": "completed",
+                    "step": "Step 23/47",
+                    "instruction": "ARG NEMOCLAW_MESSAGING_CHANNELS_B64=W10=",
+                    "duration_ms": 7
+                  }
+                },
+                {
+                  "name": "docker_build_step_start",
+                  "time_unix_nano": "1781813100301000000",
+                  "attributes": {
+                    "step": "Step 24/47",
+                    "index": 24,
+                    "total": 47,
+                    "instruction": "ARG NEMOCLAW_MESSAGING_ALLOWED_IDS_B64=e30="
+                  }
+                },
+                {
+                  "name": "docker_build_step_end",
+                  "time_unix_nano": "1781813100309000000",
+                  "attributes": {
+                    "status": "completed",
+                    "step": "Step 24/47",
+                    "instruction": "ARG NEMOCLAW_MESSAGING_ALLOWED_IDS_B64=e30=",
+                    "duration_ms": 9
+                  }
+                },
+                {
+                  "name": "docker_build_step_start",
+                  "time_unix_nano": "1781813100309000000",
+                  "attributes": {
+                    "step": "Step 25/47",
+                    "index": 25,
+                    "total": 47,
+                    "instruction": "ARG NEMOCLAW_DISCORD_GUILDS_B64=e30="
+                  }
+                },
+                {
+                  "name": "docker_build_step_end",
+                  "time_unix_nano": "1781813100318000000",
+                  "attributes": {
+                    "status": "completed",
+                    "step": "Step 25/47",
+                    "instruction": "ARG NEMOCLAW_DISCORD_GUILDS_B64=e30=",
+                    "duration_ms": 9
+                  }
+                },
+                {
+                  "name": "docker_build_step_start",
+                  "time_unix_nano": "1781813100318000000",
+                  "attributes": {
+                    "step": "Step 26/47",
+                    "index": 26,
+                    "total": 47,
+                    "instruction": "ARG NEMOCLAW_TELEGRAM_CONFIG_B64=e30="
+                  }
+                },
+                {
+                  "name": "docker_build_step_end",
+                  "time_unix_nano": "1781813100328000000",
+                  "attributes": {
+                    "status": "completed",
+                    "step": "Step 26/47",
+                    "instruction": "ARG NEMOCLAW_TELEGRAM_CONFIG_B64=e30=",
+                    "duration_ms": 10
+                  }
+                },
+                {
+                  "name": "docker_build_step_start",
+                  "time_unix_nano": "1781813100328000000",
+                  "attributes": {
+                    "step": "Step 27/47",
+                    "index": 27,
+                    "total": 47,
+                    "instruction": "ARG NEMOCLAW_WECHAT_CONFIG_B64=e30="
+                  }
+                },
+                {
+                  "name": "docker_build_step_end",
+                  "time_unix_nano": "1781813100337000000",
+                  "attributes": {
+                    "status": "completed",
+                    "step": "Step 27/47",
+                    "instruction": "ARG NEMOCLAW_WECHAT_CONFIG_B64=e30=",
+                    "duration_ms": 9
+                  }
+                },
+                {
+                  "name": "docker_build_step_start",
+                  "time_unix_nano": "1781813100337000000",
+                  "attributes": {
+                    "step": "Step 28/47",
+                    "index": 28,
+                    "total": 47,
+                    "instruction": "ARG NEMOCLAW_SLACK_CONFIG_B64=e30="
+                  }
+                },
+                {
+                  "name": "docker_build_step_end",
+                  "time_unix_nano": "1781813100345000000",
+                  "attributes": {
+                    "status": "completed",
+                    "step": "Step 28/47",
+                    "instruction": "ARG NEMOCLAW_SLACK_CONFIG_B64=e30=",
+                    "duration_ms": 8
+                  }
+                },
+                {
+                  "name": "docker_build_step_start",
+                  "time_unix_nano": "1781813100345000000",
+                  "attributes": {
+                    "step": "Step 29/47",
+                    "index": 29,
+                    "total": 47,
+                    "instruction": "ARG NEMOCLAW_HERMES_TOOL_GATEWAY_BROKER=0"
+                  }
+                },
+                {
+                  "name": "docker_build_step_end",
+                  "time_unix_nano": "1781813100354000000",
+                  "attributes": {
+                    "status": "completed",
+                    "step": "Step 29/47",
+                    "instruction": "ARG NEMOCLAW_HERMES_TOOL_GATEWAY_BROKER=0",
+                    "duration_ms": 9
+                  }
+                },
+                {
+                  "name": "docker_build_step_start",
+                  "time_unix_nano": "1781813100354000000",
+                  "attributes": {
+                    "step": "Step 30/47",
+                    "index": 30,
+                    "total": 47,
+                    "instruction": "ARG NEMOCLAW_HERMES_TOOL_GATEWAY_PRESETS_B64=W10="
+                  }
+                },
+                {
+                  "name": "docker_build_step_end",
+                  "time_unix_nano": "1781813100363000000",
+                  "attributes": {
+                    "status": "completed",
+                    "step": "Step 30/47",
+                    "instruction": "ARG NEMOCLAW_HERMES_TOOL_GATEWAY_PRESETS_B64=W10=",
+                    "duration_ms": 9
+                  }
+                },
+                {
+                  "name": "docker_build_step_start",
+                  "time_unix_nano": "1781813100363000000",
+                  "attributes": {
+                    "step": "Step 31/47",
+                    "index": 31,
+                    "total": 47,
+                    "instruction": "ARG NEMOCLAW_BUILD_ID=1781813099610"
+                  }
+                },
+                {
+                  "name": "docker_build_step_end",
+                  "time_unix_nano": "1781813107254000000",
+                  "attributes": {
+                    "status": "completed",
+                    "step": "Step 31/47",
+                    "instruction": "ARG NEMOCLAW_BUILD_ID=1781813099610",
+                    "duration_ms": 6889
+                  }
+                },
+                {
+                  "name": "docker_build_step_start",
+                  "time_unix_nano": "1781813107255000000",
+                  "attributes": {
+                    "step": "Step 32/47",
+                    "index": 32,
+                    "total": 47,
+                    "instruction": "ARG NEMOCLAW_DARWIN_VM_COMPAT=0"
+                  }
+                },
+                {
+                  "name": "docker_build_step_end",
+                  "time_unix_nano": "1781813114713000000",
+                  "attributes": {
+                    "status": "completed",
+                    "step": "Step 32/47",
+                    "instruction": "ARG NEMOCLAW_DARWIN_VM_COMPAT=0",
+                    "duration_ms": 7461
+                  }
+                },
+                {
+                  "name": "docker_build_step_start",
+                  "time_unix_nano": "1781813114713000000",
+                  "attributes": {
+                    "step": "Step 33/47",
+                    "index": 33,
+                    "total": 47,
+                    "instruction": "ENV NEMOCLAW_MODEL=${NEMOCLAW_MODEL} NEMOCLAW_PROVIDER_KEY=<REDACTED> NEMOCLAW_INFERENCE_BASE_URL=${NEMOCLAW_INFERENCE_BASE_URL} CHAT_UI_URL=${CHAT_UI_URL} NEMOCLAW_MESSAGING_CHANNELS_B64=${NEMOCLAW_MESSAGING_CHANNELS_B64} NEM"
+                  }
+                },
+                {
+                  "name": "docker_build_step_end",
+                  "time_unix_nano": "1781813121728000000",
+                  "attributes": {
+                    "status": "completed",
+                    "step": "Step 33/47",
+                    "instruction": "ENV NEMOCLAW_MODEL=${NEMOCLAW_MODEL} NEMOCLAW_PROVIDER_KEY=<REDACTED> NEMOCLAW_INFERENCE_BASE_URL=${NEMOCLAW_INFERENCE_BASE_URL} CHAT_UI_URL=${CHAT_UI_URL} NEMOCLAW_MESSAGING_CHANNELS_B64=${NEMOCLAW_MESSAGING_CHANNELS_B64} NEM",
+                    "duration_ms": 7015
+                  }
+                },
+                {
+                  "name": "docker_build_step_start",
+                  "time_unix_nano": "1781813121729000000",
+                  "attributes": {
+                    "step": "Step 34/47",
+                    "index": 34,
+                    "total": 47,
+                    "instruction": "WORKDIR /sandbox"
+                  }
+                },
+                {
+                  "name": "docker_build_step_end",
+                  "time_unix_nano": "1781813128609000000",
+                  "attributes": {
+                    "status": "completed",
+                    "step": "Step 34/47",
+                    "instruction": "WORKDIR /sandbox",
+                    "duration_ms": 6881
+                  }
+                },
+                {
+                  "name": "docker_build_step_start",
+                  "time_unix_nano": "1781813128609000000",
+                  "attributes": {
+                    "step": "Step 35/47",
+                    "index": 35,
+                    "total": 47,
+                    "instruction": "USER sandbox"
+                  }
+                },
+                {
+                  "name": "docker_build_step_end",
+                  "time_unix_nano": "1781813135374000000",
+                  "attributes": {
+                    "status": "completed",
+                    "step": "Step 35/47",
+                    "instruction": "USER sandbox",
+                    "duration_ms": 6764
+                  }
+                },
+                {
+                  "name": "docker_build_step_start",
+                  "time_unix_nano": "1781813135374000000",
+                  "attributes": {
+                    "step": "Step 36/47",
+                    "index": 36,
+                    "total": 47,
+                    "instruction": "RUN mkdir -p /sandbox/.nemoclaw/blueprints/0.1.0 && cp -r /opt/nemoclaw-blueprint/* /sandbox/.nemoclaw/blueprints/0.1.0/"
+                  }
+                },
+                {
+                  "name": "docker_build_step_end",
+                  "time_unix_nano": "1781813142702000000",
+                  "attributes": {
+                    "status": "completed",
+                    "step": "Step 36/47",
+                    "instruction": "RUN mkdir -p /sandbox/.nemoclaw/blueprints/0.1.0 && cp -r /opt/nemoclaw-blueprint/* /sandbox/.nemoclaw/blueprints/0.1.0/",
+                    "duration_ms": 7329
+                  }
+                },
+                {
+                  "name": "docker_build_step_start",
+                  "time_unix_nano": "1781813142703000000",
+                  "attributes": {
+                    "step": "Step 37/47",
+                    "index": 37,
+                    "total": 47,
+                    "instruction": "RUN node --experimental-strip-types /opt/nemoclaw-hermes-config/generate-config.ts"
+                  }
+                },
+                {
+                  "name": "docker_build_step_end",
+                  "time_unix_nano": "1781813150172000000",
+                  "attributes": {
+                    "status": "completed",
+                    "step": "Step 37/47",
+                    "instruction": "RUN node --experimental-strip-types /opt/nemoclaw-hermes-config/generate-config.ts",
+                    "duration_ms": 7470
+                  }
+                },
+                {
+                  "name": "docker_build_step_start",
+                  "time_unix_nano": "1781813150173000000",
+                  "attributes": {
+                    "step": "Step 38/47",
+                    "index": 38,
+                    "total": 47,
+                    "instruction": "RUN mkdir -p /sandbox/.hermes/plugins/nemoclaw && cp -r /opt/nemoclaw-hermes-plugin/* /sandbox/.hermes/plugins/nemoclaw/"
+                  }
+                },
+                {
+                  "name": "docker_build_step_end",
+                  "time_unix_nano": "1781813157558000000",
+                  "attributes": {
+                    "status": "completed",
+                    "step": "Step 38/47",
+                    "instruction": "RUN mkdir -p /sandbox/.hermes/plugins/nemoclaw && cp -r /opt/nemoclaw-hermes-plugin/* /sandbox/.hermes/plugins/nemoclaw/",
+                    "duration_ms": 7386
+                  }
+                },
+                {
+                  "name": "docker_build_step_start",
+                  "time_unix_nano": "1781813157558000000",
+                  "attributes": {
+                    "step": "Step 39/47",
+                    "index": 39,
+                    "total": 47,
+                    "instruction": "RUN mkdir -p /sandbox/.hermes/memories && printf '%s' 'You are Hermes Agent, an intelligent AI assistant created by Nous Research. You are helpful, knowledgeable, and direct. You assist users with a wide range of tasks including answering q"
+                  }
+                },
+                {
+                  "name": "docker_build_step_end",
+                  "time_unix_nano": "1781813165076000000",
+                  "attributes": {
+                    "status": "completed",
+                    "step": "Step 39/47",
+                    "instruction": "RUN mkdir -p /sandbox/.hermes/memories && printf '%s' 'You are Hermes Agent, an intelligent AI assistant created by Nous Research. You are helpful, knowledgeable, and direct. You assist users with a wide range of tasks including answering q",
+                    "duration_ms": 7517
+                  }
+                },
+                {
+                  "name": "docker_build_step_start",
+                  "time_unix_nano": "1781813165076000000",
+                  "attributes": {
+                    "step": "Step 40/47",
+                    "index": 40,
+                    "total": 47,
+                    "instruction": "ENV HERMES_ENVIRONMENT_HINT=\"You are running inside an NVIDIA OpenShell sandbox, with inference routed through NemoClaw. Your terminal, file, and web tools execute against the sandbox filesystem and egress through the OpenShell L7 proxy, wh"
+                  }
+                },
+                {
+                  "name": "docker_build_step_end",
+                  "time_unix_nano": "1781813172777000000",
+                  "attributes": {
+                    "status": "completed",
+                    "step": "Step 40/47",
+                    "instruction": "ENV HERMES_ENVIRONMENT_HINT=\"You are running inside an NVIDIA OpenShell sandbox, with inference routed through NemoClaw. Your terminal, file, and web tools execute against the sandbox filesystem and egress through the OpenShell L7 proxy, wh",
+                    "duration_ms": 7702
+                  }
+                },
+                {
+                  "name": "docker_build_step_start",
+                  "time_unix_nano": "1781813172778000000",
+                  "attributes": {
+                    "step": "Step 41/47",
+                    "index": 41,
+                    "total": 47,
+                    "instruction": "USER root"
+                  }
+                },
+                {
+                  "name": "docker_build_step_end",
+                  "time_unix_nano": "1781813179491000000",
+                  "attributes": {
+                    "status": "completed",
+                    "step": "Step 41/47",
+                    "instruction": "USER root",
+                    "duration_ms": 6714
+                  }
+                },
+                {
+                  "name": "docker_build_step_start",
+                  "time_unix_nano": "1781813179492000000",
+                  "attributes": {
+                    "step": "Step 42/47",
+                    "index": 42,
+                    "total": 47,
+                    "instruction": "RUN set -eu; config_dir=/sandbox/.hermes; data_dir=/sandbox/.hermes-data; mkdir -p \"$config_dir\"; if [ -L \"$data_dir\" ]; then echo \"ERROR: refusing legacy layout cleanup because $data_dir is a symlink\" >&2; exit 1; fi; if [ -d \"$data_dir\" ]"
+                  }
+                },
+                {
+                  "name": "docker_build_step_end",
+                  "time_unix_nano": "1781813187247000000",
+                  "attributes": {
+                    "status": "completed",
+                    "step": "Step 42/47",
+                    "instruction": "RUN set -eu; config_dir=/sandbox/.hermes; data_dir=/sandbox/.hermes-data; mkdir -p \"$config_dir\"; if [ -L \"$data_dir\" ]; then echo \"ERROR: refusing legacy layout cleanup because $data_dir is a symlink\" >&2; exit 1; fi; if [ -d \"$data_dir\" ]",
+                    "duration_ms": 7756
+                  }
+                },
+                {
+                  "name": "docker_build_step_start",
+                  "time_unix_nano": "1781813187248000000",
+                  "attributes": {
+                    "step": "Step 43/47",
+                    "index": 43,
+                    "total": 47,
+                    "instruction": "RUN mkdir -p /etc/nemoclaw && sha256sum /sandbox/.hermes/config.yaml /sandbox/.hermes/.env > /etc/nemoclaw/hermes.config-hash && chown root:root /etc/nemoclaw/hermes.config-hash && chmod 444 /etc/nemoclaw/hermes.config-hash"
+                  }
+                },
+                {
+                  "name": "docker_build_step_end",
+                  "time_unix_nano": "1781813194930000000",
+                  "attributes": {
+                    "status": "completed",
+                    "step": "Step 43/47",
+                    "instruction": "RUN mkdir -p /etc/nemoclaw && sha256sum /sandbox/.hermes/config.yaml /sandbox/.hermes/.env > /etc/nemoclaw/hermes.config-hash && chown root:root /etc/nemoclaw/hermes.config-hash && chmod 444 /etc/nemoclaw/hermes.config-hash",
+                    "duration_ms": 7683
+                  }
+                },
+                {
+                  "name": "docker_build_step_start",
+                  "time_unix_nano": "1781813194930000000",
+                  "attributes": {
+                    "step": "Step 44/47",
+                    "index": 44,
+                    "total": 47,
+                    "instruction": "RUN sha256sum /sandbox/.hermes/config.yaml /sandbox/.hermes/.env > /sandbox/.hermes/.config-hash && chmod 600 /sandbox/.hermes/.config-hash && chown sandbox:sandbox /sandbox/.hermes/.config-hash"
+                  }
+                },
+                {
+                  "name": "docker_build_step_end",
+                  "time_unix_nano": "1781813202162000000",
+                  "attributes": {
+                    "status": "completed",
+                    "step": "Step 44/47",
+                    "instruction": "RUN sha256sum /sandbox/.hermes/config.yaml /sandbox/.hermes/.env > /sandbox/.hermes/.config-hash && chmod 600 /sandbox/.hermes/.config-hash && chown sandbox:sandbox /sandbox/.hermes/.config-hash",
+                    "duration_ms": 7232
+                  }
+                },
+                {
+                  "name": "docker_build_step_start",
+                  "time_unix_nano": "1781813202162000000",
+                  "attributes": {
+                    "step": "Step 45/47",
+                    "index": 45,
+                    "total": 47,
+                    "instruction": "RUN if [ \"$NEMOCLAW_DARWIN_VM_COMPAT\" = \"1\" ]; then chmod -R a+rwX /sandbox/.hermes; find /sandbox/.hermes -type d -exec chmod a+rwx {} +; chmod a+rw /sandbox/.bashrc /sandbox/.profile; fi"
+                  }
+                },
+                {
+                  "name": "docker_build_step_end",
+                  "time_unix_nano": "1781813208702000000",
+                  "attributes": {
+                    "status": "completed",
+                    "step": "Step 45/47",
+                    "instruction": "RUN if [ \"$NEMOCLAW_DARWIN_VM_COMPAT\" = \"1\" ]; then chmod -R a+rwX /sandbox/.hermes; find /sandbox/.hermes -type d -exec chmod a+rwx {} +; chmod a+rw /sandbox/.bashrc /sandbox/.profile; fi",
+                    "duration_ms": 6540
+                  }
+                },
+                {
+                  "name": "docker_build_step_start",
+                  "time_unix_nano": "1781813208702000000",
+                  "attributes": {
+                    "step": "Step 46/47",
+                    "index": 46,
+                    "total": 47,
+                    "instruction": "ENTRYPOINT [\"/usr/local/bin/nemoclaw-start\"]"
+                  }
+                },
+                {
+                  "name": "docker_build_step_end",
+                  "time_unix_nano": "1781813214938000000",
+                  "attributes": {
+                    "status": "completed",
+                    "step": "Step 46/47",
+                    "instruction": "ENTRYPOINT [\"/usr/local/bin/nemoclaw-start\"]",
+                    "duration_ms": 6235
+                  }
+                },
+                {
+                  "name": "docker_build_step_start",
+                  "time_unix_nano": "1781813214938000000",
+                  "attributes": {
+                    "step": "Step 47/47",
+                    "index": 47,
+                    "total": 47,
+                    "instruction": "CMD [\"/bin/bash\"]"
+                  }
+                },
+                {
+                  "name": "docker_build_step_end",
+                  "time_unix_nano": "1781813221436000000",
+                  "attributes": {
+                    "status": "completed",
+                    "step": "Step 47/47",
+                    "instruction": "CMD [\"/bin/bash\"]",
+                    "duration_ms": 6499
+                  }
+                },
+                {
+                  "name": "docker_build_end",
+                  "time_unix_nano": "1781813221436000000",
+                  "attributes": {
+                    "status": "completed",
+                    "duration_ms": 121777
+                  }
+                },
+                {
+                  "name": "sandbox_create_phase",
+                  "time_unix_nano": "1781813221437000000",
+                  "attributes": {
+                    "phase": "create",
+                    "elapsed_seconds": 121
+                  }
+                }
+              ],
+              "end_time_unix_nano": "1781813593287000000",
+              "duration_ms": 494953
+            },
+            {
+              "trace_id": "923ad4492615ad3b3f549ba4d6628588",
+              "span_id": "e5b61cce21fe7cda",
+              "parent_span_id": "0b64524a1858c52b",
+              "name": "nemoclaw.sandbox.readiness_wait",
+              "kind": "INTERNAL",
+              "start_time_unix_nano": "1781813410821000000",
+              "status": {
+                "code": "OK"
+              },
+              "attributes": {
+                "sandbox_name": "nous-hackathon-hermes",
+                "timeout_seconds": 180
+              },
+              "events": [
+                {
+                  "name": "not_ready",
+                  "time_unix_nano": "1781813592875000000",
+                  "attributes": {
+                    "attempts": 90
+                  }
+                }
+              ],
+              "end_time_unix_nano": "1781813592875000000",
+              "duration_ms": 182054
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "trace_id": "923ad4492615ad3b3f549ba4d6628588",
+    "generated_at": "2026-06-18T20:13:13.287Z",
+    "total_duration_ms": 503480,
+    "slowest_spans": [
+      {
+        "name": "nemoclaw.onboard.phase.sandbox",
+        "duration_ms": 494953,
+        "status": "ERROR"
+      },
+      {
+        "name": "nemoclaw.sandbox.readiness_wait",
+        "duration_ms": 182054,
+        "status": "OK"
+      },
+      {
+        "name": "nemoclaw.onboard.phase.provider_selection",
+        "duration_ms": 4672,
+        "status": "OK"
+      },
+      {
+        "name": "nemoclaw.onboard.phase.preflight",
+        "duration_ms": 2680,
+        "status": "OK"
+      },
+      {
+        "name": "nemoclaw.onboard.phase.inference",
+        "duration_ms": 105,
+        "status": "OK"
+      }
+    ],
+    "output_path": "/mnt/f/HermesVision/NousHackathon/.e2e/traces/nemoclaw-trace-2026-06-18-20-04-49-807Z-pid-32929.json"
+  }
+}

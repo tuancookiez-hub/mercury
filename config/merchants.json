@@ -1,0 +1,5 @@
+{
+  "merchants": [
+    {"id": "bobs-pc-parts", "name": "Bob's Fresh Market", "port": 8081}
+  ]
+}
