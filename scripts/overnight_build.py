@@ -42,12 +42,22 @@ def git_stage(message):
     run("git add -A", timeout=30)
     run(f'git commit -m "{message}" || true', timeout=30)
 
+def kill_dashboards():
+    # Use PowerShell to kill python processes listening on 8095/8096
+    cmd = (
+        "powershell.exe -NoProfile -Command \""
+        "Get-NetTCPConnection -LocalPort 8095,8096 -ErrorAction SilentlyContinue | "
+        "Select-Object -ExpandProperty OwningProcess | Sort-Object -Unique | "
+        "ForEach-Object { Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue }\""
+    )
+    run(cmd, timeout=30, check=False)
+    time.sleep(2)
+
 def start_dashboards():
-    # Kill any existing buyer/merchant dashboards on 8095/8096
-    run("netstat -ano | grep -E ':8095|:8096' | grep LISTENING | awk '{print $5}' | sort -u | xargs -I {} taskkill //F //PID {}", timeout=30)
-    # Start buyer dashboard in background via pythonw (no console) or start command
-    run("start /B python src/hermes-skills/shopper/scripts/buyer_dashboard.py", timeout=10)
-    run("start /B python src/hermes-skills/merchant/scripts/combined_merchant_dashboard.py", timeout=10)
+    kill_dashboards()
+    # Start buyer dashboard in background via start /B
+    run("start /B python src/hermes-skills/shopper/scripts/buyer_dashboard.py", timeout=10, check=False)
+    run("start /B python src/hermes-skills/merchant/scripts/combined_merchant_dashboard.py", timeout=10, check=False)
     time.sleep(5)
 
 def wait_for_status(url, max_wait=60):
