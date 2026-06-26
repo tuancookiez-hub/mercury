@@ -1951,7 +1951,7 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
 .sb-version { margin-top: 10px; font-size: 10px; color: var(--text-muted); opacity: 0.7; line-height: 1.5; }
 
 /* === Center === */
-.center { display: flex; flex-direction: column; overflow: hidden; background: transparent; flex: 1; height: 100vh; }
+.center { display: flex; flex-direction: column; overflow: hidden; background: transparent; }
 .center-header { padding: 24px 40px 8px; display: flex; justify-content: space-between; align-items: flex-start; }
 .center-title { font-family: var(--serif); font-size: 34px; font-weight: 500; letter-spacing: 0.2px; line-height: 1.2; }
 .center-title .green { color: var(--green); font-style: normal; }
@@ -2009,7 +2009,7 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
 .chat-input button { background: var(--green); border: none; width: 44px; height: 44px; border-radius: 3px; cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--bg-deep); flex-shrink: 0; }
 
 /* === Conversation (the hero) === */
-.conversation { margin: 16px 40px 0; background: rgba(13, 23, 38, 0.65); border: 1px solid var(--border-soft); border-radius: 3px; display: flex; flex-direction: column; flex: 1; min-height: 0; box-shadow: 0 0 80px rgba(0, 0, 0, 0.4); }
+.conversation { margin: 16px 40px 16px; background: rgba(13, 23, 38, 0.65); border: 1px solid var(--border-soft); border-radius: 3px; display: flex; flex-direction: column; height: calc(100vh - 110px); box-shadow: 0 0 80px rgba(0, 0, 0, 0.4); }
 .conversation-header { padding: 14px 22px; border-bottom: 1px solid var(--border-soft); display: flex; justify-content: space-between; align-items: center; }
 .conversation-header-left { display: flex; align-items: center; gap: 10px; }
 .conversation-header-right { display: flex; align-items: center; gap: 14px; }
@@ -2497,46 +2497,7 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
 
 
     <div class="center-body" style="display:none">
-      <div class="lower-cards" style="display:none">
-        <div class="card card-intent">
-          <div class="card-header">
-            <div class="card-header-left">
-              <div class="card-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></div>
-              <div>
-                <div class="card-title">Extracted Intent</div>
-                <div class="card-sub" id="intentSource">Awaiting your request</div>
-              </div>
-            </div>
-            <span class="card-badge"><span class="check">✓</span> Parsed</span>
-          </div>
-          <div class="kv kv-icons" id="intentKv">
-            <div class="kv-row" data-field="item"><span class="kv-icon"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><path d="M3 6h18M16 10a4 4 0 11-8 0"/></svg></span><span class="kv-key">Item</span><span class="kv-val" id="intentItem"><span class="kv-empty">—</span></span></div>
-            <div class="kv-row" data-field="qty"><span class="kv-icon"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 7l2 13a2 2 0 002 2h8a2 2 0 002-2l2-13M9 7V4a3 3 0 016 0v3"/></svg></span><span class="kv-key">Quantity</span><span class="kv-val" id="intentQty"><span class="kv-empty">—</span></span></div>
-            <div class="kv-row" data-field="price"><span class="kv-icon"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.6 13.4l-7.1 7.1a2 2 0 01-2.8 0L2 12V2h10l8.7 8.7a2 2 0 010 2.8z"/><circle cx="7" cy="7" r="1.2" fill="currentColor"/></svg></span><span class="kv-key">Max Price</span><span class="kv-val" id="intentPrice"><span class="kv-empty">—</span></span></div>
-            <div class="kv-row" data-field="merchant"><span class="kv-icon"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l1-5h16l1 5M3 9v11a1 1 0 001 1h16a1 1 0 001-1V9M3 9h18M9 13h6"/></svg></span><span class="kv-key">Merchant</span><span class="kv-val" id="intentMerchant"><span class="kv-empty">—</span></span></div>
-            <div class="kv-row" data-field="mode"><span class="kv-icon"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span class="kv-key">Mode</span><span class="kv-val"><span class="pill">Consumer</span></span></div>
-          </div>
-        </div>
-
-        <div class="card card-best">
-          <div class="card-header">
-            <div class="card-header-left">
-              <div class="card-icon card-icon-accent"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3 7h7l-5.5 4.5L18 21l-6-4-6 4 1.5-7.5L2 9h7z"/></svg></div>
-              <div>
-                <div class="card-title">Best Offer</div>
-                <div class="card-sub" id="bestSource">Waiting for query</div>
-                <div id="bestPaymentMode"></div>
-              </div>
-            </div>
-            <span class="card-badge"><span class="check">✓</span> Verified</span>
-          </div>
-          <div class="best-offer-layout" id="cartLayout">
-            <div class="cart-container" id="cartContainer">
-              <div class="cart-empty">Add items to your cart to get started</div>
-            </div>
-          </div>
-        </div>
-      </div>
+      <!-- panels removed -->
     </div>
   </div>
 
