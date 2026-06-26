@@ -3231,6 +3231,9 @@ function startNewSession() {
   chat.appendChild(welcome);
   // Reset intent/offer cards
   ['intentItem','intentQty','intentPrice','intentMerchant','bestSeller','bestProduct','bestUnit','bestQty','bestTotal','bestOrder'].forEach(id => setCardText(id, '—'));
+  // Reset chat header title
+  const chatHeaderTitle = document.querySelector('.conversation-header-title');
+  if (chatHeaderTitle) chatHeaderTitle.textContent = 'NemoHermes';
   chatInput.focus();
   // Switch back to Buy view if in History
   showBuyView();
@@ -3334,9 +3337,9 @@ async function loadSession(sid) {
     }
     // Switch back to Buy view
     showBuyView();
-    // Restore session title in header
-    const title = s.title || 'New Session';
-    setPageTitle(escapeHtml(title), false);
+    // Show session title in chat header (inside conversation box)
+    const chatHeaderTitle = document.querySelector('.conversation-header-title');
+    if (chatHeaderTitle) chatHeaderTitle.textContent = s.title || 'New Session';
     // Restore cart or confirmation state from metadata
     restoreSessionState(s);
     refreshRecentSessions();
