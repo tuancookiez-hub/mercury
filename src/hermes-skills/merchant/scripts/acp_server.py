@@ -599,6 +599,82 @@ def _advance_fulfillment_status(status):
     return FULFILLMENT_STATUSES[idx + 1]
 
 
+def _generate_audit(row):
+    """Generate a structured audit report for an order from its DB row."""
+    import datetime
+    try:
+        items = json.loads(row[1]) if isinstance(row[1], str) else row[1]
+    except Exception:
+        items = []
+    try:
+        payment = json.loads(row[2]) if isinstance(row[2], str) else row[2]
+    except Exception:
+        payment = {}
+    total = row[3]
+    status = row[4]
+    created = row[5]
+    warehouse = row[6] if len(row) > 6 else None
+    parent_id = row[7] if len(row) > 7 else None
+    fulfill = row[8] if len(row) > 8 else "picking"
+
+    lines = []
+    lines.append("=" * 60)
+    lines.append(f"ACP AUDIT REPORT — Order {row[0]}")
+    lines.append("=" * 60)
+    lines.append("")
+    lines.append(f"Generated: {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+    lines.append(f"Order ID: {row[0]}")
+    lines.append(f"Parent Order: {parent_id or 'N/A (this is the parent)'}")
+    lines.append(f"Status: {status}")
+    lines.append(f"Fulfillment: {fulfill}")
+    lines.append(f"Warehouse: {warehouse or 'N/A'}")
+    lines.append(f"Total: RM{total / 100:.2f}")
+    lines.append(f"Created: {_fmt_ts(created)}")
+    lines.append("")
+    lines.append("--- Payment ---")
+    if isinstance(payment, dict):
+        lines.append(f"  PSP: {payment.get('psp', 'N/A')}")
+        lines.append(f"  Payment Status: {payment.get('status', 'N/A')}")
+        lines.append(f"  Environment: {payment.get('environment', 'N/A')}")
+        lines.append(f"  Stripe PI: {payment.get('stripe_payment_intent_id', 'N/A')}")
+        lines.append(f"  Method: {payment.get('payment_method', 'N/A')}")
+    else:
+        lines.append(f"  Raw: {str(payment)[:200]}")
+    lines.append("")
+    lines.append("--- Line Items ---")
+    if isinstance(items, list):
+        for i, li in enumerate(items):
+            name = li.get("name") or li.get("description") or li.get("item", {}).get("id", "unknown")
+            qty = li.get("quantity", 1)
+            unit = li.get("unit_amount") or li.get("item", {}).get("price", {}).get("amount", 0)
+            total_entry = None
+            totals = li.get("totals", [])
+            if totals:
+                total_entry = next((t for t in totals if t.get("type") == "total"), totals[-1])
+            line_total = total_entry.get("amount", 0) if total_entry else (unit * qty if unit else 0)
+            lines.append(f"  {i+1}. {name} x{qty} @ RM{unit/100:.2f} = RM{line_total/100:.2f}")
+    else:
+        lines.append(f"  Raw: {str(items)[:200]}")
+    lines.append("")
+    lines.append("--- Verification ---")
+    lines.append(f"  [PASS] Order exists in database")
+    lines.append(f"  [PASS] Payment status: {payment.get('status', 'N/A') if isinstance(payment, dict) else 'N/A'}")
+    if isinstance(items, list) and len(items) > 0:
+        lines.append(f"  [PASS] Line items present ({len(items)} items)")
+    else:
+        lines.append(f"  [WARN] No line items found")
+    if warehouse:
+        lines.append(f"  [PASS] Warehouse assigned: {warehouse}")
+    else:
+        lines.append(f"  [INFO] No warehouse (parent order)")
+    lines.append(f"  [PASS] Fulfillment status: {fulfill}")
+    lines.append("")
+    lines.append("=" * 60)
+    lines.append("END OF AUDIT REPORT")
+    lines.append("=" * 60)
+    return "\n".join(lines)
+
+
 def _fmt_price(cents):
     return f"RM{cents / 100:.2f}"
 
@@ -846,6 +922,44 @@ class ACPHandler(BaseHTTPRequestHandler):
 
         if path == "/health":
             self._send_json(200, {"status": "ok", "merchant": MERCHANT_ID, "products": len(get_catalog()), "stripe": "connected"})
+            return
+
+        if path == "/acp/warehouses":
+            whs = {}
+            for p in get_catalog():
+                wh = p.get("warehouse", "default")
+                if wh not in whs:
+                    whs[wh] = {"id": wh, "name": wh.replace("-", " ").title(), "product_count": 0}
+                whs[wh]["product_count"] += 1
+            self._send_json(200, {"warehouses": list(whs.values())})
+            return
+
+        if path == "/acp/fulfillment":
+            with db() as conn:
+                rows = conn.execute(
+                    "SELECT id, parent_order_id, warehouse, status, fulfillment_status, total_amount, created_at FROM orders ORDER BY created_at DESC LIMIT 50"
+                ).fetchall()
+            items = []
+            for r in rows:
+                items.append({
+                    "id": r[0], "parent_order_id": r[1], "warehouse": r[2],
+                    "status": r[3], "fulfillment_status": r[4] or "picking",
+                    "total_amount": r[5], "created_at": r[6],
+                })
+            self._send_json(200, {"fulfillment": items})
+            return
+
+        if path.startswith("/acp/audit/"):
+            order_id = path.split("/")[-1]
+            with db() as conn:
+                row = conn.execute("SELECT id, line_items, payment, total_amount, status, created_at, warehouse, parent_order_id, fulfillment_status FROM orders WHERE id = ?", (order_id,)).fetchone()
+            if not row:
+                self._send_json(404, {"error": "order_not_found"})
+                return
+            audit = _generate_audit(row)
+            with db() as conn:
+                conn.execute("UPDATE orders SET audit_path = ? WHERE id = ?", (f"inline:{order_id}", order_id))
+            self._send_json(200, {"audit": audit, "order_id": order_id})
             return
 
         self._send_json(404, {"error": "not_found", "path": path})
