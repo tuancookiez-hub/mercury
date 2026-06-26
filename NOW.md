@@ -2,60 +2,64 @@
 
 ## Current State
 
-**Single-cart checkout is fast.** Cart confirmation now takes ~1.5s (was ~100s).
+**Intent-driven buyer UI landed.** Scenario buttons removed, replaced with natural-language intent parsing. User types "I want apples, raw chicken, beef, and a lightbulb" → LLM builds editable cart with quantities defaulting to 1 → user adjusts +/- → checkout.
 
 ```bash
 cd F:/HermesVision/NousHackathon
-python scripts/orchestrator_start.py
+python scripts/supervisor.py start
 ```
 
-Or double-click `scripts/Start Nous Market.bat`.
+Process supervisor is now the canonical way to manage the stack (replaces fragile `python scripts/orchestrator_start.py` which still exists for compare/rollback).
 
-## Verified Working
+## What shipped this turn
+
+1. **Process supervisor** (`scripts/supervisor.py`, 280 LOC) — PID tracking, health probes every 5s, auto-restart with bounded retries (3 per 10 min), structured JSON logs, single-command `start`/`stop`/`status`/`restart`.
+2. **Intent parsing backend** (`_parse_intent`, `/api/intent`) — takes raw user prompt, LLM matches against 203-product catalog, defaults quantities to 1 when unspecified, returns validated cart.
+3. **Editable cart UI** — renderCart now shows +/- controls per item, live quantity updates, total recalculation.
+4. **Scenario buttons removed** — replaced with "just tell me what you need" hint.
+5. **Plan documents** — `plans/nous-market-product-rebuild.md` (full roadmap) + `plans/lessons-from-cortex-governor.md` (Cerebro Cyber Solutions comparison analysis) live.
+
+## Verified Working (from session start, unchanged)
 
 - Merchant: `Nous Market` (bobs-pc-parts), 203 products, 5 warehouses, 10 categories.
 - Buyer dashboard: `http://127.0.0.1:8095`.
 - Merchant dashboard: `http://127.0.0.1:8096`.
-- **Single-cart checkout**: one Stripe PaymentIntent, one parent order, N child orders (one per warehouse).
-  - Housewarming (8 items, RM148.10): **1.6s** confirm
-  - Pantry (9 items, RM79.70): **1.3s** confirm
-- Multi-warehouse splitting: parent order splits into child orders by warehouse.
-- Demo scenario buttons: Housewarming RM150 and Pantry RM80 one-click carts, LLM-planned from the live catalog.
+- **Single-cart checkout**: one Stripe PaymentIntent, one parent order, N child orders by warehouse (~1.5s end-to-end).
+- Multi-warehouse splitting and HMAC-signed offer chain.
 
-## Recent Achievements
+## Strategic decisions captured (this turn, awaiting Tuna's final direction)
 
-1. **Expanded supermarket catalog**: 203 products across 10 categories (snacks, beverages, household, personal-care, bakery, fresh-produce, frozen-foods, pantry-dry-goods, dairy, condiments).
-2. **Fulfillment status pipeline**: `status` transitions and `fulfillment_status` tracking per order.
-3. **Demo scenarios in buyer dashboard**: LLM selects a diverse category mix, host enforces budget, user clicks Pay Now, bridge executes each buy.
-4. **Reasoning quirk fixed**: `reasoning: {enabled: false}` added to bridge LLM calls so Nemotron returns content instead of consuming all tokens on reasoning.
-5. **README refreshed**: AI-to-AI Supermarket Commerce narrative, architecture diagrams, budget policy table preserved.
-6. **End-to-end smoke test passed**: Housewarming scenario produced 8 parent orders totaling RM147.10; all orders visible in merchant dashboard.
+1. **AI-first vs AI-enhanced**: Project is AI-first (Hermes operates, human approves). Buyer dashboard is a feed of completed/pending AI actions; "browse manually" exists as an escape hatch.
+2. **Scope**: 3 separate sandboxes (Hermes buyer, Shop agent, Warehouse/Supplier agent) not 2 sandboxes with role-switching. Tuna's machine (32GB RAM, RTX 3070, 5600X) has plenty of headroom.
+3. **Realness > scope**: Per hackathon judge feedback, "real" demo = higher win chance. Scenario buttons killed for that reason.
+4. **Cortex Governor comparison**: Same stack (NemoClaw + Hermes + Stripe + audit), narrower claim (spend control for one agent). Our claim is bigger (multi-agent commerce via ACP) but our proof is messier. Tightening the proof is the next priority.
+5. **Upstream > downstream**: Real innovation is merchant-to-warehouse ACP loop (same protocol both directions), not the buyer UX. Buyers are commodity; the supply-chain protocol is what NVIDIA/Stripe would fund.
+6. **No time pressure**: Build proper, grow together, no hackathon-theater shortcuts.
 
-## Last Good Test
+## Open questions (awaiting answers before next build)
 
-```bash
-cd F:/HermesVision/NousHackathon
-python scripts/orchestrator_start.py
+1. **Product name & brand** — "Nous Market" keep or placeholder? Keep current visual brand (Antón/Playfair/Inter + dark navy), or redesign?
+2. **AI identity** — Keep "NemoHermes" and "Bob" as user-facing names, or rename?
+3. **Auth** — Email+password? Magic link? Anonymous sessions with "name me" first-visit?
+4. **Deployment target** — Single Linux box? Docker Compose? K8s (overkill)?
+5. **Catalog theme** — 203 PC parts products is a weird *supermarket*. Keep PC parts theme (rebrand as "Nous Hardware Store") or swap to real grocery data? This affects every screenshot and demo.
+6. **Demo mode toggle** — Keep a clearly-labeled "Demo mode" for judge presentations, or gone entirely?
+7. **Phase 1 priority** — Split monolith (foundation) or build new UX from scratch (faster to ship, old code rots)?
 
-# In another terminal, run the smoke test:
-python -c "
-import urllib.request, json
-# Housewarming demo
-req = urllib.request.Request('http://127.0.0.1:8095/api/scenario', method='POST',
-  data=json.dumps({'scenario': 'housewarming'}).encode(),
-  headers={'Content-Type': 'application/json'})
-s = json.loads(urllib.request.urlopen(req, timeout=240).read())
-req2 = urllib.request.Request('http://127.0.0.1:8095/api/confirm_cart', method='POST',
-  data=json.dumps({'cart': s['cart'], 'session_id': s['session_id']}).encode(),
-  headers={'Content-Type': 'application/json'})
-c = json.loads(urllib.request.urlopen(req2, timeout=240).read())
-print(c['success'], c['order_count'], c['order_ids'])
-"
+## Next steps (in order of realness-per-hour)
+
+- **Buyer identity** — Name/identity prompt on first visit (~30 min)
+- **Visible Hermes traces** — Every cart shows "Hermes processed in 1.3s" badge (~30 min)
+- **Live activity indicators** — "3 orders in last hour" tickers on both dashboards (~20 min)
+- **Graceful error handling** — No more silent exit-code-1 deaths (~20 min)
+- **Upstream agent probes** — Run 3-probe sequence on Shop/Supplier agents to validate the ACP-both-directions claim (evidence for judges)
+
+## Stack topology
+
 ```
-
-## Next Steps
-
-- Stabilize pantry scenario under the same iteration budget (occasionally still calls `check_policy` per item).
-- Reduce demo scenario latency by making the LLM emit parallel `buy` calls or by batching policy checks.
-- UI polish: loading spinners, per-item progress, and clearer error messages.
-- Optional: B2B subscription demo, auto markdowns, dynamic pricing.
+[supervisor.py] — manages lifecycle of all below
+    ├── [merchant sandbox container] — registry :8090, ACP server :8081, merchant agent :8083
+    ├── [buyer sandbox container] — Hermes agent bridge
+    ├── [buyer dashboard] — :8095 (Python http.server, embedded HTML/CSS/JS)
+    └── [merchant dashboard] — :8096 (same pattern)
+```
