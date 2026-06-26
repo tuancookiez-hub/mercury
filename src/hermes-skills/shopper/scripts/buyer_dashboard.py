@@ -1884,7 +1884,7 @@ html, body { height: 100vh; overflow: hidden; }
 body { font-family: var(--sans); background: var(--bg-deep); color: var(--text); font-size: 14px; font-weight: 400; -webkit-font-smoothing: antialiased; }
 
 /* === Layout === */
-.layout { display: grid; grid-template-columns: 260px 1fr 360px; height: 100vh; }
+.layout { display: grid; grid-template-columns: 260px 1fr; height: 100vh; }
 
 /* === Left Sidebar === */
 .sidebar-left { background: var(--bg-surface); border-right: 1px solid var(--border-soft); display: flex; flex-direction: column; overflow-y: auto; }
@@ -1898,6 +1898,11 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
 .sb-nav-item { padding: 9px 20px; font-size: 13px; color: var(--text-dim); cursor: pointer; display: flex; align-items: center; gap: 12px; border-left: 2px solid transparent; transition: color 0.15s; }
 .sb-nav-item:hover { color: var(--text); }
 .sb-nav-item.active { color: var(--green); border-left-color: var(--green); }
+.sb-recent-sessions { padding: 0 12px 12px; }
+.sb-session-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 6px; cursor: pointer; color: var(--text-dim); font-size: 12px; transition: background .12s; }
+.sb-session-item:hover { background: rgba(118,185,0,0.08); color: var(--text); }
+.sb-session-item svg { width: 16px; height: 16px; flex-shrink: 0; }
+.sb-session-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sb-nav-item svg { width: 16px; height: 16px; opacity: 0.6; flex-shrink: 0; }
 .sb-nav-item.active svg { opacity: 1; color: var(--green); }
 
@@ -1919,12 +1924,6 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
 .btn-buyer-toggle { display: flex; align-items: center; gap: 8px; background: transparent; border: 1px solid var(--border); color: var(--text); padding: 0 12px 0 6px; height: 36px; border-radius: 4px; font-size: 12px; font-weight: 500; cursor: pointer; }
 .btn-buyer-toggle:hover { border-color: var(--text-dim); }
 .buyer-badge { width: 24px; height: 24px; border-radius: 50%; background: var(--green); color: var(--bg-deep); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px; }
-
-/* === Demo scenario chips === */
-.demo-scenarios { margin-top: 16px; padding: 14px; background: rgba(118,185,0,0.06); border: 1px dashed rgba(118,185,0,0.25); border-radius: 6px; }
-.demo-title { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--green-soft); margin-bottom: 10px; font-weight: 600; }
-.demo-btn { background: var(--bg-card); border: 1px solid var(--border); color: var(--text); padding: 8px 12px; border-radius: 4px; cursor: pointer; font-size: 12px; margin-right: 8px; margin-bottom: 8px; transition: all .15s ease; }
-.demo-btn:hover { border-color: var(--green-soft); color: var(--green-soft); background: rgba(118,185,0,0.08); }
 
 /* === Cart review panel === */
 .cart-panel { background: var(--bg-card); border: 1px solid var(--border); border-radius: 6px; padding: 14px; margin-bottom: 10px; }
@@ -2244,7 +2243,6 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
 .chat-mini-expand { padding: 6px; }
 
 /* === Right Sidebar === */
-.sidebar-right { background: var(--bg-surface); border-left: 1px solid var(--border-soft); overflow-y: auto; }
 .rs-section { padding: 24px 24px; border-bottom: 1px solid var(--border-soft); }
 .rs-section:last-child { border-bottom: none; }
 .rs-title { font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text-muted); font-weight: 600; margin-bottom: 12px; }
@@ -2332,8 +2330,7 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
 @media (max-width: 1100px) {
   /* P7 responsive: collapse right sidebar into a thin column on narrow viewports */
   .layout { grid-template-columns: 220px 1fr 0; }
-  .sidebar-right { display: none; }
-}
+  }
 </style>
 </head>
 <body>
@@ -2364,12 +2361,15 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
       <div class="sb-subtitle">ACP EXCHANGE</div>
     </div>
 
-    <div class="sb-section">Navigation</div>
-    <div class="sb-nav-item active" data-action="buy" tabindex="0" role="button"><svg><use href="#i-buy"/></svg> Buy</div>
+    <div class="sb-section">Recent Sessions</div>
+    <div id="recentSessionsList" class="sb-recent-sessions">
+      <div class="sb-session-empty">No recent sessions</div>
+    </div>
+    <div class="sb-nav-item active" data-action="new" tabindex="0" role="button"><svg><use href="#i-buy"/></svg> New Chat</div>
+
+    <div class="sb-section">History</div>
+    <div class="sb-nav-item" data-action="history" tabindex="0" role="button"><svg><use href="#i-history"/></svg> All Sessions</div>
     <div class="sb-nav-item" data-action="orders" tabindex="0" role="button"><svg><use href="#i-overview"/></svg> Orders</div>
-    <div class="sb-nav-item" data-action="history" tabindex="0" role="button"><svg><use href="#i-history"/></svg> History</div>
-    <div class="sb-section">System</div>
-    <div class="sb-nav-item" data-action="settings" tabindex="0" role="button"><svg><use href="#i-settings"/></svg> Settings</div>
 
     <div class="sb-env">
       <div class="env-row"><span class="env-dot"></span> Production</div>
@@ -2382,18 +2382,7 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
   <div class="center">
     <div class="center-header">
       <div>
-        <div class="center-title" id="pageTitle">Buy with <span class="green">Nemo</span><em>Hermes</em></div>
-        <div class="center-sub">Tell me what you need — I'll find the best ACP offer.</div>
-      </div>
-      <div class="center-top-right">
-        <button class="btn-icon" id="notifBell" title="Notifications" aria-label="Notifications" style="position:relative">
-          <svg width="16" height="16" aria-hidden="true"><use href="#i-bell"/></svg>
-          <span id="notifBadge" style="display:none;position:absolute;top:-2px;right:-2px;background:var(--green);color:#08111F;font-size:9px;font-weight:700;min-width:16px;height:16px;border-radius:8px;display:none;align-items:center;justify-content:center;padding:0 3px"></span>
-        </button>
-        <div id="notifDropdown" style="display:none;position:absolute;top:40px;right:0;width:300px;background:var(--bg-card);border:1px solid var(--border);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,0.4);z-index:100;max-height:400px;overflow-y:auto">
-          <div style="padding:12px 16px;border-bottom:1px solid var(--border-soft);font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);font-weight:600">Notifications</div>
-          <div id="notifList" style="padding:8px 0"></div>
-        </div>
+        <div class="center-title" id="pageTitle">NemoHermes</div>
       </div>
     </div>
 
@@ -2405,12 +2394,6 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
         </div>
         <div class="conversation-header-right">
           <div class="conversation-status"><span class="dot"></span> Live</div>
-          <button class="btn-expand-chat" id="expandChatBtn" title="Expand chat (hide panels)" aria-label="Expand chat">
-            <svg id="expandIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
-          </button>
-          <button class="btn-expand-chat" id="minimizeChatBtn" title="Minimize chat" aria-label="Minimize chat">
-            <svg id="minimizeIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/></svg>
-          </button>
         </div>
       </div>
 
@@ -2420,44 +2403,19 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
           <div class="msg-bubble">
             <div class="msg-meta"><span class="name">NemoHermes</span><span class="time" id="welcomeTime"></span></div>
             <div class="msg-content">
-              <p>Hi, I'm <strong>NemoHermes</strong> — your autonomous buying agent. Tell me what you're looking for in plain language and I'll find the best offer across our verified merchant ACPs.</p>
-              <p>Try one of these to get started:</p>
-              <ul>
-                <li><span>Sample purchase</span><b>Buy a wireless mouse from Bob</b></li>
-                <li><span>With budget</span><b>Find a keyboard under RM150</b></li>
-                <li><span>Browse first</span><b>What does Alice sell?</b></li>
-              </ul>
-              <div class="demo-scenarios">
-                <div class="demo-title">Demo scenarios</div>
-                <button class="demo-btn" onclick="runDemoScenario('housewarming')">🎉 Housewarming party for 6 · RM150</button>
-                <button class="demo-btn" onclick="runDemoScenario('pantry')">🥖 Weekly pantry restock · RM80</button>
-              </div>
-              <p>You can also <a href="#" data-action="open-settings">open settings</a> to toggle auto-negotiation, set a daily spend cap, or pin a preferred seller.</p>
+              <p>Hi, I'm <strong>NemoHermes</strong>. Tell me what you need and I'll build a cart for you.</p>
             </div>
           </div>
         </div>
       </div>
 
       <div class="chat-input">
-        <input type="text" id="chatInput" placeholder="Type your request to Hermes..." aria-label="Your request to NemoHermes">
-        <button id="sendBtn" aria-label="Send message"><svg aria-hidden="true"><use href="#i-send"/></svg></button>
+        <input type="text" id="chatInput" placeholder="Type your request..." aria-label="Your request">
+        <button id="sendBtn" aria-label="Send"><svg aria-hidden="true"><use href="#i-send"/></svg></button>
       </div>
     </div>
 
-    <div class="chat-mini" id="chatMini" role="region" aria-label="Chat minimized" hidden>
-      <div class="chat-mini-avatar"><svg aria-hidden="true"><use href="#i-binoculars"/></svg></div>
-      <div class="chat-mini-body">
-        <div class="chat-mini-title">Chat with NemoHermes</div>
-        <div class="chat-mini-snippet" id="chatMiniSnippet">Type a request to start a conversation.</div>
-      </div>
-      <button class="chat-mini-restore" id="chatMiniRestoreBtn" aria-label="Restore chat" title="Restore chat">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
-        <span>Restore</span>
-      </button>
-      <button class="chat-mini-expand" id="chatMiniExpandBtn" aria-label="Expand chat" title="Expand to fullscreen">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3h6M21 3h-6M3 21h6M21 21h-6M9 9l6 6M15 9l-6 6"/></svg>
-      </button>
-    </div>
+
 
     <div class="center-body">
       <div class="lower-cards" style="display:none">
@@ -2503,27 +2461,7 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
     </div>
   </div>
 
-  <!-- RIGHT SIDEBAR -->
-  <div class="sidebar-right">
-    <div class="rs-section">
-      <div class="rs-title">Activity</div>
-      <div class="kpi-row">
-        <div class="kpi"><div class="kpi-val" id="kpi-offers">0</div><div class="kpi-lbl">Offers Today</div></div>
-        <div class="kpi"><div class="kpi-val" id="kpi-purchases">0</div><div class="kpi-lbl">Purchases</div></div>
-        <div class="kpi"><div class="kpi-val" id="kpi-acps">2</div><div class="kpi-lbl">Trusted ACPs</div></div>
-      </div>
-    </div>
 
-    <div class="rs-section">
-      <div class="rs-title">Recent Activity</div>
-      <div id="activityFeed">
-        <div class="act-row">
-          <div class="act-icon"><svg><use href="#i-check"/></svg></div>
-          <div class="act-content"><div class="act-title">Ready to help you shop</div><div class="act-time">Now</div></div>
-        </div>
-      </div>
-    </div>
-  </div>
 </div>
 
 <!-- === P5: Toast notifications container (top-right) === -->
@@ -3035,6 +2973,27 @@ function addActivity(title, time) {
   while (feed.children.length > 8) feed.removeChild(feed.lastChild);
 }
 
+async function refreshRecentSessions() {
+  const container = document.getElementById('recentSessionsList');
+  if (!container) return;
+  try {
+    const r = await fetch('/api/sessions');
+    const d = await r.json();
+    const sessions = (d.sessions || []).slice(0, 5);
+    if (sessions.length === 0) {
+      container.innerHTML = '<div class="sb-session-empty">No recent sessions</div>';
+      return;
+    }
+    container.innerHTML = sessions.map(s => {
+      return `<div class="sb-session-item" onclick="loadSession('${s.id}')">
+        <svg><use href="#i-logs"/></svg>
+        <div class="sb-session-title">${escapeHtml(s.title || 'New Session')}</div>
+      </div>`;
+    }).join('');
+  } catch (e) {
+    container.innerHTML = '<div class="sb-session-empty">No recent sessions</div>';
+  }
+}
 async function refreshKpis() {
   try {
     const r = await fetch('/api/status');
@@ -3479,9 +3438,9 @@ document.querySelectorAll('.sb-nav-item[data-action="orders"]').forEach(el => {
   el.addEventListener('click', showOrdersView);
   el.addEventListener('keydown', (e) => { if (e.key === 'Enter') showOrdersView(); });
 });
-document.querySelectorAll('.sb-nav-item[data-action="buy"]').forEach(el => {
-  el.addEventListener('click', showBuyView);
-  el.addEventListener('keydown', (e) => { if (e.key === 'Enter') showBuyView(); });
+document.querySelectorAll('.sb-nav-item[data-action="new"]').forEach(el => {
+  el.addEventListener('click', startNewSession);
+  el.addEventListener('keydown', (e) => { if (e.key === 'Enter') startNewSession(); });
 });
 document.querySelectorAll('.sb-nav-item[data-action="settings"]').forEach(el => {
   el.addEventListener('click', () => { const m = document.getElementById('settingsModal'); if (m) m.classList.add('open'); });
@@ -3874,62 +3833,15 @@ function updateOfferButtons(hasOffer) {
 // Chat view state: 3 modes — 'normal' (default), 'expanded' (chat fills viewport,
 // lower panels hidden), 'minimized' (chat hidden, floating bar at top of
 // lower-panels area with a snippet of the latest message).
-// Expand/collapse chat: pushes the lower panels (Intent + Best Offer + Route
-// + Order Book) out of view so the conversation gets the full vertical space.
-const expandBtn = document.getElementById('expandChatBtn');
-const expandIcon = document.getElementById('expandIcon');
-const minimizeBtn = document.getElementById('minimizeChatBtn');
-const minimizeIcon = document.getElementById('minimizeIcon');
-const chatMini = document.getElementById('chatMini');
-const chatMiniSnippet = document.getElementById('chatMiniSnippet');
-const chatMiniRestoreBtn = document.getElementById('chatMiniRestoreBtn');
-const chatMiniExpandBtn = document.getElementById('chatMiniExpandBtn');
-const ICON_EXPAND = 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5';   // four outward corners
-const ICON_COLLAPSE = 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5'; // four inward corners
-const ICON_MINIMIZE = 'M5 12h14';                              // single horizontal line
-function setChatMode(mode) {
-  const center = document.querySelector('.center');
-  if (!center) return;
-  // Clear all 3 state classes, then re-apply the requested one.
-  center.classList.remove('expanded', 'minimized');
-  if (mode === 'expanded') center.classList.add('expanded');
-  else if (mode === 'minimized') center.classList.add('minimized');
-  // Expand button: active when expanded, default when not.
-  if (expandBtn) {
-    expandBtn.classList.toggle('active', mode === 'expanded');
-    expandBtn.title = mode === 'expanded' ? 'Collapse chat (show panels)' : 'Expand chat (hide panels)';
-  }
-  if (expandIcon) expandIcon.firstElementChild.setAttribute('d', mode === 'expanded' ? ICON_COLLAPSE : ICON_EXPAND);
-  // Minimize button: active when minimized.
-  if (minimizeBtn) minimizeBtn.classList.toggle('active', mode === 'minimized');
-  // Show/hide the floating mini bar.
-  if (chatMini) chatMini.hidden = (mode !== 'minimized');
-  try { localStorage.setItem('chat_mode', mode); } catch (e) {}
-}
-if (expandBtn) expandBtn.addEventListener('click', () => {
-  const center = document.querySelector('.center');
-  const wasExpanded = center && center.classList.contains('expanded');
-  setChatMode(wasExpanded ? 'normal' : 'expanded');
-});
-if (minimizeBtn) minimizeBtn.addEventListener('click', () => {
-  const center = document.querySelector('.center');
-  const wasMin = center && center.classList.contains('minimized');
-  setChatMode(wasMin ? 'normal' : 'minimized');
-});
-if (chatMiniRestoreBtn) chatMiniRestoreBtn.addEventListener('click', () => setChatMode('normal'));
-if (chatMiniExpandBtn) chatMiniExpandBtn.addEventListener('click', () => setChatMode('expanded'));
-try {
-  const saved = localStorage.getItem('chat_mode');
-  if (saved === 'expanded' || saved === 'minimized') setChatMode(saved);
-} catch (e) {}
+
 chatInput.focus();
 refreshKpis();
 refreshPurchaseKpis();
-refreshOrderBook();
+refreshRecentSessions();
 // P1: periodic refresh so KPIs and activity stay current without a manual reload.
 setInterval(refreshKpis, 10000);
 setInterval(refreshPurchaseKpis, 10000);
-setInterval(refreshOrderBook, 10000);
+
 
 // P4: order details modal
 async function showOrderDetails(orderId) {
