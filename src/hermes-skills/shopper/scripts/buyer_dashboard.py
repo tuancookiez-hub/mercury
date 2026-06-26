@@ -852,21 +852,20 @@ def _confirm_cart(cart, sid):
                 "items": items
             })
         _add_message_to_session(
-            sid, "assistant",
-            f"Payment completed. 1 order across {len(warehouses)} warehouse{'' if len(warehouses)==1 else 's'} (parent {parent_id}, {len(child_ids)} shipment{'' if len(child_ids)==1 else 's'})",
+            sid,
+            "assistant",
+            f"Order confirmed ({parent_id}): RM{total / 100:.2f} from Nous Market.",
             order_id=parent_id,
         )
         return {
             "success": True,
             "parent_order_id": parent_id,
-            "warehouse_count": len(warehouses),
-            "warehouses": warehouses,
             "child_order_ids": child_ids,
-            "order_ids": order_ids,
-            "order_count": len(order_ids),
+            "order_count": 1 + len(child_ids),
             "total_cents": total,
+            "item_count": sum(i["quantity"] for i in cart),
+            "merchant_name": "Nous Market",
             "shipments": shipments,
-            "message": f"Payment completed. 1 order totaling RM{total/100:.2f} split across {len(warehouses)} warehouse(s).",
         }
     except urllib.error.HTTPError as e:
         body = ""
@@ -1796,17 +1795,9 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
 .confirm-subtitle { font-size: 11px; color: var(--text-muted); font-family: var(--mono); margin-top: 2px; }
 .confirm-total { font-size: 18px; font-weight: 700; color: var(--green-soft); }
 .confirm-order-id { font-size: 10px; font-family: var(--mono); color: var(--text-muted); margin-bottom: 12px; }
-.shipments { border-top: 1px solid var(--border-soft); padding-top: 12px; }
-.shipment { padding: 10px 0; border-bottom: 1px solid var(--border-soft); }
-.shipment:last-child { border-bottom: none; padding-bottom: 0; }
-.shipment-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
-.shipment-warehouse { font-size: 11px; font-weight: 600; color: var(--text); }
-.shipment-meta { display: flex; align-items: center; gap: 8px; }
-.shipment-order-id { font-size: 9px; font-family: var(--mono); color: var(--text-muted); background: var(--bg-deep); padding: 2px 6px; border-radius: 3px; }
-.shipment-total { font-size: 11px; font-weight: 600; color: var(--green-soft); }
-.shipment-items { display: flex; flex-direction: column; gap: 4px; }
-.shipment-item { display: flex; justify-content: space-between; font-size: 12px; }
-.shipment-item-total { color: var(--text-muted); font-family: var(--mono); min-width: 60px; text-align: right; }
+.confirm-items { border-top: 1px solid var(--border-soft); padding-top: 12px; }
+.confirm-item { display: flex; justify-content: space-between; font-size: 12px; padding: 4px 0; }
+.confirm-item-total { color: var(--text-muted); font-family: var(--mono); min-width: 60px; text-align: right; }
 
 /* === Conversation (the hero) === */
 .conversation { margin: 24px 40px 0; background: var(--bg-card); border: 1px solid var(--border-soft); border-radius: 4px; display: flex; flex-direction: column; flex: 0 0 auto; max-height: 50vh; }
@@ -2752,29 +2743,18 @@ async function confirmCart() {
       return;
     }
     
-    // Render the rich confirmation card
+    // Render the confirmation card — consumer sees one order from one store.
+    // Warehouses and child orders are merchant-internal; we just flatten all items.
     const shipments = d.shipments || [];
-    const shipmentsHTML = shipments.length > 0 ? shipments.map(s => {
-      const itemsHTML = s.items.map(item => 
-        `<div class="shipment-item">
-          <span>${escapeHtml(item.name)} × ${item.quantity}</span>
-          <span class="shipment-item-total">RM${(item.line_total_cents / 100).toFixed(2)}</span>
-        </div>`
-      ).join('');
-      
-      return `
-        <div class="shipment">
-          <div class="shipment-header">
-            <span class="shipment-warehouse">📦 ${escapeHtml(s.warehouse)}</span>
-            <div class="shipment-meta">
-              <span class="shipment-order-id">${escapeHtml(s.order_id)}</span>
-              <span class="shipment-total">RM${(s.total_cents / 100).toFixed(2)}</span>
-            </div>
-          </div>
-          <div class="shipment-items">${itemsHTML}</div>
-        </div>
-      `;
-    }).join('') : '';
+    const allItems = shipments.flatMap(s => s.items || []);
+    const itemCount = allItems.reduce((sum, i) => sum + (i.quantity || 1), 0);
+    
+    const itemsHTML = allItems.map(item =>
+      `<div class="confirm-item">
+        <span>${escapeHtml(item.name)} × ${item.quantity}</span>
+        <span class="confirm-item-total">RM${(item.line_total_cents / 100).toFixed(2)}</span>
+      </div>`
+    ).join('');
     
     const confirmHTML = `
       <div class="confirm-card">
@@ -2782,12 +2762,12 @@ async function confirmCart() {
           <div class="confirm-icon">✓</div>
           <div class="confirm-info">
             <div class="confirm-title">Order Confirmed</div>
-            <div class="confirm-subtitle">${d.warehouse_count} shipment${d.warehouse_count !== 1 ? 's' : ''} • ${d.order_count - 1} child order${d.order_count - 1 !== 1 ? 's' : ''}</div>
+            <div class="confirm-subtitle">${itemCount} item${itemCount !== 1 ? 's' : ''} from Nous Market</div>
           </div>
           <div class="confirm-total">RM${(d.total_cents / 100).toFixed(2)}</div>
         </div>
-        <div class="confirm-order-id">Order ID: ${escapeHtml(d.parent_order_id)}</div>
-        ${shipmentsHTML.length > 0 ? `<div class="shipments">${shipmentsHTML}</div>` : ''}
+        <div class="confirm-order-id">Order ${escapeHtml(d.parent_order_id)}</div>
+        ${allItems.length > 0 ? `<div class="confirm-items">${itemsHTML}</div>` : ''}
       </div>
     `;
     
