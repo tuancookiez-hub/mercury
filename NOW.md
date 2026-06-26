@@ -2,7 +2,7 @@
 
 ## Current State
 
-**Single-command startup works.** After a PC reboot, run:
+**Single-cart checkout is fast.** Cart confirmation now takes ~1.5s (was ~100s).
 
 ```bash
 cd F:/HermesVision/NousHackathon
@@ -16,10 +16,11 @@ Or double-click `scripts/Start Nous Market.bat`.
 - Merchant: `Nous Market` (bobs-pc-parts), 203 products, 5 warehouses, 10 categories.
 - Buyer dashboard: `http://127.0.0.1:8095`.
 - Merchant dashboard: `http://127.0.0.1:8096`.
-- End-to-end LLM purchase: quote → confirm → Stripe test-card auto-pay → order confirmed.
-- **Multi-warehouse order splitting**: a parent order is split into child orders by warehouse.
-- **Demo scenario buttons**: Housewarming RM150 and Pantry RM80 one-click carts, LLM-planned from the live catalog, confirmed through the bridge.
-- **Fulfillment status pipeline**: orders show `confirmed`/`packing`/`shipped`/`delivered` with warehouse badges and low-stock alerts.
+- **Single-cart checkout**: one Stripe PaymentIntent, one parent order, N child orders (one per warehouse).
+  - Housewarming (8 items, RM148.10): **1.6s** confirm
+  - Pantry (9 items, RM79.70): **1.3s** confirm
+- Multi-warehouse splitting: parent order splits into child orders by warehouse.
+- Demo scenario buttons: Housewarming RM150 and Pantry RM80 one-click carts, LLM-planned from the live catalog.
 
 ## Recent Achievements
 
