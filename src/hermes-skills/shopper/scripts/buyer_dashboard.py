@@ -794,38 +794,68 @@ def _run_scenario(name, sid):
 
 
 def _confirm_cart(cart, sid):
-    """Purchase the cart via a single bridge call so the LLM executes each buy."""
-    try:
-        query = (
-            "The user has reviewed the cart and confirmed. Purchase every item in the cart "
-            "using the buy tool once per item. Do not ask for confirmation again."
-        )
-        result = execute_bridge(
-            query=query,
-            confirmed=True,
-            conversation_history=[],
-            cart=cart,
-        )
-        if not result.get("success"):
-            return {"success": False, "error": result.get("error", "purchase_failed"), "detail": result.get("detail"), "trace": result.get("trace", {})}
+    """Purchase the cart via a single ACP checkout session.
 
-        order_ids = []
-        for tc in result.get("trace", {}).get("tool_calls", []):
-            if tc.get("tool") == "buy":
-                summary = tc.get("result_summary", {})
-                oid = summary.get("order_id")
-                if oid:
-                    order_ids.append(oid)
-                    _add_order_to_session(sid, oid)
-        total = sum(i.get("total_cents", 0) for i in cart)
-        _add_message_to_session(sid, "assistant", f"Placed {len(order_ids)} order(s) for the cart.")
+    One Stripe PaymentIntent, one parent order, N child orders (one per warehouse).
+    No LLM bridge round-trip for payment — the bridge is only used during the
+    shopping/planning phase. This drops confirm time from ~85-130s to ~2-5s.
+    """
+    try:
+        line_items = []
+        for item in cart:
+            line_items.append({
+                "id": item.get("product_id"),
+                "variant_id": item.get("variant_id"),
+                "quantity": item.get("quantity", 1),
+            })
+        payload = {
+            "auto_pay": True,
+            "currency": "MYR",
+            "line_items": line_items,
+        }
+        req = urllib.request.Request(
+            f"{BOB_URL}/acp/checkout_sessions",
+            data=json.dumps(payload).encode(),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=120) as resp:
+            session = json.loads(resp.read())
+        if "error" in session:
+            return {"success": False, "error": session["error"], "detail": session}
+        parent_id = session.get("order_id", "")
+        child_orders = session.get("child_orders", [])
+        child_ids = [c["order_id"] for c in child_orders if c.get("order_id")]
+        warehouses = session.get("warehouses", [])
+        order_ids = ([parent_id] if parent_id else []) + child_ids
+        for oid in order_ids:
+            if oid:
+                _add_order_to_session(sid, oid)
+        total = session.get("total_amount", sum(i.get("total_cents", 0) for i in cart))
+        warehouse_note = (f" (parent {parent_id}, {len(child_ids)} shipment{'' if len(child_ids)==1 else 's'})") if child_ids else ""
+        _add_message_to_session(
+            sid, "assistant",
+            f"Payment completed. 1 order across {len(warehouses)} warehouse{'' if len(warehouses)==1 else 's'}{warehouse_note}",
+            order_id=parent_id,
+        )
         return {
             "success": True,
+            "parent_order_id": parent_id,
+            "warehouse_count": len(warehouses),
+            "warehouses": warehouses,
+            "child_order_ids": child_ids,
             "order_ids": order_ids,
             "order_count": len(order_ids),
             "total_cents": total,
-            "message": f"Payment completed. Placed {len(order_ids)} order(s) totaling RM{total/100:.2f}.",
+            "message": f"Payment completed. 1 order totaling RM{total/100:.2f} split across {len(warehouses)} warehouse(s).",
         }
+    except urllib.error.HTTPError as e:
+        body = ""
+        try:
+            body = e.read().decode()
+        except Exception:
+            pass
+        return {"success": False, "error": "acp_http_error", "detail": f"HTTP {e.code}: {body[:500]}"}
     except Exception as e:
         log.exception("_confirm_cart failed: %s", e)
         return {"success": False, "error": "confirm_cart_exception", "detail": str(e)}
