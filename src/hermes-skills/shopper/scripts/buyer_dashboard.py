@@ -3370,7 +3370,16 @@ function renderConfirmCard(order) {
   const totalCents = order.total_cents != null ? order.total_cents : (order.total_amount || 0);
   const itemsHTML = items.map(item => {
     const name = escapeHtml(item.description || item.name || '—');
-    const lineTotal = item.line_total_cents != null ? item.line_total_cents : (item.total_cents || 0);
+    const lineTotal = (() => {
+      if (item.line_total_cents != null) return item.line_total_cents;
+      if (item.total_cents != null) return item.total_cents;
+      if (item.unit_amount != null && item.quantity != null) return item.unit_amount * item.quantity;
+      if (item.totals && item.totals.length) {
+        const t = item.totals.find(x => x.type === 'total');
+        if (t) return t.amount;
+      }
+      return 0;
+    })();
     return `<div class="confirm-item"><span>${name} × ${item.quantity || 1}</span><span class="confirm-item-total">RM${(lineTotal / 100).toFixed(2)}</span></div>`;
   }).join('');
   return `
