@@ -1419,6 +1419,18 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
 .inv-low { color: var(--red); font-weight: 600; }
 .inv-out { color: var(--text-muted); font-style: italic; }
 
+/* === Low-stock banner === */
+.low-stock-banner { margin: 0 32px 12px; padding: 10px 16px; background: rgba(245, 195, 107, 0.12); border: 1px solid rgba(245, 195, 107, 0.35); border-radius: 8px; color: #F5C36B; display: flex; align-items: center; gap: 12px; font-size: 13px; }
+.low-stock-banner .lsb-icon { font-size: 16px; }
+.low-stock-banner .nd-btn { margin-left: auto; padding: 5px 10px; font-size: 11px; }
+
+/* === Fulfillment status badges === */
+.st.fs-picking { background: rgba(245, 195, 107, 0.18); color: #F5C36B; }
+.st.fs-packed { background: rgba(118, 185, 0, 0.18); color: var(--green-bright); }
+.st.fs-shipped { background: rgba(85, 146, 255, 0.18); color: #5592FF; }
+.st.fs-delivered { background: rgba(85, 213, 142, 0.18); color: #55D58E; }
+.fs-advance { margin-top: 6px; }
+
 /* === Settings panel === */
 .settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .settings-card { background: var(--bg-card); border: 1px solid var(--border-soft); border-radius: 4px; padding: 14px 16px; }
@@ -1505,6 +1517,12 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
 
     <div class="merchant-tabs">
       <div class="tab active" data-merchant="bobs-pc-parts" data-name="Nous Market" data-port="8081">Nous Market</div>
+    </div>
+
+    <div id="lowStockBanner" class="low-stock-banner" style="display:none">
+      <span class="lsb-icon">⚠</span>
+      <span id="lowStockText"></span>
+      <button class="nd-btn" onclick="openNavDrawer('inventory')">Review inventory</button>
     </div>
 
     <div class="chat-panel">
@@ -1817,6 +1835,24 @@ async function loadStats() {
     document.getElementById('stat-sessions').textContent = d.session_count || 0;
   } catch (e) { console.error(e); }
   loadRevenueChart();
+  loadLowStock();
+}
+
+async function loadLowStock() {
+  try {
+    const r = await fetch('/api/inventory?merchant=' + currentMerchant + '&port=' + currentPort);
+    const d = await r.json();
+    const banner = document.getElementById('lowStockBanner');
+    const text = document.getElementById('lowStockText');
+    if (!banner || !text) return;
+    const low = d.low_stock || [];
+    if (low.length > 0) {
+      text.textContent = `${low.length} item${low.length === 1 ? '' : 's'} below reorder threshold`;
+      banner.style.display = 'flex';
+    } else {
+      banner.style.display = 'none';
+    }
+  } catch (e) { console.error(e); }
 }
 
 async function loadRevenueChart() {
@@ -1958,14 +1994,42 @@ async function openOrderModal(orderId) {
       ['Currency',   escapeHtml(o.currency || '—')],
       ['Created',    escapeHtml(dt)],
     ];
-    if (o.child_orders && o.child_orders.length > 1) {
+    if (o.child_orders && o.child_orders.length > 0) {
       o.child_orders.forEach(c => {
         const cTotal = c.total_amount != null ? 'RM' + (c.total_amount/100).toFixed(2) : '—';
         const cItems = (c.line_items || []).map(i => `${i.name} ×${i.quantity}`).join(', ');
-        summaryRows.push([`Ship from ${escapeHtml(c.warehouse || 'default')}`, `<code>${escapeHtml(c.id)}</code> · ${escapeHtml(cItems)} · <span class="v green">${escapeHtml(cTotal)}</span>`]);
+        const fs = c.fulfillment_status || 'picking';
+        const fsBadge = `<span class="st fs-${fs}">${escapeHtml(fs)}</span>`;
+        summaryRows.push([`Ship from ${escapeHtml(c.warehouse || 'default')}`, `<code>${escapeHtml(c.id)}</code> · ${fsBadge} · ${escapeHtml(cItems)} · <span class="v green">${escapeHtml(cTotal)}</span><br><button class="nd-btn fs-advance" data-child="${escapeHtml(c.id)}" ${fs === 'delivered' ? 'disabled' : ''}>Advance</button>`]);
       });
     }
     summaryEl.innerHTML = summaryRows.map(([k, v]) => `<div class="k">${k}</div><div class="v">${v}</div>`).join('');
+    summaryEl.querySelectorAll('.fs-advance').forEach(btn => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const childId = btn.dataset.child;
+        btn.disabled = true;
+        btn.textContent = '…';
+        try {
+          const r = await fetch(`/api/order/${encodeURIComponent(childId)}/fulfillment_status`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status: 'advance' }),
+          });
+          const rd = await r.json();
+          if (r.ok) {
+            showToast(`${childId} now ${rd.fulfillment_status}`, 'success');
+            openOrderModal(orderId);
+          } else {
+            showToast(rd.error || 'Advance failed', 'error');
+          }
+        } catch (err) {
+          showToast(err.message || 'Network error', 'error');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Advance';
+        }
+      });
+    });
 
     const pay = (o.payment && typeof o.payment === 'object') ? o.payment : {};
     payEl.innerHTML = [
@@ -3623,6 +3687,27 @@ class Handler(BaseHTTPRequestHandler):
             out = fetch_all_orders(qs.get("merchant", ["bobs-pc-parts"])[0], port)
             self._send(200, json.dumps(out))
             return
+        if path == "/api/inventory":
+            qs = parse_qs(parsed.query)
+            port = int(qs.get("port", ["8081"])[0])
+            merchant_id = qs.get("merchant", ["bobs-pc-parts"])[0]
+            try:
+                with _urllib_request.urlopen(f"http://127.0.0.1:{port}/api/inventory", timeout=10) as r:
+                    payload = json.loads(r.read())
+                self._send(200, json.dumps(payload))
+            except Exception as e:
+                self._send(502, json.dumps({"error": "acp_unreachable", "detail": str(e)[:300]}))
+            return
+        if path == "/api/inventory/reorder":
+            qs = parse_qs(parsed.query)
+            port = int(qs.get("port", ["8081"])[0])
+            try:
+                with _urllib_request.urlopen(f"http://127.0.0.1:{port}/api/inventory/reorder", timeout=10) as r:
+                    payload = json.loads(r.read())
+                self._send(200, json.dumps(payload))
+            except Exception as e:
+                self._send(502, json.dumps({"error": "acp_unreachable", "detail": str(e)[:300]}))
+            return
         if path.startswith("/api/order/") and path.endswith("/audit"):
             order_id = path[len("/api/order/"):-len("/audit")]
             audit = fetch_order_audit(order_id)
@@ -4083,6 +4168,37 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as e:
                 self._send(502, json.dumps({"error": "acp_unreachable", "detail": str(e)[:300]}))
             return
+        if path.startswith("/api/order/") and path.endswith("/fulfillment_status"):
+            length = int(self.headers.get("Content-Length", 0))
+            body = self.rfile.read(length).decode("utf-8")
+            try:
+                data = json.loads(body) if body else {}
+            except Exception:
+                self._send(400, json.dumps({"error": "invalid_json"}))
+                return
+            order_id = path.split("/")[3]
+            merchant_id = data.get("merchant_id") or "bobs-pc-parts"
+            port = 8081 if merchant_id == "bobs-pc-parts" else 8082
+            try:
+                req = _urllib_request.Request(
+                    f"http://127.0.0.1:{port}/api/order/{order_id}/fulfillment_status",
+                    data=json.dumps(data).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with _urllib_request.urlopen(req, timeout=10) as r:
+                    payload = json.loads(r.read())
+                self._send(200, json.dumps(payload))
+            except _urllib_error.HTTPError as e:
+                try:
+                    detail = e.read().decode("utf-8", errors="ignore")
+                except Exception:
+                    detail = str(e)
+                self._send(e.code, json.dumps({"error": "acp_fulfillment_update_failed", "detail": detail[:400]}))
+            except Exception as e:
+                self._send(502, json.dumps({"error": "acp_unreachable", "detail": str(e)[:300]}))
+            return
+
         if path == "/api/refund_order":
             length = int(self.headers.get("Content-Length", 0))
             body = self.rfile.read(length).decode("utf-8")

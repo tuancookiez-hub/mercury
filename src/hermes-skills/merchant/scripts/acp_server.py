@@ -159,15 +159,37 @@ def init_db():
         """)
         # Migrations for older DBs that pre-date these columns.
         for _col, _ddl in (
-            ("refund_id",       "ALTER TABLE orders ADD COLUMN refund_id TEXT"),
-            ("refunded_at",     "ALTER TABLE orders ADD COLUMN refunded_at INTEGER"),
-            ("parent_order_id", "ALTER TABLE orders ADD COLUMN parent_order_id TEXT"),
-            ("warehouse",       "ALTER TABLE orders ADD COLUMN warehouse TEXT"),
+            ("refund_id",             "ALTER TABLE orders ADD COLUMN refund_id TEXT"),
+            ("refunded_at",           "ALTER TABLE orders ADD COLUMN refunded_at INTEGER"),
+            ("parent_order_id",       "ALTER TABLE orders ADD COLUMN parent_order_id TEXT"),
+            ("warehouse",             "ALTER TABLE orders ADD COLUMN warehouse TEXT"),
+            ("fulfillment_status",  "ALTER TABLE orders ADD COLUMN fulfillment_status TEXT DEFAULT 'picking'"),
         ):
             try:
                 conn.execute(f"SELECT {_col} FROM orders LIMIT 0")
             except Exception:
                 conn.execute(_ddl)
+
+        # Inventory tracking per product variant.
+        conn.executescript("""
+            CREATE TABLE IF NOT EXISTS inventory (
+                variant_id TEXT PRIMARY KEY,
+                product_id TEXT NOT NULL,
+                product_title TEXT,
+                warehouse TEXT,
+                stock INTEGER NOT NULL DEFAULT 0,
+                reorder_threshold INTEGER NOT NULL DEFAULT 20
+            );
+        """)
+        # Seed inventory from catalog for new variants.
+        catalog = get_catalog()
+        for p in catalog:
+            for v in p.get("variants", []):
+                conn.execute(
+                    """INSERT OR IGNORE INTO inventory (variant_id, product_id, product_title, warehouse, stock, reorder_threshold)
+                       VALUES (?, ?, ?, ?, ?, ?)""",
+                    (v["id"], p["id"], p.get("title", ""), p.get("warehouse", "default"), v.get("availability", {}).get("stock", 0), 20)
+                )
 
 
 def now():
@@ -384,9 +406,10 @@ class ACPCheckout:
                 # Child orders: one per warehouse.
                 for child in child_orders:
                     conn.execute(
-                        "INSERT INTO orders (id, checkout_session_id, parent_order_id, warehouse, status, total_amount, currency, line_items, fulfillment_details, payment, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                        (child["order_id"], session_id, parent_order_id, child["warehouse"], "confirmed", child["total_amount"], session["currency"], json.dumps(child["line_items"]), json.dumps(session.get("fulfillment_details", {})), json.dumps(payment_blob), ts),
+                        "INSERT INTO orders (id, checkout_session_id, parent_order_id, warehouse, status, fulfillment_status, total_amount, currency, line_items, fulfillment_details, payment, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                        (child["order_id"], session_id, parent_order_id, child["warehouse"], "confirmed", "picking", child["total_amount"], session["currency"], json.dumps(child["line_items"]), json.dumps(session.get("fulfillment_details", {})), json.dumps(payment_blob), ts),
                     )
+                    _decrement_inventory(conn, child["line_items"])
             return session
 
         # --- Standard mode: Stripe Checkout Session (requires browser payment) ---
@@ -514,9 +537,10 @@ class ACPCheckout:
                     child_total = sum(i["totals"][-1]["amount"] for i in items)
                     child_id = f"ord_{uuid.uuid4().hex[:12]}"
                     conn.execute(
-                        "INSERT INTO orders (id, checkout_session_id, parent_order_id, warehouse, status, total_amount, currency, line_items, fulfillment_details, payment, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                        (child_id, session_id, parent_order_id, wh, "confirmed", child_total, session["currency"], json.dumps(items), session.get("fulfillment_details", "{}"), json.dumps(payment_blob), ts),
+                        "INSERT INTO orders (id, checkout_session_id, parent_order_id, warehouse, status, fulfillment_status, total_amount, currency, line_items, fulfillment_details, payment, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                        (child_id, session_id, parent_order_id, wh, "confirmed", "picking", child_total, session["currency"], json.dumps(items), session.get("fulfillment_details", "{}"), json.dumps(payment_blob), ts),
                     )
+                    _decrement_inventory(conn, items)
             conn.execute(
                 "UPDATE checkout_sessions SET status = 'completed', completed_at = ?, stripe_payment_intent_id = ? WHERE id = ?",
                 (now(), payment_intent_id, session_id),
@@ -539,6 +563,40 @@ class ACPCheckout:
         with db() as conn:
             conn.execute("UPDATE checkout_sessions SET status = 'cancelled' WHERE id = ?", (session_id,))
         return {"id": session_id, "status": "cancelled"}
+
+
+def _decrement_inventory(conn, line_items):
+    """Decrement stock for each line item, inserting inventory rows if missing."""
+    for li in line_items:
+        variant_id = li.get("item", {}).get("variant_id")
+        product_id = li.get("item", {}).get("id")
+        quantity = li.get("quantity", 1)
+        if not variant_id or not product_id:
+            continue
+        product = ACPFeed.get_product(product_id)
+        warehouse = product.get("warehouse", "default") if product else "default"
+        title = product.get("title", "") if product else ""
+        catalog_stock = product.get("variants", [{}])[0].get("availability", {}).get("stock", 0) if product else 0
+        conn.execute(
+            """INSERT INTO inventory (variant_id, product_id, product_title, warehouse, stock, reorder_threshold)
+               VALUES (?, ?, ?, ?, ?, ?)
+               ON CONFLICT(variant_id) DO UPDATE SET stock = MAX(0, stock - ?)""",
+            (variant_id, product_id, title, warehouse, catalog_stock, 20, quantity),
+        )
+
+
+FULFILLMENT_STATUSES = ["picking", "packed", "shipped", "delivered"]
+
+
+def _advance_fulfillment_status(status):
+    """Return the next status in the fulfillment pipeline, or None if already delivered."""
+    try:
+        idx = FULFILLMENT_STATUSES.index(status)
+    except ValueError:
+        return None
+    if idx >= len(FULFILLMENT_STATUSES) - 1:
+        return None
+    return FULFILLMENT_STATUSES[idx + 1]
 
 
 def _fmt_price(cents):
@@ -752,6 +810,24 @@ class ACPHandler(BaseHTTPRequestHandler):
                     "created_at": d.get("created_at"),
                 })
             self._send_json(200, {"orders": out, "merchant": {"id": MERCHANT_ID, "name": MERCHANT_NAME}})
+            return
+
+        if path == "/api/inventory":
+            with db() as conn:
+                rows = conn.execute("SELECT * FROM inventory ORDER BY warehouse, product_title").fetchall()
+            items = [dict(r) for r in rows]
+            low_stock = [i for i in items if i.get("stock", 0) <= i.get("reorder_threshold", 20)]
+            self._send_json(200, {
+                "inventory": items,
+                "low_stock": low_stock,
+                "low_stock_count": len(low_stock),
+            })
+            return
+
+        if path == "/api/inventory/reorder":
+            with db() as conn:
+                rows = conn.execute("SELECT * FROM inventory WHERE stock <= reorder_threshold ORDER BY warehouse, product_title").fetchall()
+            self._send_json(200, {"reorder_items": [dict(r) for r in rows]})
             return
 
         if path == "/pay/success":
@@ -989,6 +1065,31 @@ class ACPHandler(BaseHTTPRequestHandler):
                 "merchant": {"id": MERCHANT_ID, "name": MERCHANT_NAME},
                 "products": len(get_catalog()),
             })
+            return
+
+        # --- Fulfillment status update (advance child order through pipeline) ---
+        if path.startswith("/api/order/") and path.endswith("/fulfillment_status"):
+            order_id = path.split("/")[3]
+            body = self._read_body()
+            new_status = body.get("status", "").strip().lower()
+            with db() as conn:
+                row = conn.execute("SELECT id, fulfillment_status, parent_order_id FROM orders WHERE id = ?", (order_id,)).fetchone()
+                if not row:
+                    self._send_json(404, {"error": "order_not_found"})
+                    return
+                if row["parent_order_id"] is None:
+                    self._send_json(400, {"error": "cannot_update_parent", "detail": "Fulfillment status applies to child orders only"})
+                    return
+                current = row["fulfillment_status"] or "picking"
+                if new_status == "advance":
+                    new_status = _advance_fulfillment_status(current)
+                    if not new_status:
+                        new_status = current
+                if new_status not in FULFILLMENT_STATUSES:
+                    self._send_json(400, {"error": "invalid_status", "allowed": FULFILLMENT_STATUSES})
+                    return
+                conn.execute("UPDATE orders SET fulfillment_status = ? WHERE id = ?", (new_status, order_id))
+            self._send_json(200, {"order_id": order_id, "fulfillment_status": new_status})
             return
 
         # --- Inventory mutation (merchant agent writes here) ---

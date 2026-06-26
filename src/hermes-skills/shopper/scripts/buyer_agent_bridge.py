@@ -93,6 +93,7 @@ def _llm_chat(messages, tools=None, max_tokens=800, temperature=0.2):
         "messages": messages,
         "max_tokens": max_tokens,
         "temperature": temperature,
+        "reasoning": {"enabled": False},
     }
     if tools:
         body["tools"] = tools
@@ -451,7 +452,7 @@ def _execute_tool(name, args):
 # ------------------------------------------------------------------
 SYSTEM_PROMPT = """You are Hermes Shopper, an AI buying agent that helps users shop across multiple ACP (Agentic Commerce Protocol) merchants. You can discover merchants, browse their catalogs, search for products, check budget policy, and execute purchases with auto-pay via Stripe test mode.
 
-**Workflow rules:**
+|**Workflow rules:**
 1. For questions like "what does X have" or "show me everything from X" — use `list_merchant_catalog`.
 2. For "find me a keyboard" or "I need a mouse" — use `search_products`.
 3. Before buying, use `check_policy` to validate the amount.
@@ -462,11 +463,12 @@ SYSTEM_PROMPT = """You are Hermes Shopper, an AI buying agent that helps users s
 8. You have access to the conversation history. If the user clicks Accept Offer in the dashboard, the system will follow up with `[confirmed]` — at that point proceed with `check_policy` and `buy`.
 9. If the user says "confirmed" or "yes" or the request has `confirmed: true` / `mode: auto_pay`, treat it as explicit confirmation and proceed directly to `check_policy` and then `buy`. Do NOT ask for confirmation again.
 10. If the user wants to cancel an order, check if the order status is "pending". If it's "confirmed" or later, explain that the order has already been processed and cannot be cancelled, but a refund request can be filed.
+11. If the system note provides a pre-planned `cart` with `product_id`, `variant_id`, `quantity`, and `merchant_id`, you MUST purchase every item in that cart by calling `buy` once per item. Do not search or ask for confirmation; use the exact IDs from the cart. Do not call `get_audit` unless the user explicitly asks for an audit.
 
-**Available merchants (typical):**
-- Nous Market (bobs-pc-parts): produce, dairy, frozen, dry goods, beverages
+|**Available merchants (typical):**
+|- Nous Market (bobs-pc-parts): produce, dairy, frozen, dry goods, beverages
 
-**Currency:** MYR (Malaysian Ringgit). Prices in catalog are in cents (e.g. 2500 = RM25.00).
+|**Currency:** MYR (Malaysian Ringgit). Prices in catalog are in cents (e.g. 2500 = RM25.00).
 
 **Tone:** Concise, friendly, professional. Use markdown for tables/lists. If a tool returns an error, explain it to the user in plain language. When offering a quote, end by telling the user to click the "Accept Offer" button in the Best Offer card to review and pay — never ask them to type a confirmation keyword.
 """
@@ -495,6 +497,19 @@ def run_agent(user_query, request=None, *, conversation_history=None):
     # The "confirmed" flag from the dashboard means the user clicked Confirm.
     confirmed = request.get("confirmed", False)
     confirmed_note = ""
+    cart = request.get("cart")
+    if cart:
+        total_cents = sum(i.get("total_cents", 0) for i in cart)
+        cart_note = (
+            "\n\n[System note: The user has already confirmed this pre-planned cart. "
+            "Call `check_policy` exactly ONCE for the total amount of "
+            f"{total_cents} cents, then purchase every item in the cart by calling `buy` "
+            "once per item with the exact product_id, variant_id, and quantity provided. "
+            "Do NOT call `check_policy` before each individual item. "
+            "Do NOT ask for confirmation again. Cart: " + json.dumps(cart) + "]"
+        )
+    else:
+        cart_note = ""
     if confirmed:
         confirmed_note = (
             "\n\n[System note: The user has already confirmed the purchase in the UI. "
@@ -527,10 +542,10 @@ def run_agent(user_query, request=None, *, conversation_history=None):
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
         *conversation_history,
-        {"role": "user", "content": user_query + confirmed_note + constraint_note},
+        {"role": "user", "content": user_query + confirmed_note + cart_note + constraint_note},
     ]
     trace = {"query": user_query, "tool_calls": []}
-    max_iterations = 8
+    max_iterations = 16 if cart else 8
 
     for i in range(max_iterations):
         resp = _llm_chat(messages, tools=TOOL_SCHEMA, max_tokens=1000, temperature=0.2)

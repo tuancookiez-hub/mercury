@@ -628,6 +628,209 @@ def _run_in_merchant_sandbox(cmd: str, timeout=30):
 def _now():
     return time.strftime("%Y-%m-%d %H:%M:%S")
 
+
+def _load_catalog_from_registry():
+    """Fetch full catalog from the merchant registry. Returns list of products."""
+    try:
+        req = urllib.request.Request(f"http://127.0.0.1:8090/merchants", method="GET")
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            payload = json.loads(resp.read())
+        merchants = payload.get("merchants", [])
+        out = []
+        for m in merchants:
+            mid = m.get("id")
+            name = m.get("name")
+            # acp_url in registry points to sandbox-internal IP; from Windows host use loopback.
+            acp_url = m.get("acp_url", "").replace("172.18.0.3", "127.0.0.1")
+            try:
+                with urllib.request.urlopen(f"{acp_url}/acp/feed/products", timeout=10) as r:
+                    feed = json.loads(r.read())
+                for p in feed.get("products", []):
+                    for v in p.get("variants", []):
+                        out.append({
+                            "product_id": p.get("id"),
+                            "variant_id": v.get("id"),
+                            "title": p.get("title"),
+                            "variant_title": v.get("title"),
+                            "category": p.get("category"),
+                            "merchant_id": mid,
+                            "merchant_name": name,
+                            "price": v.get("price", {}).get("amount", 0),
+                            "available": v.get("availability", {}).get("available", True),
+                        })
+            except Exception as e:
+                log.warning("catalog fetch for %s failed: %s", mid, e)
+        return out
+    except Exception as e:
+        log.warning("_load_catalog_from_registry failed: %s", e)
+        return []
+
+
+def _run_scenario(name, sid):
+    """Ask the LLM to plan a cart for a demo scenario. Returns a validated cart."""
+    scenarios = {
+        "housewarming": {
+            "prompt": "You are planning a housewarming party for 6 people. Budget: RM150. Pick a diverse cart of real products from the catalog including snacks, drinks, household items, and something fun. Return ONLY a JSON array with objects like {\"product_id\", \"variant_id\", \"quantity\", \"name\"}. Do not include markdown or explanation.",
+            "budget_cents": 15000,
+        },
+        "pantry": {
+            "prompt": "You are restocking a pantry for 2 people for one week. Budget: RM80. Pick staples like rice, eggs, bread, milk, and vegetables from the catalog. Return ONLY a JSON array with objects like {\"product_id\", \"variant_id\", \"quantity\", \"name\"}. Do not include markdown or explanation.",
+            "budget_cents": 8000,
+        },
+    }
+    cfg = scenarios.get(name)
+    if not cfg:
+        return {"success": False, "error": "unknown_scenario"}
+
+    catalog = _load_catalog_from_registry()
+    if not catalog:
+        return {"success": False, "error": "catalog_unavailable"}
+
+    # Build a compact catalog prompt for the LLM
+    lines = ["Available products:"]
+    for i in catalog[:150]:
+        lines.append(f"- {i['product_id']} / {i['variant_id']} : {i['title']} ({i['variant_title']}) [{i['category']}] RM{i['price']/100:.2f} available={i['available']}")
+    lines.append(
+        f"\n{cfg['prompt']}\n"
+        f"Pick exactly one item for each of these categories: snacks, beverages, household, personal-care, bakery, fresh-produce, frozen-foods, pantry-dry-goods. "
+        f"Return ONLY a JSON array of objects with keys product_id, variant_id, name. Do not include quantities, prices, or explanation. "
+        f"The host will handle quantities and budget."
+    )
+    full_prompt = "\n".join(lines)
+
+    # Call LLM directly via Nous API
+    import ssl
+    ctx = ssl._create_unverified_context()
+    body = {
+        "model": "nvidia/nemotron-3-super-120b-a12b",
+        "messages": [
+            {"role": "system", "content": "You are a helpful shopping assistant. Provide concise final answers with no reasoning chain."},
+            {"role": "user", "content": full_prompt},
+        ],
+        "max_tokens": 1200,
+        "temperature": 0.3,
+        "reasoning": {"enabled": False},
+    }
+
+    key_file = TMP_DIR / "nous_api_key.txt"
+    if key_file.exists():
+        key = key_file.read_text().strip()
+    if not key:
+        return {"success": False, "error": "no_api_key"}
+    req = urllib.request.Request(
+        "https://inference-api.nousresearch.com/v1/chat/completions",
+        data=json.dumps(body).encode(),
+        headers={"Content-Type": "application/json", "Authorization": f"Bearer {key}"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=240, context=ctx) as r:
+            data = json.loads(r.read())
+        content = data.get("choices", [{}])[0].get("message", {}).get("content", "") or ""
+    except Exception as e:
+        return {"success": False, "error": "llm_failed", "detail": str(e)}
+
+    if not content:
+        return {"success": False, "error": "llm_empty_response"}
+
+    # Parse JSON array from the LLM response
+    cart = None
+    try:
+        # Try to find a JSON array in the response
+        m = re.search(r'\[.*\]', content, re.DOTALL)
+        if m:
+            cart = json.loads(m.group(0))
+    except Exception as e:
+        return {"success": False, "error": "cart_parse_failed", "detail": str(e), "raw": content[:500]}
+
+    if not isinstance(cart, list) or not cart:
+        return {"success": False, "error": "cart_empty", "raw": content[:500]}
+
+    # Validate cart items against catalog and build quantities to fit budget
+    validated = []
+    total = 0
+    catalog_by_vid = {i["variant_id"]: i for i in catalog}
+    for item in cart:
+        vid = item.get("variant_id") or item.get("product_id")
+        prod = catalog_by_vid.get(vid)
+        if not prod:
+            prod = next((i for i in catalog if i["product_id"] == item.get("product_id")), None)
+        if not prod or not prod["available"]:
+            return {"success": False, "error": "invalid_product", "detail": f"{item.get('name')} ({vid})"}
+        validated.append({
+            "product_id": prod["product_id"],
+            "variant_id": prod["variant_id"],
+            "name": f"{prod['title']} — {prod['variant_title']}",
+            "unit_cents": prod["price"],
+            "merchant_id": prod["merchant_id"],
+        })
+
+    # Greedy quantity assignment: start with qty=1 for each, then fill budget
+    budget = cfg["budget_cents"]
+    for p in validated:
+        p["quantity"] = 1
+        p["total_cents"] = p["unit_cents"]
+        total += p["unit_cents"]
+
+    if total > budget:
+        # Drop cheapest items first until under budget
+        while total > budget and len(validated) > 1:
+            drop = min(validated, key=lambda x: x["unit_cents"])
+            total -= drop["total_cents"]
+            validated.remove(drop)
+
+    # Add extra quantity to higher-priced items if budget remains
+    for p in validated:
+        while total + p["unit_cents"] <= budget:
+            p["quantity"] += 1
+            p["total_cents"] += p["unit_cents"]
+            total += p["unit_cents"]
+
+    if total > budget:
+        return {"success": False, "error": "over_budget", "detail": f"RM{total/100:.2f} > RM{budget/100:.2f}"}
+
+    _add_message_to_session(sid, "assistant", f"Scenario '{name}' cart ready: {len(validated)} items, total RM{total/100:.2f}")
+    return {"success": True, "cart": validated, "total_cents": total, "message": f"I picked {len(validated)} items totaling RM{total/100:.2f}. Click Pay Now to complete the order."}
+
+
+def _confirm_cart(cart, sid):
+    """Purchase the cart via a single bridge call so the LLM executes each buy."""
+    try:
+        query = (
+            "The user has reviewed the cart and confirmed. Purchase every item in the cart "
+            "using the buy tool once per item. Do not ask for confirmation again."
+        )
+        result = execute_bridge(
+            query=query,
+            confirmed=True,
+            conversation_history=[],
+            cart=cart,
+        )
+        if not result.get("success"):
+            return {"success": False, "error": result.get("error", "purchase_failed"), "detail": result.get("detail"), "trace": result.get("trace", {})}
+
+        order_ids = []
+        for tc in result.get("trace", {}).get("tool_calls", []):
+            if tc.get("tool") == "buy":
+                summary = tc.get("result_summary", {})
+                oid = summary.get("order_id")
+                if oid:
+                    order_ids.append(oid)
+                    _add_order_to_session(sid, oid)
+        total = sum(i.get("total_cents", 0) for i in cart)
+        _add_message_to_session(sid, "assistant", f"Placed {len(order_ids)} order(s) for the cart.")
+        return {
+            "success": True,
+            "order_ids": order_ids,
+            "order_count": len(order_ids),
+            "total_cents": total,
+            "message": f"Payment completed. Placed {len(order_ids)} order(s) totaling RM{total/100:.2f}.",
+        }
+    except Exception as e:
+        log.exception("_confirm_cart failed: %s", e)
+        return {"success": False, "error": "confirm_cart_exception", "detail": str(e)}
+
+
 def _run_json(url, timeout=10):
     import urllib.request
     try:
@@ -786,7 +989,7 @@ def _refresh_nous_token():
         log.warning("Token refresh failed: %s", e)
 
 
-def execute_bridge(query: str, budget_cents=None, merchant_id="", quantity=1, mode="consumer", confirmed=False, conversation_history=None):
+def execute_bridge(query: str, budget_cents=None, merchant_id="", quantity=1, mode="consumer", confirmed=False, conversation_history=None, cart=None):
     """Invoke the buyer agent bridge directly on the host.
 
     The bridge connects to the Nous Research inference API (using an OAuth
@@ -798,6 +1001,8 @@ def execute_bridge(query: str, budget_cents=None, merchant_id="", quantity=1, mo
         request["budget_myr_cents"] = budget_cents
     if conversation_history:
         request["conversation_history"] = conversation_history
+    if cart:
+        request["cart"] = cart
 
     req_id = uuid4().hex[:12]
     req_host_path = TMP_DIR / f"buyer_request_{req_id}.json"
@@ -1281,6 +1486,42 @@ class BuyerDashboardHandler(BaseHTTPRequestHandler):
                 self._send_json(404, {"error": "order_not_found", "detail": "Order not found at any merchant"})
             return
 
+        if path == "/api/scenario":
+            length = int(self.headers.get("Content-Length", 0))
+            body = self.rfile.read(length).decode("utf-8")
+            try:
+                data = json.loads(body)
+            except Exception:
+                self._send_json(400, {"error": "invalid_json"})
+                return
+            sid = data.get("session_id", "")
+            if not sid or not _get_session(sid):
+                sid = _create_session()
+            result = _run_scenario(data.get("scenario", ""), sid)
+            result["session_id"] = sid
+            self._send_json(200, result)
+            return
+
+        if path == "/api/confirm_cart":
+            length = int(self.headers.get("Content-Length", 0))
+            body = self.rfile.read(length).decode("utf-8")
+            try:
+                data = json.loads(body)
+            except Exception:
+                self._send_json(400, {"error": "invalid_json"})
+                return
+            sid = data.get("session_id", "")
+            if not sid or not _get_session(sid):
+                sid = _create_session()
+            cart = data.get("cart", [])
+            if not cart or not isinstance(cart, list):
+                self._send_json(400, {"error": "missing_cart", "success": False})
+                return
+            result = _confirm_cart(cart, sid)
+            result["session_id"] = sid
+            self._send_json(200, result)
+            return
+
         self._send_json(404, {"error": "not_found", "path": path})
 
     def do_PATCH(self):
@@ -1482,6 +1723,20 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
 .btn-buyer-toggle { display: flex; align-items: center; gap: 8px; background: transparent; border: 1px solid var(--border); color: var(--text); padding: 0 12px 0 6px; height: 36px; border-radius: 4px; font-size: 12px; font-weight: 500; cursor: pointer; }
 .btn-buyer-toggle:hover { border-color: var(--text-dim); }
 .buyer-badge { width: 24px; height: 24px; border-radius: 50%; background: var(--green); color: var(--bg-deep); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px; }
+
+/* === Demo scenario chips === */
+.demo-scenarios { margin-top: 16px; padding: 14px; background: rgba(118,185,0,0.06); border: 1px dashed rgba(118,185,0,0.25); border-radius: 6px; }
+.demo-title { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--green-soft); margin-bottom: 10px; font-weight: 600; }
+.demo-btn { background: var(--bg-card); border: 1px solid var(--border); color: var(--text); padding: 8px 12px; border-radius: 4px; cursor: pointer; font-size: 12px; margin-right: 8px; margin-bottom: 8px; transition: all .15s ease; }
+.demo-btn:hover { border-color: var(--green-soft); color: var(--green-soft); background: rgba(118,185,0,0.08); }
+
+/* === Cart review panel === */
+.cart-panel { background: var(--bg-card); border: 1px solid var(--border); border-radius: 6px; padding: 14px; margin-bottom: 10px; }
+.cart-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--border-soft); font-size: 12px; }
+.cart-row:last-child { border-bottom: none; }
+.cart-row .name { flex: 1; }
+.cart-row .price { font-weight: 600; color: var(--green-soft); }
+.cart-total { display: flex; justify-content: space-between; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 14px; font-weight: 600; }
 
 /* === Conversation (the hero) === */
 .conversation { margin: 24px 40px 0; background: var(--bg-card); border: 1px solid var(--border-soft); border-radius: 4px; display: flex; flex-direction: column; flex: 0 0 auto; max-height: 50vh; }
@@ -1963,6 +2218,11 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
                 <li><span>With budget</span><b>Find a keyboard under RM150</b></li>
                 <li><span>Browse first</span><b>What does Alice sell?</b></li>
               </ul>
+              <div class="demo-scenarios">
+                <div class="demo-title">Demo scenarios</div>
+                <button class="demo-btn" onclick="runDemoScenario('housewarming')">🎉 Housewarming party for 6 · RM150</button>
+                <button class="demo-btn" onclick="runDemoScenario('pantry')">🥖 Weekly pantry restock · RM80</button>
+              </div>
               <p>You can also <a href="#" data-action="open-settings">open settings</a> to toggle auto-negotiation, set a daily spend cap, or pin a preferred seller.</p>
             </div>
           </div>
@@ -2205,6 +2465,7 @@ let lastQuery = '';
 let lastOffer = null;       // {merchant, product, unit_cents, qty, total_cents, order_id?, raw}
 let lastOfferCard = null;   // {merchant, product, unit_cents, qty, total_cents} kept across the confirm round-trip
 let currentSessionId = '';  // Active chat session — sent with /api/chat and /api/confirm
+let pendingCart = null;     // cart from a demo scenario, awaiting confirmation
 
 function escapeHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 function formatTime() { return new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}); }
@@ -2333,10 +2594,109 @@ function updateMiniSnippet(text) {
 }
 function addUserMessage(text) {
   const div = document.createElement('div'); div.className = 'msg msg-user';
-  div.innerHTML = `<div class="msg-bubble"><div class="msg-meta" style="justify-content:flex-end"><span class="time">${formatTime()}</span><span class="checks">✓✓</span></div><div>${escapeHtml(text)}</div></div>`;
+  div.innerHTML = `<div class="msg-bubble"><div class="msg-content"><p>${escapeHtml(text)}</p></div></div><div class="msg-avatar" style="width:32px;height:32px;background:var(--green);color:#08111F;font-weight:700;display:flex;align-items:center;justify-content:center;border-radius:50%;font-size:12px;">U</div>`;
   chat.appendChild(div); chat.scrollTop = chat.scrollHeight;
-  updateMiniSnippet('You: ' + text);
+  return div;
 }
+
+async function runDemoScenario(name) {
+  if (isRunning) return;
+  const scenarios = {
+    housewarming: "I'm hosting a small housewarming party for 6 people. I need a mix of snacks, drinks, a few household items, and something fun. Budget is RM150. Please pick real products from the catalog and return a cart.",
+    pantry: "Weekly pantry restock for 2 people. Need staples like rice, eggs, bread, milk, and a few vegetables. Budget is RM80. Please pick real products from the catalog and return a cart.",
+  };
+  const prompt = scenarios[name];
+  if (!prompt) return;
+  chatInput.value = prompt;
+  addUserMessage(prompt);
+  resetRoute();
+  setStep(1);
+  addActivity('Scenario started', formatTime());
+  isRunning = true;
+  sendBtn.disabled = true;
+  const spinner = addSpinner();
+  try {
+    const r = await fetch('/api/scenario', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ scenario: name, session_id: currentSessionId })
+    });
+    const d = await r.json();
+    if (spinner.parentNode) chat.removeChild(spinner);
+    if (d.session_id) currentSessionId = d.session_id;
+    if (!d.success) {
+      showToast(d.error || 'Scenario failed', 'error');
+      addHermesMessage(`<b>Scenario failed:</b> ${escapeHtml(d.error || 'unknown')}`);
+      return;
+    }
+    if (d.cart && d.cart.length > 0) {
+      pendingCart = d.cart;
+      renderCart(d.cart, d.total_cents, d.message);
+      addActivity('Cart ready', formatTime());
+      setStep(3);
+    } else {
+      addHermesMessage(md(d.message || 'No cart returned.'));
+    }
+  } catch (err) {
+    if (spinner.parentNode) chat.removeChild(spinner);
+    addHermesMessage(`<b>Error:</b> ${escapeHtml(err.message || String(err))}`);
+  } finally {
+    isRunning = false;
+    sendBtn.disabled = false;
+    chatInput.focus();
+  }
+}
+
+function renderCart(cart, totalCents, message) {
+  let rows = cart.map(i =>
+    `<div class="cart-row"><span class="name">${escapeHtml(i.name)} ×${i.quantity}</span><span class="price">RM${(i.total_cents/100).toFixed(2)}</span></div>`
+  ).join('');
+  const html = `
+    <div class="cart-panel">
+      <div style="margin-bottom:8px;font-weight:600;">Cart from the scenario</div>
+      ${rows}
+      <div class="cart-total"><span>Total</span><span>RM${(totalCents/100).toFixed(2)}</span></div>
+      <div style="margin-top:12px;">
+        <button class="btn-accept" onclick="confirmCart()">Pay Now</button>
+        <button class="btn-secondary" onclick="this.closest('.cart-panel').remove()">Cancel</button>
+      </div>
+    </div>`;
+  addHermesMessage(message ? md(message) + html : html);
+}
+
+async function confirmCart() {
+  if (isRunning || !pendingCart || pendingCart.length === 0) return;
+  isRunning = true;
+  sendBtn.disabled = true;
+  const spinner = addSpinner();
+  try {
+    const r = await fetch('/api/confirm_cart', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ cart: pendingCart, session_id: currentSessionId })
+    });
+    const d = await r.json();
+    if (spinner.parentNode) chat.removeChild(spinner);
+    if (d.session_id) currentSessionId = d.session_id;
+    if (!d.success) {
+      showToast(d.error || 'Payment failed', 'error');
+      addHermesMessage(`<b>Payment failed:</b> ${escapeHtml(d.error || 'unknown')}`);
+      return;
+    }
+    addHermesMessage(md(d.message || 'Payment completed.'));
+    addActivity(`Paid ${d.order_count} order(s)`, formatTime());
+    setStep(4);
+    setTimeout(refreshPurchaseKpis, 400);
+    setTimeout(refreshOrderBook, 400);
+  } catch (err) {
+    if (spinner.parentNode) chat.removeChild(spinner);
+    addHermesMessage(`<b>Error:</b> ${escapeHtml(err.message || String(err))}`);
+  } finally {
+    isRunning = false;
+    sendBtn.disabled = false;
+    chatInput.focus();
+    pendingCart = null;
+  }
+}
+
 function addHermesMessage(html) {
   const div = document.createElement('div'); div.className = 'msg';
   div.innerHTML = `<div class="msg-avatar"><svg><use href="#i-binoculars"/></svg></div><div class="msg-bubble"><div class="msg-meta"><span class="name">NemoHermes</span><span class="time">${formatTime()}</span></div><div class="msg-content">${html}</div></div>`;
