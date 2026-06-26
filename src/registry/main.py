@@ -26,8 +26,8 @@ def load_merchants():
     host = os.environ.get("MERCHANT_HOST", "127.0.0.1")
     register({
         "id": "bobs-pc-parts",
-        "name": "Bob's Fresh Market",
-        "category": "grocery",
+        "name": "Nous Market",
+        "category": "supermarket",
         "acp_url": f"http://{host}:8081",
         "warehouses": ["fresh-produce", "frozen-foods", "pantry-dry-goods"],
         "status": "online",

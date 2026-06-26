@@ -1,4 +1,0 @@
-{
-  "status": "ok",
-  "merchants": 2
-}

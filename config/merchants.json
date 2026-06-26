@@ -1,5 +1,9 @@
 {
   "merchants": [
-    {"id": "bobs-pc-parts", "name": "Bob's Fresh Market", "port": 8081}
+    {
+      "id": "bobs-pc-parts",
+      "name": "Nous Market",
+      "port": 8081
+    }
   ]
 }

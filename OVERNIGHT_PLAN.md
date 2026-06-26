@@ -1,31 +1,26 @@
-# Nous Market Overnight Build Plan
+# Nous Market Roadmap
 
-**Goal:** Transform the NemoClaw ACP Exchange demo from "Bob's Fresh Market" (31 grocery SKUs) into **Nous Market**, an autonomous AI-driven supermarket with 100+ SKUs, multi-warehouse fulfillment, and automated business features.
+**Goal:** Transform the NemoClaw ACP Exchange demo into **Nous Market**, an autonomous AI-driven supermarket with multi-warehouse fulfillment and automated business features.
 
-**Theme:** Automated business — AI buyer, AI merchant, AI fulfillment, AI pricing.
+**Status:** Phase 1 complete (rebrand, 100+ SKUs, multi-warehouse splitting, reliable startup).
 
-**Deliverable by morning:**
-- Rebranded merchant
-- 100+ SKU catalog across 8 departments
-- Multi-warehouse order splitting (fresh / frozen / pantry / etc.)
-- B2B subscription demo (office lunch)
-- Auto markdowns, low-stock alerts, dynamic pricing
-- Updated dashboards showing parent/child orders and automation feed
-- Live multi-warehouse purchase test passing
-- `MORNING_REPORT.md` with curl outputs and next steps
+## Completed
 
-**Files to touch:**
-- `src/hermes-skills/merchants/bobs-pc-parts/products.json` → expanded catalog
-- `src/hermes-skills/merchant/scripts/acp_server.py` → warehouse-aware orders, multi-warehouse split, pricing rules
-- `src/hermes-skills/shopper/scripts/buyer_agent_bridge.py` → multi-warehouse intent, B2B subscription support
-- `src/hermes-skills/merchant/scripts/merchant_agent_bridge.py` → autonomous pricing, low-stock alerts
-- `src/hermes-skills/shopper/scripts/buyer_dashboard.py` → UI for parent/child orders, automation feed
-- `src/hermes-skills/merchant/scripts/combined_merchant_dashboard.py` → warehouse KPIs, automation log
-- `src/registry/main.py` → rebrand seed
-- `config/merchants.json` → rebrand
-- `src/hermes-skills/shopper/SKILL.md` and `src/hermes-skills/merchant/SKILL.md` → rebrand + expanded examples
-- `README.md` → overview update
+- Rebranded merchant to **Nous Market**.
+- Expanded catalog to **122 products** across 3 warehouses.
+- Implemented **multi-warehouse order splitting**: parent + child orders by warehouse.
+- Built **single-command startup** (`python scripts/orchestrator_start.py` or `scripts/Start Nous Market.bat`).
+- Fixed buyer bridge to run **inside the buyer NemoClaw sandbox**.
+- Updated buyer and merchant dashboards for parent/child orders and warehouse badges.
+- Verified end-to-end LLM purchase and family dinner demo.
+
+## Next Steps
+
+- **UI/UX polish**: loading states, error toasts, cleaner styling.
+- **Per-warehouse fulfillment status**: add a fulfillment tab/status to the merchant dashboard.
+- **B2B subscription demo** (office lunch): subscription cart, recurring billing.
+- **Auto markdowns / low-stock alerts / dynamic pricing**: merchant-agent automation.
+- **Automation feed**: dashboard log of agent actions (price changes, restock alerts).
+- **README update**: refresh project overview for the Nous Market story.
 
 **Safety:** Preserve existing single-warehouse flow; multi-warehouse split only when line items span warehouses. All changes tested with live `curl` calls before marking done.
-
-**Run mode:** Background terminal process with `notify_on_complete=true`. Started at 2026-06-26.

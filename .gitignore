@@ -2,4 +2,8 @@
 __pycache__/
 *.pyc
 .venv/
+*.tmp
+.tmp/
 docs/audit_*.md
+*.db-shm
+*.db-wal

@@ -90,8 +90,8 @@ python3 get_audit.py --order-id ord_xxx --merchant bobs-pc-parts --mode consumer
 
 | Merchant | ID | Port | Category |
 |---|---|---|---|
-| Bob's PC Parts | `bobs-pc-parts` | 8081 | electronics |
-| Alice's Office Supplies | `alices-office-supplies` | 8082 | office |
+| Nous Market | `bobs-pc-parts` | 8081 | electronics |
+| Nous Market | `nous-market` | 8082 | office |
 
 ## Limitations
 

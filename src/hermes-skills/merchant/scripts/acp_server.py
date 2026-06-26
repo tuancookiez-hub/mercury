@@ -4,7 +4,7 @@ Parameterized ACP Merchant Server — one script, many merchants.
 
 Set env vars to choose the merchant:
   MERCHANT_ID=bobs-pc-parts
-  MERCHANT_NAME="Bob's PC Parts"
+  MERCHANT_NAME="Nous Market"
   MERCHANT_PORT=8081
   MERCHANT_PRODUCTS=path/to/products.json
   STRIPE_SECRET_KEY=***  ACP_PUBLIC_URL=http://127.0.0.1:8081
@@ -34,8 +34,8 @@ if _env.exists():
             os.environ.setdefault(_k.strip(), _v.strip())
 
 # --- Merchant identity ---
-MERCHANT_ID = os.environ.get("MERCHANT_ID", "bobs-pc-parts")
-MERCHANT_NAME = os.environ.get("MERCHANT_NAME", "Bob's Fresh Market")
+MERCHANT_ID = os.environ.get("MERCHANT_ID", "nous-market")
+MERCHANT_NAME = os.environ.get("MERCHANT_NAME", "Nous Market")
 MERCHANT_PORT = int(os.environ.get("MERCHANT_PORT", "8081"))
 MERCHANT_PRODUCTS = os.environ.get("MERCHANT_PRODUCTS", "")
 
@@ -143,6 +143,8 @@ def init_db():
             CREATE TABLE IF NOT EXISTS orders (
                 id TEXT PRIMARY KEY,
                 checkout_session_id TEXT,
+                parent_order_id TEXT,
+                warehouse TEXT,
                 status TEXT,
                 total_amount INTEGER,
                 currency TEXT,
@@ -157,8 +159,10 @@ def init_db():
         """)
         # Migrations for older DBs that pre-date these columns.
         for _col, _ddl in (
-            ("refund_id",    "ALTER TABLE orders ADD COLUMN refund_id TEXT"),
-            ("refunded_at",  "ALTER TABLE orders ADD COLUMN refunded_at INTEGER"),
+            ("refund_id",       "ALTER TABLE orders ADD COLUMN refund_id TEXT"),
+            ("refunded_at",     "ALTER TABLE orders ADD COLUMN refunded_at INTEGER"),
+            ("parent_order_id", "ALTER TABLE orders ADD COLUMN parent_order_id TEXT"),
+            ("warehouse",       "ALTER TABLE orders ADD COLUMN warehouse TEXT"),
         ):
             try:
                 conn.execute(f"SELECT {_col} FROM orders LIMIT 0")
@@ -322,25 +326,32 @@ class ACPCheckout:
                     "stripe_id": intent.id,
                 }
 
-            # Create order immediately
-            order_id = f"ord_{uuid.uuid4().hex[:12]}"
-            order = {
-                "order_id": order_id,
-                "checkout_session_id": session_id,
-                "status": "confirmed",
-                "total_amount": total,
-                "currency": payload.get("currency", "MYR"),
-                "line_items": line_items,
-                "fulfillment_details": payload.get("fulfillment_details", {}),
-                "payment": {
-                    "status": "succeeded",
-                    "psp": "stripe",
-                    "environment": "test",
-                    "stripe_payment_intent_id": intent.id,
-                    "payment_method": "pm_card_visa (test)",
-                },
-                "created_at": now(),
+            # Multi-warehouse split: group line items by product warehouse.
+            by_warehouse = {}
+            for li in line_items:
+                product = ACPFeed.get_product(li["item"]["id"])
+                wh = product.get("warehouse", "default") if product else "default"
+                by_warehouse.setdefault(wh, []).append(li)
+
+            parent_order_id = f"ord_{uuid.uuid4().hex[:12]}"
+            payment_blob = {
+                "status": "succeeded",
+                "psp": "stripe",
+                "environment": "test",
+                "stripe_payment_intent_id": intent.id,
+                "payment_method": "pm_card_visa (test)",
             }
+            ts = now()
+            child_orders = []
+            for wh, items in by_warehouse.items():
+                child_total = sum(i["totals"][-1]["amount"] for i in items)
+                child_id = f"ord_{uuid.uuid4().hex[:12]}"
+                child_orders.append({
+                    "order_id": child_id,
+                    "warehouse": wh,
+                    "total_amount": child_total,
+                    "line_items": items,
+                })
 
             session = {
                 "id": session_id,
@@ -350,23 +361,32 @@ class ACPCheckout:
                 "line_items": line_items,
                 "total_amount": total,
                 "fulfillment_details": payload.get("fulfillment_details", {}),
-                "created_at": now(),
+                "created_at": ts,
                 "stripe_payment_intent_id": intent.id,
-                "order_id": order_id,
+                "order_id": parent_order_id,
                 "order_status": "confirmed",
                 "merchant": {"id": MERCHANT_ID, "name": MERCHANT_NAME},
                 "payment_mode": "auto_pay",
+                "child_orders": child_orders,
+                "warehouses": list(by_warehouse.keys()),
             }
 
             with db() as conn:
                 conn.execute(
                     "INSERT INTO checkout_sessions (id, stripe_session_id, status, currency, total_amount, line_items, fulfillment_details, checkout_url, created_at, completed_at, stripe_payment_intent_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                    (session_id, None, "completed", session["currency"], total, json.dumps(line_items), json.dumps(session.get("fulfillment_details", {})), "", session["created_at"], now(), intent.id),
+                    (session_id, None, "completed", session["currency"], total, json.dumps(line_items), json.dumps(session.get("fulfillment_details", {})), "", ts, now(), intent.id),
                 )
+                # Parent order record: aggregate, no warehouse.
                 conn.execute(
                     "INSERT INTO orders (id, checkout_session_id, status, total_amount, currency, line_items, fulfillment_details, payment, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                    (order_id, session_id, "confirmed", total, session["currency"], json.dumps(line_items), json.dumps(session.get("fulfillment_details", {})), json.dumps(order["payment"]), order["created_at"]),
+                    (parent_order_id, session_id, "confirmed", total, session["currency"], json.dumps(line_items), json.dumps(session.get("fulfillment_details", {})), json.dumps(payment_blob), ts),
                 )
+                # Child orders: one per warehouse.
+                for child in child_orders:
+                    conn.execute(
+                        "INSERT INTO orders (id, checkout_session_id, parent_order_id, warehouse, status, total_amount, currency, line_items, fulfillment_details, payment, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                        (child["order_id"], session_id, parent_order_id, child["warehouse"], "confirmed", child["total_amount"], session["currency"], json.dumps(child["line_items"]), json.dumps(session.get("fulfillment_details", {})), json.dumps(payment_blob), ts),
+                    )
             return session
 
         # --- Standard mode: Stripe Checkout Session (requires browser payment) ---
@@ -467,38 +487,41 @@ class ACPCheckout:
         payment_intent_id = stripe_session.payment_intent
 
         with db() as conn:
-            existing = conn.execute("SELECT id FROM orders WHERE checkout_session_id = ?", (session_id,)).fetchone()
+            existing = conn.execute("SELECT id FROM orders WHERE checkout_session_id = ? AND parent_order_id IS NULL", (session_id,)).fetchone()
             if existing:
-                order_id = existing["id"]
+                parent_order_id = existing["id"]
             else:
-                order_id = f"ord_{uuid.uuid4().hex[:12]}"
-                order = {
-                    "order_id": order_id,
-                    "checkout_session_id": session_id,
-                    "status": "confirmed",
-                    "total_amount": session["total_amount"],
-                    "currency": session["currency"],
-                    "line_items": json.loads(session["line_items"]),
-                    "fulfillment_details": json.loads(session.get("fulfillment_details", "{}")),
-                    "payment": {
-                        "status": "succeeded",
-                        "psp": "stripe",
-                        "environment": "test",
-                        "stripe_checkout_session_id": stripe_session.id,
-                        "stripe_payment_intent_id": payment_intent_id,
-                    },
-                    "created_at": now(),
+                line_items = json.loads(session["line_items"])
+                by_warehouse = {}
+                for li in line_items:
+                    product = ACPFeed.get_product(li["item"]["id"])
+                    wh = product.get("warehouse", "default") if product else "default"
+                    by_warehouse.setdefault(wh, []).append(li)
+                parent_order_id = f"ord_{uuid.uuid4().hex[:12]}"
+                payment_blob = {
+                    "status": "succeeded",
+                    "psp": "stripe",
+                    "environment": "test",
+                    "stripe_checkout_session_id": stripe_session.id,
+                    "stripe_payment_intent_id": payment_intent_id,
                 }
+                ts = now()
                 conn.execute(
                     "INSERT INTO orders (id, checkout_session_id, status, total_amount, currency, line_items, fulfillment_details, payment, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                    (order_id, session_id, "confirmed", order["total_amount"], order["currency"], session["line_items"], session.get("fulfillment_details", "{}"), json.dumps(order["payment"]), order["created_at"]),
+                    (parent_order_id, session_id, "confirmed", session["total_amount"], session["currency"], session["line_items"], session.get("fulfillment_details", "{}"), json.dumps(payment_blob), ts),
                 )
+                for wh, items in by_warehouse.items():
+                    child_total = sum(i["totals"][-1]["amount"] for i in items)
+                    child_id = f"ord_{uuid.uuid4().hex[:12]}"
+                    conn.execute(
+                        "INSERT INTO orders (id, checkout_session_id, parent_order_id, warehouse, status, total_amount, currency, line_items, fulfillment_details, payment, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                        (child_id, session_id, parent_order_id, wh, "confirmed", child_total, session["currency"], json.dumps(items), session.get("fulfillment_details", "{}"), json.dumps(payment_blob), ts),
+                    )
             conn.execute(
                 "UPDATE checkout_sessions SET status = 'completed', completed_at = ?, stripe_payment_intent_id = ? WHERE id = ?",
                 (now(), payment_intent_id, session_id),
             )
-
-        return {"order_id": order_id, "status": "confirmed"}
+        return {"order_id": parent_order_id, "status": "confirmed"}
 
     @staticmethod
     def cancel_session(session_id):
@@ -628,8 +651,11 @@ class ACPHandler(BaseHTTPRequestHandler):
             order_id = path.split("/")[-1]
             with db() as conn:
                 order = conn.execute("SELECT * FROM orders WHERE id = ?", (order_id,)).fetchone()
+                children = conn.execute("SELECT * FROM orders WHERE parent_order_id = ?", (order_id,)).fetchall() if order else []
             if order:
-                self._send_json(200, dict(order))
+                d = self._format_order(order)
+                d["child_orders"] = [self._format_order(c) for c in children]
+                self._send_json(200, d)
             else:
                 self._send_json(404, {"error": "order_not_found"})
             return
@@ -642,10 +668,20 @@ class ACPHandler(BaseHTTPRequestHandler):
 
         if path == "/api/orders":
             with db() as conn:
-                orders = conn.execute("SELECT * FROM orders ORDER BY created_at DESC").fetchall()
+                parents = conn.execute("SELECT * FROM orders WHERE parent_order_id IS NULL ORDER BY created_at DESC").fetchall()
+                children = conn.execute("SELECT * FROM orders WHERE parent_order_id IS NOT NULL ORDER BY created_at DESC").fetchall()
                 sessions = conn.execute("SELECT * FROM checkout_sessions ORDER BY created_at DESC").fetchall()
+            child_map = {}
+            for c in children:
+                d = self._format_order(c)
+                child_map.setdefault(d.get("parent_order_id"), []).append(d)
+            out_orders = []
+            for o in parents:
+                d = self._format_order(o)
+                d["child_orders"] = child_map.get(d.get("id"), [])
+                out_orders.append(d)
             self._send_json(200, {
-                "orders": [self._format_order(o) for o in orders],
+                "orders": out_orders,
                 "sessions": [self._format_session(s) for s in sessions],
                 "merchant": {"id": MERCHANT_ID, "name": MERCHANT_NAME},
                 "products": len(get_catalog()),
@@ -653,9 +689,9 @@ class ACPHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/api/inventory/summary":
-            # Summary stats for the merchant agent
+            # Summary stats for the merchant agent. Count only parent orders to avoid double-counting splits.
             with db() as conn:
-                orders = conn.execute("SELECT * FROM orders").fetchall()
+                orders = conn.execute("SELECT * FROM orders WHERE parent_order_id IS NULL").fetchall()
                 sessions = conn.execute("SELECT * FROM checkout_sessions").fetchall()
             completed_orders = [o for o in orders if dict(o).get("status") == "confirmed"]
             total_revenue = sum(dict(o).get("total_amount", 0) for o in completed_orders)
@@ -672,9 +708,9 @@ class ACPHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/api/inventory/top_products":
-            # Top-selling products by quantity sold
+            # Top-selling products by quantity sold. Count only parent orders to avoid double-counting splits.
             with db() as conn:
-                orders = conn.execute("SELECT line_items FROM orders WHERE status='confirmed'").fetchall()
+                orders = conn.execute("SELECT line_items FROM orders WHERE status='confirmed' AND parent_order_id IS NULL").fetchall()
             tally = {}  # product_id -> {"title": ..., "quantity": ..., "revenue_cents": ...}
             for row in orders:
                 items = json.loads(row["line_items"]) if isinstance(row["line_items"], str) else row["line_items"]
@@ -1086,10 +1122,12 @@ class ACPHandler(BaseHTTPRequestHandler):
             orders = conn.execute("SELECT * FROM orders ORDER BY created_at DESC LIMIT 50").fetchall()
             sessions = conn.execute("SELECT * FROM checkout_sessions ORDER BY created_at DESC LIMIT 50").fetchall()
 
-        # Build activity feed from recent orders
+        # Build activity feed from recent orders (only parent orders to avoid double counting)
         activity_items = ""
         for o in orders[:6]:
             d = dict(o)
+            if d.get("parent_order_id"):
+                continue
             payment = d.get("payment", "{}")
             if isinstance(payment, str):
                 try: payment = json.loads(payment)
@@ -1102,19 +1140,23 @@ class ACPHandler(BaseHTTPRequestHandler):
             else:
                 items = items_raw
             item_names = ", ".join(i.get("name", "?") for i in items)
+            wh_tag = d.get("warehouse", "")
+            wh_badge = ' <span style="background:#76B900;color:#08111F;padding:1px 5px;border-radius:3px;font-size:10px;font-weight:700">' + escapeHtml(wh_tag) + '</span>' if wh_tag else ''
             ts = _fmt_ts(d.get("created_at", 0))
             short_ts = ts.split(" ")[1] if " " in ts else ts
             activity_items += '<div class="act-row">'
             activity_items += '<div class="act-icon">✓</div>'
-            activity_items += '<div class="act-content"><div class="act-title">Order confirmed</div>'
+            activity_items += '<div class="act-content"><div class="act-title">Order confirmed' + wh_badge + '</div>'
             activity_items += '<div class="act-sub">' + item_names + ' · RM' + str(d.get("total_amount", 0) / 100) + '</div></div>'
             activity_items += '<div class="act-time">' + short_ts + '</div>'
             activity_items += '</div>'
 
-        # Build order table rows
+        # Build order table rows (only parent orders; children shown in a sub-list)
         order_rows = ""
         for o in orders:
             d = dict(o)
+            if d.get("parent_order_id"):
+                continue
             payment = d.get("payment", "{}")
             if isinstance(payment, str):
                 try: payment = json.loads(payment)
@@ -1127,11 +1169,19 @@ class ACPHandler(BaseHTTPRequestHandler):
             else:
                 items = items_raw
             item_names = ", ".join(i.get("name", "?") + " x" + str(i.get("quantity", 1)) for i in items)
+            # find child rows for this parent
+            children = [dict(c) for c in orders if dict(c).get("parent_order_id") == d.get("id")]
+            child_html = ""
+            if children:
+                child_html = '<div style="margin-top:6px;font-size:11px;color:#9FB0C8">'
+                child_html += '<span style="color:#76B900;font-weight:700">Warehouses:</span> '
+                child_html += ", ".join(c.get("warehouse", "default") + " (" + _fmt_price(c.get("total_amount", 0)) + ")" for c in children)
+                child_html += '</div>'
             order_rows += "<tr>"
             order_rows += "<td>" + str(d.get("id", "")) + "</td>"
             order_rows += '<td><span class="status-confirmed">' + str(d.get("status", "")) + "</span></td>"
             order_rows += "<td>" + _fmt_price(d.get("total_amount", 0)) + "</td>"
-            order_rows += "<td>" + item_names + "</td>"
+            order_rows += "<td>" + item_names + child_html + "</td>"
             order_rows += '<td><code>' + str(pi)[:30] + "</code></td>"
             order_rows += "<td>" + _fmt_ts(d.get("created_at", 0)) + "</td>"
             order_rows += "</tr>"

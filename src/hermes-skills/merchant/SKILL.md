@@ -34,7 +34,7 @@ You are an **ACP-compatible merchant**. You serve the Agentic Commerce Protocol 
 ## Environment variables
 
 - `MERCHANT_ID`: unique merchant identifier (e.g. `bobs-pc-parts`)
-- `MERCHANT_NAME`: display name (e.g. `Bob's PC Parts`)
+- `MERCHANT_NAME`: display name (e.g. `Nous Market`)
 - `MERCHANT_PORT`: local port (default 8081)
 - `MERCHANT_PRODUCTS`: path to `products.json`
 - `STRIPE_SECRET_KEY`: merchant's Stripe test secret key

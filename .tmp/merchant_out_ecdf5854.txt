@@ -1,6 +1,0 @@
-{
-  "status": "ok",
-  "merchant": "bobs-pc-parts",
-  "products": 10,
-  "stripe": "connected"
-}

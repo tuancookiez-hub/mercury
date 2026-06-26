@@ -841,23 +841,46 @@ def execute_bridge(query: str, budget_cents=None, merchant_id="", quantity=1, mo
             pass
 
     bridge_script = BASE_DIR / "src" / "hermes-skills" / "shopper" / "scripts" / "buyer_agent_bridge.py"
-    bridge_cwd = str(bridge_script.parent)
+    bridge_env["REGISTRY_HOST"] = "172.18.0.3"
+    bridge_env["ACP_HOST"] = "172.18.0.3"
+    bridge_env["REGISTRY_PORT"] = "8090"
+    # Inside the buyer sandbox, the token file is mounted at /tmp/nous_token.txt.
+    bridge_env["NEMOCLAW_TOKEN_FILE"] = "/tmp/nous_token.txt"
+
+    # Run the bridge inside the buyer sandbox where the NemoClaw LLM proxy is
+    # available. The host Python cannot reach inference.local, so running the
+    # bridge here is the only reliable path.
+    container_id = _find_container(SANDBOX_NAME)
+    if not container_id:
+        return {"success": False, "error": "buyer_sandbox_container_not_found", "detail": "Required to run the LLM bridge"}
+
+    req_sandbox_path = f"/tmp/buyer_request_{req_id}.json"
+    resp_sandbox_path = f"/tmp/buyer_response_{req_id}.json"
+    err_sandbox_path = f"/tmp/buyer_error_{req_id}.txt"
 
     try:
-        r = subprocess.run(
-            [sys.executable, str(bridge_script), str(req_host_path)],
-            capture_output=True, text=True, timeout=150,
-            env=bridge_env, cwd=bridge_cwd,
-        )
-        raw = r.stdout.strip()
-        err = r.stderr.strip()
-        err_host_path.write_text(err, encoding="utf-8") if err else None
+        # 1. Copy request into sandbox
+        subprocess.run(["docker", "cp", str(req_host_path), f"{container_id}:{req_sandbox_path}"], capture_output=True, check=True, timeout=15)
+
+        # 2. Build env export string
+        env_exports = " ".join(f'{k}="{v}"' for k, v in bridge_env.items() if k.startswith(("NEMOCLAW", "REGISTRY", "ACP")) and v)
+
+        # 3. Run bridge inside sandbox
+        bridge_cmd = f"cd /sandbox/project && {env_exports} python3 src/hermes-skills/shopper/scripts/buyer_agent_bridge.py {req_sandbox_path} > {resp_sandbox_path} 2> {err_sandbox_path}"
+        r = subprocess.run(["docker", "exec", container_id, "bash", "-c", bridge_cmd], capture_output=True, text=True, timeout=150)
+
+        # 4. Copy response back to host
+        subprocess.run(["docker", "cp", f"{container_id}:{resp_sandbox_path}", str(resp_host_path)], capture_output=True, timeout=15)
+        subprocess.run(["docker", "cp", f"{container_id}:{err_sandbox_path}", str(err_host_path)], capture_output=True, timeout=15)
+
+        raw = resp_host_path.read_text(encoding="utf-8", errors="ignore") if resp_host_path.exists() else ""
+        err = err_host_path.read_text(encoding="utf-8", errors="ignore") if err_host_path.exists() else ""
 
         if not raw:
             return {
                 "success": False,
                 "error": "bridge_response_invalid_json",
-                "detail": f"Expecting value: line 1 column 1 (char 0)",
+                "detail": "Empty response from bridge",
                 "raw": raw[:500],
                 "stderr": err[:500],
             }
@@ -867,8 +890,6 @@ def execute_bridge(query: str, budget_cents=None, merchant_id="", quantity=1, mo
                 _append_to_session(result["session_id"], "assistant", result.get("message", ""), query)
                 if result.get("order_id"):
                     _link_order_to_session(result["session_id"], result["order_id"])
-            # Trust layer: attach HMAC signatures to the bridge result so the
-            # /api/chat handler in this same file can verify them.
             if isinstance(result, dict):
                 _sign_bridge_result(result, merchant_id=merchant_id)
             return result
@@ -882,6 +903,8 @@ def execute_bridge(query: str, budget_cents=None, merchant_id="", quantity=1, mo
             }
     except subprocess.TimeoutExpired:
         return {"success": False, "error": "bridge_timeout", "detail": "Bridge took >150s"}
+    except subprocess.CalledProcessError as e:
+        return {"success": False, "error": "bridge_copy_failed", "detail": str(e)}
     except Exception as e:
         return {"success": False, "error": "bridge_run_failed", "detail": str(e)}
 
@@ -1214,6 +1237,8 @@ class BuyerDashboardHandler(BaseHTTPRequestHandler):
                     if isinstance(summary, dict) and summary.get("order_id"):
                         order_id = summary["order_id"]
                         break
+                if not order_id:
+                    order_id = result.get("order_id")
                 if order_id:
                     _add_order_to_session(sid, order_id)
             result["session_id"] = sid
@@ -2155,7 +2180,7 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
         <div class="settings-field-control">
           <select id="settingsPreferredSeller" class="settings-select" aria-label="Preferred seller">
             <option value="any">Any</option>
-            <option value="bob">Bob's Fresh Market</option>
+            <option value="bob">Nous Market</option>
           </select>
         </div>
       </div>
@@ -2510,9 +2535,11 @@ async function refreshOrderBook() {
       const total = (o.total_amount != null) ? `RM${(o.total_amount/100).toFixed(2)}` : '—';
       const t = formatOrderTime(o.created_at);
       const merchant = o.merchant_name || o.merchant_id || '—';
+      const childCount = (o.child_orders && o.child_orders.length) ? o.child_orders.length : 0;
+      const childBadges = childCount > 1 ? `<span style="margin-left:6px;background:var(--green);color:#08111F;padding:1px 6px;border-radius:3px;font-size:9px;font-weight:700">${childCount} warehouses</span>` : '';
       return `<div class="order-card" data-order-id="${escapeHtml(o.id)}">
         <div class="order-card-row1">
-          <span class="order-card-id">${escapeHtml(o.id)}</span>
+          <span class="order-card-id">${escapeHtml(o.id)}${childBadges}</span>
           <span class="order-card-status ${statusClass}">${escapeHtml(status)}</span>
         </div>
         <div class="order-card-product">${escapeHtml(product)}</div>
@@ -2779,16 +2806,19 @@ function renderOrdersTable(orders) {
     const total = o.total_amount != null ? 'RM' + (o.total_amount / 100).toFixed(2) : '—';
     const status = o.status || '—';
     const dt = o.created_at ? new Date(o.created_at * 1000).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
+    const childCount = (o.child_orders && o.child_orders.length) ? o.child_orders.length : 0;
+    const warehouseCell = childCount > 1 ? `<span style="color:var(--green-soft);font-weight:600">${childCount} warehouses</span>` : escapeHtml(o.warehouse || '—');
     return `<tr onclick="showOrderDetailPage('${o.id}')">
       <td class="order-id">${escapeHtml(o.id || '—')}</td>
       <td>${escapeHtml(item.name || '—')}</td>
       <td>${escapeHtml(o.merchant_name || o.merchant_id || '—')}</td>
+      <td>${warehouseCell}</td>
       <td>${escapeHtml(total)}</td>
       <td><span class="order-status ${status.toLowerCase()}">${escapeHtml(status)}</span></td>
       <td>${escapeHtml(dt)}</td>
     </tr>`;
   }).join('');
-  wrap.innerHTML = `<table class="orders-table"><thead><tr><th>Order ID</th><th>Product</th><th>Merchant</th><th>Total</th><th>Status</th><th>Date</th></tr></thead><tbody>${rows}</tbody></table>`;
+  wrap.innerHTML = `<table class="orders-table"><thead><tr><th>Order ID</th><th>Product</th><th>Merchant</th><th>Warehouse</th><th>Total</th><th>Status</th><th>Date</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
 async function showOrderDetailPage(orderId) {
@@ -2818,6 +2848,21 @@ async function showOrderDetailPage(orderId) {
     const unitPrice = item.unit_amount != null ? 'RM' + (item.unit_amount / 100).toFixed(2) : '—';
     const status = o.status || '—';
     const dt = o.created_at ? new Date(o.created_at * 1000).toLocaleString() : '—';
+
+    // Build child order / warehouse section for multi-warehouse splits
+    let childrenHtml = '';
+    if (o.child_orders && o.child_orders.length > 1) {
+      childrenHtml = `<div class="order-detail-section">
+        <div class="order-detail-section-title">Warehouse Shipments</div>
+        <div class="order-detail-kv">
+          ${o.child_orders.map(c => {
+            const cTotal = c.total_amount != null ? 'RM' + (c.total_amount / 100).toFixed(2) : '—';
+            const cItems = (c.line_items || []).map(i => `${i.name} ×${i.quantity}`).join(', ');
+            return `<div class="k">${escapeHtml(c.warehouse || 'default')}</div><div class="v"><code>${escapeHtml(c.id)}</code> · ${escapeHtml(cItems)} · <span style="color:var(--green-soft);font-weight:600">${escapeHtml(cTotal)}</span></div>`;
+          }).join('')}
+        </div>
+      </div>`;
+    }
 
     // Build cancel/auto-charged section
     let actionsHtml = '';
@@ -2854,6 +2899,7 @@ async function showOrderDetailPage(orderId) {
         </div>
       </div>
       ${actionsHtml}
+      ${childrenHtml}
       <div class="order-detail-audit" id="orderDetailAudit"><div class="order-detail-section-title">Audit Report</div><div style="color:var(--text-muted);font-size:12px">Loading audit...</div></div>
     `;
 
@@ -3080,9 +3126,9 @@ function parseIntentFromQuery(q) {
   const m = text.match(/\bfrom\s+(bob|alice)(?:'s)?(?:\s+pc\s+parts|\s+office\s+supplies)?/i);
   if (m) {
     const who = m[1].toLowerCase();
-    out.merchant = who === 'bob' ? "Bob's Fresh Market" : "Bob's Fresh Market";
+    out.merchant = who === 'bob' ? "Nous Market" : "Nous Market";
   } else if (/\bbob\b/i.test(text)) {
-    out.merchant = "Bob's Fresh Market";
+    out.merchant = "Nous Market";
   // Max price: under/below/less than/max/at most/≤/<= RM X  OR  rm X  OR  $X.
   // Capture the FULL match string so we can subtract it before hunting for quantity.
   const priceRegex = /(?:under|below|less\s+than|max(?:\s+price)?|at\s+most|budget|≤|<=)\s*(?:rm|myr|\$)?\s*[0-9]+(?:\.[0-9]+)?|\b(?:rm|myr|\$)\s*[0-9]+(?:\.[0-9]+)?/i;
@@ -3168,7 +3214,7 @@ function parseMerchantFromMessage(msg) {
     if (name && !/^merchant$/i.test(name) && !/product/i.test(name)) return name;
   }
   // Fallback to explicit merchant names in the text.
-  if (/bob'?s\s+fresh\s+market/i.test(msg)) return "Bob's Fresh Market";
+  if (/bob'?s\s+fresh\s+market/i.test(msg)) return "Nous Market";
   return null;
 }
 function applyIntentFromQuery(q) {
@@ -3632,7 +3678,7 @@ function syncSidebarFromSettings() {
   if (sub) sub.textContent = userSettings.autoNegotiate ? 'On — let Hermes counter-offer' : 'Off — accept at quoted price';
   if (toggle) { toggle.classList.toggle('on', !!userSettings.autoNegotiate); toggle.setAttribute('aria-checked', userSettings.autoNegotiate ? 'true' : 'false'); }
   if (subSpending) subSpending.textContent = userSettings.dailyCapRM > 0 ? `RM${userSettings.dailyCapRM}/day cap` : 'No limit';
-  const sellerNames = { any: 'Any trusted seller', bob: "Bob's Fresh Market" };
+  const sellerNames = { any: 'Any trusted seller', bob: "Nous Market" };
   if (subSellers) subSellers.textContent = sellerNames[userSettings.preferredSeller] || sellerNames.any;
 }
 // Sidebar row click → open settings modal

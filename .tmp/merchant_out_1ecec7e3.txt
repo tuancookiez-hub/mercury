@@ -1,6 +1,0 @@
-{
-  "status": "ok",
-  "merchant": "alices-office-supplies",
-  "products": 11,
-  "stripe": "connected"
-}

@@ -1,528 +1,2929 @@
 [
   {
-    "id": "prod_banana_cavendish",
+    "id": "prod_001",
     "title": "Bananas - Cavendish (1kg)",
-    "description": "Premium Cavendish bananas, ripeness level 4 (yellow with green tips). Best for immediate eating or baking.",
+    "description": "Premium Cavendish bananas",
     "category": "fresh-produce",
     "warehouse": "fresh-produce",
     "perishable": true,
     "shelf_life_days": 5,
     "variants": [
       {
-        "id": "sku_banana_1kg",
-        "title": "1kg pack",
-        "price": {"amount": 590, "currency": "MYR"},
-        "availability": {"available": true, "status": "in_stock", "stock": 150}
+        "id": "sku_001",
+        "title": "1 unit",
+        "price": {
+          "amount": 590,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 150
+        }
       }
     ]
   },
   {
-    "id": "prod_apple_fuji",
-    "title": "Apples - Fuji Premium (1kg)",
-    "description": "Crisp, sweet Fuji apples from Cameron Highlands. Grade A. Sold by weight (~6-7 medium apples per kg).",
+    "id": "prod_002",
+    "title": "Apples - Fuji (1kg)",
+    "description": "Crisp Fuji apples",
     "category": "fresh-produce",
     "warehouse": "fresh-produce",
     "perishable": true,
     "shelf_life_days": 14,
     "variants": [
       {
-        "id": "sku_apple_fuji_1kg",
-        "title": "1kg loose",
-        "price": {"amount": 1290, "currency": "MYR"},
-        "availability": {"available": true, "status": "in_stock", "stock": 80}
+        "id": "sku_002",
+        "title": "1 unit",
+        "price": {
+          "amount": 1290,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 80
+        }
       }
     ]
   },
   {
-    "id": "prod_orange_navel",
+    "id": "prod_003",
     "title": "Oranges - Navel (1kg)",
-    "description": "Sweet, seedless navel oranges. Rich in vitamin C. Sold by weight (~4 large oranges per kg).",
+    "description": "Sweet seedless oranges",
     "category": "fresh-produce",
     "warehouse": "fresh-produce",
     "perishable": true,
     "shelf_life_days": 21,
     "variants": [
       {
-        "id": "sku_orange_navel_1kg",
-        "title": "1kg loose",
-        "price": {"amount": 990, "currency": "MYR"},
-        "availability": {"available": true, "status": "in_stock", "stock": 95}
+        "id": "sku_003",
+        "title": "1 unit",
+        "price": {
+          "amount": 990,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 95
+        }
       }
     ]
   },
   {
-    "id": "prod_strawberry",
-    "title": "Strawberries - Cameron Highlands (250g)",
-    "description": "Sweet, fragrant strawberries. Pre-cooled. Best within 2 days of purchase.",
+    "id": "prod_004",
+    "title": "Strawberries - Cameron (250g)",
+    "description": "Sweet fragrant strawberries",
     "category": "fresh-produce",
     "warehouse": "fresh-produce",
     "perishable": true,
     "shelf_life_days": 3,
     "variants": [
       {
-        "id": "sku_strawberry_250g",
-        "title": "250g punnet",
-        "price": {"amount": 1190, "currency": "MYR"},
-        "availability": {"available": true, "status": "low_stock", "stock": 8}
+        "id": "sku_004",
+        "title": "1 unit",
+        "price": {
+          "amount": 1190,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "low_stock",
+          "stock": 8
+        }
       }
     ]
   },
   {
-    "id": "prod_broccoli",
+    "id": "prod_005",
     "title": "Broccoli - Fresh (500g)",
-    "description": "Tight, deep-green florets. Pre-washed, ready to cook. Rich in vitamin C and fiber.",
+    "description": "Deep green florets",
     "category": "fresh-produce",
     "warehouse": "fresh-produce",
     "perishable": true,
     "shelf_life_days": 7,
     "variants": [
       {
-        "id": "sku_broccoli_500g",
-        "title": "500g pack",
-        "price": {"amount": 590, "currency": "MYR"},
-        "availability": {"available": true, "status": "in_stock", "stock": 45}
+        "id": "sku_005",
+        "title": "1 unit",
+        "price": {
+          "amount": 450,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 60
+        }
       }
     ]
   },
   {
-    "id": "prod_tomato_cherry",
-    "title": "Cherry Tomatoes - Mixed (500g)",
-    "description": "Sweet mixed-color cherry tomatoes. Perfect for salads and snacking.",
+    "id": "prod_006",
+    "title": "Carrots - Local (1kg)",
+    "description": "Fresh orange carrots",
+    "category": "fresh-produce",
+    "warehouse": "fresh-produce",
+    "perishable": true,
+    "shelf_life_days": 14,
+    "variants": [
+      {
+        "id": "sku_006",
+        "title": "1 unit",
+        "price": {
+          "amount": 350,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 120
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_007",
+    "title": "Tomatoes - Roma (500g)",
+    "description": "Firm cooking tomatoes",
+    "category": "fresh-produce",
+    "warehouse": "fresh-produce",
+    "perishable": true,
+    "shelf_life_days": 7,
+    "variants": [
+      {
+        "id": "sku_007",
+        "title": "1 unit",
+        "price": {
+          "amount": 520,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 90
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_008",
+    "title": "Lettuce - Iceberg",
+    "description": "Crisp iceberg lettuce",
+    "category": "fresh-produce",
+    "warehouse": "fresh-produce",
+    "perishable": true,
+    "shelf_life_days": 7,
+    "variants": [
+      {
+        "id": "sku_008",
+        "title": "1 unit",
+        "price": {
+          "amount": 380,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 70
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_009",
+    "title": "Spinach - Baby (250g)",
+    "description": "Tender baby spinach",
     "category": "fresh-produce",
     "warehouse": "fresh-produce",
     "perishable": true,
     "shelf_life_days": 5,
     "variants": [
       {
-        "id": "sku_tomato_cherry_500g",
-        "title": "500g punnet",
-        "price": {"amount": 690, "currency": "MYR"},
-        "availability": {"available": true, "status": "in_stock", "stock": 60}
+        "id": "sku_009",
+        "title": "1 unit",
+        "price": {
+          "amount": 620,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 50
+        }
       }
     ]
   },
   {
-    "id": "prod_banana_leaf",
-    "title": "Banana Leaves - Fresh (5 leaves)",
-    "description": "Traditional banana leaves for cooking, grilling, and ceremonial use.",
+    "id": "prod_010",
+    "title": "Cucumbers - Japanese (3pcs)",
+    "description": "Crunchy Japanese cucumbers",
     "category": "fresh-produce",
     "warehouse": "fresh-produce",
     "perishable": true,
-    "shelf_life_days": 4,
+    "shelf_life_days": 10,
     "variants": [
       {
-        "id": "sku_banana_leaf_5",
-        "title": "5 leaves bundle",
-        "price": {"amount": 450, "currency": "MYR"},
-        "availability": {"available": false, "status": "out_of_stock", "stock": 0}
+        "id": "sku_010",
+        "title": "1 unit",
+        "price": {
+          "amount": 480,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 85
+        }
       }
     ]
   },
   {
-    "id": "prod_lettuce_romaine",
-    "title": "Lettuce - Romaine (300g)",
-    "description": "Crisp romaine hearts, hydroponically grown, pesticide-free. Pre-washed.",
+    "id": "prod_011",
+    "title": "Bell Peppers - Mixed (3pcs)",
+    "description": "Red, yellow, green peppers",
     "category": "fresh-produce",
     "warehouse": "fresh-produce",
     "perishable": true,
-    "shelf_life_days": 5,
+    "shelf_life_days": 10,
     "variants": [
       {
-        "id": "sku_lettuce_romaine_300g",
-        "title": "300g pack",
-        "price": {"amount": 490, "currency": "MYR"},
-        "availability": {"available": true, "status": "in_stock", "stock": 35}
+        "id": "sku_011",
+        "title": "1 unit",
+        "price": {
+          "amount": 890,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 45
+        }
       }
     ]
   },
   {
-    "id": "prod_eggs_free_range",
-    "title": "Eggs - Free Range (10 pack)",
-    "description": "Cage-free, grain-fed, Grade A. Size L (~62g). From local farms.",
-    "category": "dairy-eggs",
+    "id": "prod_012",
+    "title": "Onions - Yellow (1kg)",
+    "description": "Yellow cooking onions",
+    "category": "fresh-produce",
+    "warehouse": "fresh-produce",
+    "perishable": true,
+    "shelf_life_days": 30,
+    "variants": [
+      {
+        "id": "sku_012",
+        "title": "1 unit",
+        "price": {
+          "amount": 290,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 130
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_013",
+    "title": "Garlic - China (200g)",
+    "description": "Pungent garlic bulbs",
+    "category": "fresh-produce",
+    "warehouse": "fresh-produce",
+    "perishable": true,
+    "shelf_life_days": 60,
+    "variants": [
+      {
+        "id": "sku_013",
+        "title": "1 unit",
+        "price": {
+          "amount": 260,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 110
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_014",
+    "title": "Ginger - Young (200g)",
+    "description": "Fresh young ginger",
+    "category": "fresh-produce",
+    "warehouse": "fresh-produce",
+    "perishable": true,
+    "shelf_life_days": 30,
+    "variants": [
+      {
+        "id": "sku_014",
+        "title": "1 unit",
+        "price": {
+          "amount": 340,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 75
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_015",
+    "title": "Potatoes - Russet (1kg)",
+    "description": "Starchy baking potatoes",
+    "category": "fresh-produce",
     "warehouse": "fresh-produce",
     "perishable": true,
     "shelf_life_days": 21,
     "variants": [
       {
-        "id": "sku_eggs_free_range_10",
-        "title": "10 pack",
-        "price": {"amount": 890, "currency": "MYR"},
-        "availability": {"available": true, "status": "in_stock", "stock": 110}
+        "id": "sku_015",
+        "title": "1 unit",
+        "price": {
+          "amount": 410,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 100
+        }
       }
     ]
   },
   {
-    "id": "prod_milk_full_cream",
-    "title": "Milk - Full Cream Fresh (1L)",
-    "description": "Pasteurized fresh milk from local dairy. Refrigerated. 3.5% fat. Shelf life 5 days.",
-    "category": "dairy-eggs",
+    "id": "prod_016",
+    "title": "Sweet Potatoes - Orange (1kg)",
+    "description": "Sweet orange kumara",
+    "category": "fresh-produce",
+    "warehouse": "fresh-produce",
+    "perishable": true,
+    "shelf_life_days": 21,
+    "variants": [
+      {
+        "id": "sku_016",
+        "title": "1 unit",
+        "price": {
+          "amount": 460,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 85
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_017",
+    "title": "Mushrooms - Button (200g)",
+    "description": "White button mushrooms",
+    "category": "fresh-produce",
+    "warehouse": "fresh-produce",
+    "perishable": true,
+    "shelf_life_days": 7,
+    "variants": [
+      {
+        "id": "sku_017",
+        "title": "1 unit",
+        "price": {
+          "amount": 540,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 65
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_018",
+    "title": "Avocados - Hass (2pcs)",
+    "description": "Creamy Hass avocados",
+    "category": "fresh-produce",
     "warehouse": "fresh-produce",
     "perishable": true,
     "shelf_life_days": 5,
     "variants": [
       {
-        "id": "sku_milk_full_cream_1l",
-        "title": "1L carton",
-        "price": {"amount": 790, "currency": "MYR"},
-        "availability": {"available": true, "status": "in_stock", "stock": 75}
+        "id": "sku_018",
+        "title": "1 unit",
+        "price": {
+          "amount": 1290,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 40
+        }
       }
     ]
   },
   {
-    "id": "prod_yogurt_greek",
-    "title": "Yogurt - Greek Plain (500g)",
-    "description": "Thick, strained Greek-style yogurt. High in protein. No added sugar.",
+    "id": "prod_019",
+    "title": "Watermelon - Seedless (1pc)",
+    "description": "Sweet seedless watermelon",
+    "category": "fresh-produce",
+    "warehouse": "fresh-produce",
+    "perishable": true,
+    "shelf_life_days": 7,
+    "variants": [
+      {
+        "id": "sku_019",
+        "title": "1 unit",
+        "price": {
+          "amount": 1590,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 25
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_020",
+    "title": "Pineapple - MD2 (1pc)",
+    "description": "Sweet golden pineapple",
+    "category": "fresh-produce",
+    "warehouse": "fresh-produce",
+    "perishable": true,
+    "shelf_life_days": 10,
+    "variants": [
+      {
+        "id": "sku_020",
+        "title": "1 unit",
+        "price": {
+          "amount": 990,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 35
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_021",
+    "title": "Mangoes - Harumanis (1kg)",
+    "description": "Fragrant Malaysian mangoes",
+    "category": "fresh-produce",
+    "warehouse": "fresh-produce",
+    "perishable": true,
+    "shelf_life_days": 5,
+    "variants": [
+      {
+        "id": "sku_021",
+        "title": "1 unit",
+        "price": {
+          "amount": 1890,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 30
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_022",
+    "title": "Papaya - Red Lady (1pc)",
+    "description": "Sweet red papaya",
+    "category": "fresh-produce",
+    "warehouse": "fresh-produce",
+    "perishable": true,
+    "shelf_life_days": 5,
+    "variants": [
+      {
+        "id": "sku_022",
+        "title": "1 unit",
+        "price": {
+          "amount": 690,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 40
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_023",
+    "title": "Limes - Key (10pcs)",
+    "description": "Juicy key limes",
+    "category": "fresh-produce",
+    "warehouse": "fresh-produce",
+    "perishable": true,
+    "shelf_life_days": 14,
+    "variants": [
+      {
+        "id": "sku_023",
+        "title": "1 unit",
+        "price": {
+          "amount": 390,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 95
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_024",
+    "title": "Lemons - Eureka (4pcs)",
+    "description": "Tart Eureka lemons",
+    "category": "fresh-produce",
+    "warehouse": "fresh-produce",
+    "perishable": true,
+    "shelf_life_days": 14,
+    "variants": [
+      {
+        "id": "sku_024",
+        "title": "1 unit",
+        "price": {
+          "amount": 590,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_025",
+    "title": "Coriander - Bunch",
+    "description": "Fresh coriander leaves",
+    "category": "fresh-produce",
+    "warehouse": "fresh-produce",
+    "perishable": true,
+    "shelf_life_days": 5,
+    "variants": [
+      {
+        "id": "sku_025",
+        "title": "1 unit",
+        "price": {
+          "amount": 190,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 100
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_026",
+    "title": "Spring Onions - Bunch",
+    "description": "Fresh spring onions",
+    "category": "fresh-produce",
+    "warehouse": "fresh-produce",
+    "perishable": true,
+    "shelf_life_days": 7,
+    "variants": [
+      {
+        "id": "sku_026",
+        "title": "1 unit",
+        "price": {
+          "amount": 180,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 110
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_027",
+    "title": "Thai Basil - Bunch",
+    "description": "Aromatic Thai basil",
+    "category": "fresh-produce",
+    "warehouse": "fresh-produce",
+    "perishable": true,
+    "shelf_life_days": 5,
+    "variants": [
+      {
+        "id": "sku_027",
+        "title": "1 unit",
+        "price": {
+          "amount": 220,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 90
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_028",
+    "title": "Mint - Bunch",
+    "description": "Fresh garden mint",
+    "category": "fresh-produce",
+    "warehouse": "fresh-produce",
+    "perishable": true,
+    "shelf_life_days": 5,
+    "variants": [
+      {
+        "id": "sku_028",
+        "title": "1 unit",
+        "price": {
+          "amount": 210,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 85
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_029",
+    "title": "Chicken Breast - Boneless (500g)",
+    "description": "Skinless chicken breast",
+    "category": "meat-seafood",
+    "warehouse": "fresh-produce",
+    "perishable": true,
+    "shelf_life_days": 3,
+    "variants": [
+      {
+        "id": "sku_029",
+        "title": "1 unit",
+        "price": {
+          "amount": 1290,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_030",
+    "title": "Chicken Thigh - Bone-in (500g)",
+    "description": "Juicy chicken thighs",
+    "category": "meat-seafood",
+    "warehouse": "fresh-produce",
+    "perishable": true,
+    "shelf_life_days": 3,
+    "variants": [
+      {
+        "id": "sku_030",
+        "title": "1 unit",
+        "price": {
+          "amount": 1090,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 90
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_031",
+    "title": "Whole Chicken - Cleaned (1.2kg)",
+    "description": "Fresh whole chicken",
+    "category": "meat-seafood",
+    "warehouse": "fresh-produce",
+    "perishable": true,
+    "shelf_life_days": 3,
+    "variants": [
+      {
+        "id": "sku_031",
+        "title": "1 unit",
+        "price": {
+          "amount": 1850,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 40
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_032",
+    "title": "Beef Ribeye - Slice (300g)",
+    "description": "Premium beef ribeye",
+    "category": "meat-seafood",
+    "warehouse": "fresh-produce",
+    "perishable": true,
+    "shelf_life_days": 3,
+    "variants": [
+      {
+        "id": "sku_032",
+        "title": "1 unit",
+        "price": {
+          "amount": 4500,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 30
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_033",
+    "title": "Beef Mince - Lean (500g)",
+    "description": "Lean ground beef",
+    "category": "meat-seafood",
+    "warehouse": "fresh-produce",
+    "perishable": true,
+    "shelf_life_days": 3,
+    "variants": [
+      {
+        "id": "sku_033",
+        "title": "1 unit",
+        "price": {
+          "amount": 2200,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 50
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_034",
+    "title": "Lamb Shoulder - Boneless (500g)",
+    "description": "Tender lamb shoulder",
+    "category": "meat-seafood",
+    "warehouse": "fresh-produce",
+    "perishable": true,
+    "shelf_life_days": 3,
+    "variants": [
+      {
+        "id": "sku_034",
+        "title": "1 unit",
+        "price": {
+          "amount": 3800,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 25
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_035",
+    "title": "Pork Loin - Boneless (500g)",
+    "description": "Lean pork loin",
+    "category": "meat-seafood",
+    "warehouse": "fresh-produce",
+    "perishable": true,
+    "shelf_life_days": 3,
+    "variants": [
+      {
+        "id": "sku_035",
+        "title": "1 unit",
+        "price": {
+          "amount": 1990,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 60
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_036",
+    "title": "Salmon Fillet - Atlantic (250g)",
+    "description": "Fresh Atlantic salmon",
+    "category": "meat-seafood",
+    "warehouse": "fresh-produce",
+    "perishable": true,
+    "shelf_life_days": 3,
+    "variants": [
+      {
+        "id": "sku_036",
+        "title": "1 unit",
+        "price": {
+          "amount": 3500,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 35
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_037",
+    "title": "Tuna Steak - Yellowfin (250g)",
+    "description": "Sashimi-grade tuna",
+    "category": "meat-seafood",
+    "warehouse": "fresh-produce",
+    "perishable": true,
+    "shelf_life_days": 3,
+    "variants": [
+      {
+        "id": "sku_037",
+        "title": "1 unit",
+        "price": {
+          "amount": 2800,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 30
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_038",
+    "title": "Prawns - Large (300g)",
+    "description": "Fresh large prawns",
+    "category": "meat-seafood",
+    "warehouse": "fresh-produce",
+    "perishable": true,
+    "shelf_life_days": 3,
+    "variants": [
+      {
+        "id": "sku_038",
+        "title": "1 unit",
+        "price": {
+          "amount": 3200,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 45
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_039",
+    "title": "Mussels - Live (500g)",
+    "description": "Live blue mussels",
+    "category": "meat-seafood",
+    "warehouse": "fresh-produce",
+    "perishable": true,
+    "shelf_life_days": 3,
+    "variants": [
+      {
+        "id": "sku_039",
+        "title": "1 unit",
+        "price": {
+          "amount": 1500,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 40
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_040",
+    "title": "Squid - Whole (500g)",
+    "description": "Fresh whole squid",
+    "category": "meat-seafood",
+    "warehouse": "fresh-produce",
+    "perishable": true,
+    "shelf_life_days": 3,
+    "variants": [
+      {
+        "id": "sku_040",
+        "title": "1 unit",
+        "price": {
+          "amount": 2000,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 35
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_041",
+    "title": "Fresh Milk - Full Cream (1L)",
+    "description": "Farm fresh full cream milk",
     "category": "dairy-eggs",
     "warehouse": "fresh-produce",
     "perishable": true,
     "shelf_life_days": 14,
     "variants": [
       {
-        "id": "sku_yogurt_greek_500g",
-        "title": "500g tub",
-        "price": {"amount": 990, "currency": "MYR"},
-        "availability": {"available": true, "status": "in_stock", "stock": 40}
+        "id": "sku_041",
+        "title": "1 unit",
+        "price": {
+          "amount": 800,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 100
+        }
       }
     ]
   },
   {
-    "id": "prod_butter_salted",
-    "title": "Butter - Salted (250g)",
-    "description": "Premium salted butter, 82% fat. Refrigerated. Perfect for baking and cooking.",
+    "id": "prod_042",
+    "title": "Fresh Milk - Low Fat (1L)",
+    "description": "Low fat fresh milk",
+    "category": "dairy-eggs",
+    "warehouse": "fresh-produce",
+    "perishable": true,
+    "shelf_life_days": 14,
+    "variants": [
+      {
+        "id": "sku_042",
+        "title": "1 unit",
+        "price": {
+          "amount": 820,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 85
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_043",
+    "title": "Greek Yogurt - Natural (500g)",
+    "description": "Thick Greek yogurt",
+    "category": "dairy-eggs",
+    "warehouse": "fresh-produce",
+    "perishable": true,
+    "shelf_life_days": 21,
+    "variants": [
+      {
+        "id": "sku_043",
+        "title": "1 unit",
+        "price": {
+          "amount": 990,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 70
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_044",
+    "title": "Natural Yogurt - Plain (500g)",
+    "description": "Creamy natural yogurt",
+    "category": "dairy-eggs",
+    "warehouse": "fresh-produce",
+    "perishable": true,
+    "shelf_life_days": 21,
+    "variants": [
+      {
+        "id": "sku_044",
+        "title": "1 unit",
+        "price": {
+          "amount": 790,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 75
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_045",
+    "title": "Cheddar Cheese - Block (250g)",
+    "description": "Sharp cheddar cheese",
     "category": "dairy-eggs",
     "warehouse": "fresh-produce",
     "perishable": true,
     "shelf_life_days": 30,
     "variants": [
       {
-        "id": "sku_butter_salted_250g",
-        "title": "250g block",
-        "price": {"amount": 1190, "currency": "MYR"},
-        "availability": {"available": true, "status": "low_stock", "stock": 12}
+        "id": "sku_045",
+        "title": "1 unit",
+        "price": {
+          "amount": 1500,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 60
+        }
       }
     ]
   },
   {
-    "id": "prod_cheese_cheddar",
-    "title": "Cheese - Cheddar Block (200g)",
-    "description": "Aged sharp cheddar. Imported. Great for sandwiches and cheese boards.",
+    "id": "prod_046",
+    "title": "Mozzarella Cheese - Shredded (200g)",
+    "description": "Pizza mozzarella",
+    "category": "dairy-eggs",
+    "warehouse": "fresh-produce",
+    "perishable": true,
+    "shelf_life_days": 30,
+    "variants": [
+      {
+        "id": "sku_046",
+        "title": "1 unit",
+        "price": {
+          "amount": 1650,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 50
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_047",
+    "title": "Butter - Salted (250g)",
+    "description": "Creamy salted butter",
     "category": "dairy-eggs",
     "warehouse": "fresh-produce",
     "perishable": true,
     "shelf_life_days": 60,
     "variants": [
       {
-        "id": "sku_cheese_cheddar_200g",
-        "title": "200g block",
-        "price": {"amount": 1690, "currency": "MYR"},
-        "availability": {"available": true, "status": "in_stock", "stock": 25}
+        "id": "sku_047",
+        "title": "1 unit",
+        "price": {
+          "amount": 1050,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 80
+        }
       }
     ]
   },
   {
-    "id": "prod_bread_wholemeal",
-    "title": "Bread - Wholemeal Loaf (400g)",
-    "description": "Freshly baked wholemeal bread, no preservatives. Best within 3 days.",
+    "id": "prod_048",
+    "title": "Margarine - Spread (500g)",
+    "description": "Soft spread margarine",
+    "category": "dairy-eggs",
+    "warehouse": "fresh-produce",
+    "perishable": true,
+    "shelf_life_days": 90,
+    "variants": [
+      {
+        "id": "sku_048",
+        "title": "1 unit",
+        "price": {
+          "amount": 650,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 90
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_049",
+    "title": "Cream Cheese - Plain (250g)",
+    "description": "Smooth cream cheese",
+    "category": "dairy-eggs",
+    "warehouse": "fresh-produce",
+    "perishable": true,
+    "shelf_life_days": 30,
+    "variants": [
+      {
+        "id": "sku_049",
+        "title": "1 unit",
+        "price": {
+          "amount": 1200,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 65
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_050",
+    "title": "Whipping Cream (300ml)",
+    "description": "Heavy whipping cream",
+    "category": "dairy-eggs",
+    "warehouse": "fresh-produce",
+    "perishable": true,
+    "shelf_life_days": 14,
+    "variants": [
+      {
+        "id": "sku_050",
+        "title": "1 unit",
+        "price": {
+          "amount": 1100,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 55
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_051",
+    "title": "Eggs - Grade A (10pcs)",
+    "description": "Fresh Grade A eggs",
+    "category": "dairy-eggs",
+    "warehouse": "fresh-produce",
+    "perishable": true,
+    "shelf_life_days": 21,
+    "variants": [
+      {
+        "id": "sku_051",
+        "title": "1 unit",
+        "price": {
+          "amount": 750,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 120
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_052",
+    "title": "Eggs - Free Range (10pcs)",
+    "description": "Free range eggs",
+    "category": "dairy-eggs",
+    "warehouse": "fresh-produce",
+    "perishable": true,
+    "shelf_life_days": 21,
+    "variants": [
+      {
+        "id": "sku_052",
+        "title": "1 unit",
+        "price": {
+          "amount": 1250,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 60
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_053",
+    "title": "White Sandwich Bread",
+    "description": "Soft white sandwich bread",
     "category": "bakery",
     "warehouse": "pantry-dry-goods",
     "perishable": true,
-    "shelf_life_days": 3,
+    "shelf_life_days": 5,
     "variants": [
       {
-        "id": "sku_bread_wholemeal_400g",
-        "title": "400g loaf",
-        "price": {"amount": 590, "currency": "MYR"},
-        "availability": {"available": true, "status": "in_stock", "stock": 20}
+        "id": "sku_053",
+        "title": "1 unit",
+        "price": {
+          "amount": 450,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 100
+        }
       }
     ]
   },
   {
-    "id": "prod_bread_baguette",
-    "title": "Baguette - Traditional French (250g)",
-    "description": "Crispy French baguette, baked daily. Best eaten same day.",
+    "id": "prod_054",
+    "title": "Wholemeal Bread",
+    "description": "Nutty wholemeal bread",
     "category": "bakery",
     "warehouse": "pantry-dry-goods",
     "perishable": true,
-    "shelf_life_days": 1,
+    "shelf_life_days": 5,
     "variants": [
       {
-        "id": "sku_bread_baguette_250g",
-        "title": "250g baguette",
-        "price": {"amount": 490, "currency": "MYR"},
-        "availability": {"available": true, "status": "in_stock", "stock": 15}
+        "id": "sku_054",
+        "title": "1 unit",
+        "price": {
+          "amount": 550,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 90
+        }
       }
     ]
   },
   {
-    "id": "prod_croissant_chocolate",
-    "title": "Croissant - Chocolate Filled (2 pack)",
-    "description": "Buttery flaky croissants filled with Belgian dark chocolate. Baked fresh.",
+    "id": "prod_055",
+    "title": "Baguette - French",
+    "description": "Crusty French baguette",
     "category": "bakery",
     "warehouse": "pantry-dry-goods",
     "perishable": true,
     "shelf_life_days": 2,
     "variants": [
       {
-        "id": "sku_croissant_choc_2",
-        "title": "2 pack",
-        "price": {"amount": 890, "currency": "MYR"},
-        "availability": {"available": true, "status": "low_stock", "stock": 6}
+        "id": "sku_055",
+        "title": "1 unit",
+        "price": {
+          "amount": 350,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 70
+        }
       }
     ]
   },
   {
-    "id": "prod_rice_basmathi",
-    "title": "Rice - Basmathi Premium (5kg)",
-    "description": "Aged 12 months for the signature aroma and long grains. Perfect for biryani.",
-    "category": "pantry-dry-goods",
-    "warehouse": "pantry-dry-goods",
-    "perishable": false,
-    "shelf_life_days": 365,
-    "variants": [
-      {
-        "id": "sku_rice_basmathi_5kg",
-        "title": "5kg bag",
-        "price": {"amount": 2890, "currency": "MYR"},
-        "availability": {"available": true, "status": "in_stock", "stock": 50}
-      }
-    ]
-  },
-  {
-    "id": "prod_oil_sunflower",
-    "title": "Cooking Oil - Sunflower (2L)",
-    "description": "Refined sunflower oil, high smoke point. Cholesterol-free. For everyday cooking.",
-    "category": "pantry-dry-goods",
-    "warehouse": "pantry-dry-goods",
-    "perishable": false,
-    "shelf_life_days": 540,
-    "variants": [
-      {
-        "id": "sku_oil_sunflower_2l",
-        "title": "2L bottle",
-        "price": {"amount": 1690, "currency": "MYR"},
-        "availability": {"available": true, "status": "in_stock", "stock": 70}
-      }
-    ]
-  },
-  {
-    "id": "prod_sugar_cane",
-    "title": "Sugar - Cane Granulated (2kg)",
-    "description": "Pure cane sugar, unrefined. For baking and beverages.",
-    "category": "pantry-dry-goods",
-    "warehouse": "pantry-dry-goods",
-    "perishable": false,
-    "shelf_life_days": 730,
-    "variants": [
-      {
-        "id": "sku_sugar_cane_2kg",
-        "title": "2kg bag",
-        "price": {"amount": 790, "currency": "MYR"},
-        "availability": {"available": true, "status": "in_stock", "stock": 100}
-      }
-    ]
-  },
-  {
-    "id": "prod_flour_plain",
-    "title": "Flour - Plain All-Purpose (1kg)",
-    "description": "Premium wheat flour, sifted. For baking, frying, and thickening.",
-    "category": "pantry-dry-goods",
-    "warehouse": "pantry-dry-goods",
-    "perishable": false,
-    "shelf_life_days": 365,
-    "variants": [
-      {
-        "id": "sku_flour_plain_1kg",
-        "title": "1kg bag",
-        "price": {"amount": 590, "currency": "MYR"},
-        "availability": {"available": true, "status": "in_stock", "stock": 60}
-      }
-    ]
-  },
-  {
-    "id": "prod_salt_sea",
-    "title": "Salt - Sea Fine (500g)",
-    "description": "Natural sea salt, fine grain. For cooking and finishing.",
-    "category": "pantry-dry-goods",
-    "warehouse": "pantry-dry-goods",
-    "perishable": false,
-    "shelf_life_days": 1825,
-    "variants": [
-      {
-        "id": "sku_salt_sea_500g",
-        "title": "500g box",
-        "price": {"amount": 290, "currency": "MYR"},
-        "availability": {"available": true, "status": "in_stock", "stock": 120}
-      }
-    ]
-  },
-  {
-    "id": "prod_peanut_butter",
-    "title": "Peanut Butter - Crunchy (340g)",
-    "description": "100% peanuts, no added sugar or oil. Naturally sweet.",
-    "category": "pantry-dry-goods",
-    "warehouse": "pantry-dry-goods",
-    "perishable": false,
-    "shelf_life_days": 365,
-    "variants": [
-      {
-        "id": "sku_peanut_butter_340g",
-        "title": "340g jar",
-        "price": {"amount": 1490, "currency": "MYR"},
-        "availability": {"available": true, "status": "in_stock", "stock": 40}
-      }
-    ]
-  },
-  {
-    "id": "prod_sardine_canned",
-    "title": "Sardines - Canned in Tomato Sauce (425g)",
-    "description": "Wild-caught sardines, packed in tomato sauce. High in omega-3.",
-    "category": "pantry-dry-goods",
-    "warehouse": "pantry-dry-goods",
-    "perishable": false,
-    "shelf_life_days": 1095,
-    "variants": [
-      {
-        "id": "sku_sardine_canned_425g",
-        "title": "425g can",
-        "price": {"amount": 590, "currency": "MYR"},
-        "availability": {"available": true, "status": "in_stock", "stock": 90}
-      }
-    ]
-  },
-  {
-    "id": "prod_chickpeas_dried",
-    "title": "Chickpeas - Dried (500g)",
-    "description": "Dried chickpeas, high in protein and fiber. Soak overnight before cooking.",
-    "category": "pantry-dry-goods",
-    "warehouse": "pantry-dry-goods",
-    "perishable": false,
-    "shelf_life_days": 730,
-    "variants": [
-      {
-        "id": "sku_chickpeas_dried_500g",
-        "title": "500g pack",
-        "price": {"amount": 490, "currency": "MYR"},
-        "availability": {"available": true, "status": "in_stock", "stock": 55}
-      }
-    ]
-  },
-  {
-    "id": "prod_noodles_egg",
-    "title": "Egg Noodles - Fresh (400g)",
-    "description": "Fresh egg noodles for stir-fry, soup, or fried noodles. Refrigerated.",
-    "category": "pantry-dry-goods",
+    "id": "prod_056",
+    "title": "Croissant - Butter",
+    "description": "Flaky butter croissant",
+    "category": "bakery",
     "warehouse": "pantry-dry-goods",
     "perishable": true,
-    "shelf_life_days": 7,
+    "shelf_life_days": 3,
     "variants": [
       {
-        "id": "sku_noodles_egg_400g",
-        "title": "400g pack",
-        "price": {"amount": 390, "currency": "MYR"},
-        "availability": {"available": true, "status": "in_stock", "stock": 70}
+        "id": "sku_056",
+        "title": "1 unit",
+        "price": {
+          "amount": 380,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 60
+        }
       }
     ]
   },
   {
-    "id": "prod_pizza_frozen_margherita",
-    "title": "Pizza - Frozen Margherita (450g)",
-    "description": "Wood-fired style crust, San Marzano tomato, fresh mozzarella. Keep frozen.",
-    "category": "frozen-foods",
+    "id": "prod_057",
+    "title": "Muffin - Blueberry",
+    "description": "Soft blueberry muffin",
+    "category": "bakery",
+    "warehouse": "pantry-dry-goods",
+    "perishable": true,
+    "shelf_life_days": 3,
+    "variants": [
+      {
+        "id": "sku_057",
+        "title": "1 unit",
+        "price": {
+          "amount": 420,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 50
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_058",
+    "title": "Donut - Sugar",
+    "description": "Classic sugar donut",
+    "category": "bakery",
+    "warehouse": "pantry-dry-goods",
+    "perishable": true,
+    "shelf_life_days": 2,
+    "variants": [
+      {
+        "id": "sku_058",
+        "title": "1 unit",
+        "price": {
+          "amount": 250,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_059",
+    "title": "Cinnamon Roll",
+    "description": "Sweet cinnamon roll",
+    "category": "bakery",
+    "warehouse": "pantry-dry-goods",
+    "perishable": true,
+    "shelf_life_days": 3,
+    "variants": [
+      {
+        "id": "sku_059",
+        "title": "1 unit",
+        "price": {
+          "amount": 400,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 55
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_060",
+    "title": "Sourdough Bread",
+    "description": "Artisan sourdough",
+    "category": "bakery",
+    "warehouse": "pantry-dry-goods",
+    "perishable": true,
+    "shelf_life_days": 3,
+    "variants": [
+      {
+        "id": "sku_060",
+        "title": "1 unit",
+        "price": {
+          "amount": 850,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 45
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_061",
+    "title": "Frozen Peas - Garden (500g)",
+    "description": "Sweet garden peas",
+    "category": "frozen",
     "warehouse": "frozen-foods",
     "perishable": true,
     "shelf_life_days": 180,
     "variants": [
       {
-        "id": "sku_pizza_margherita_450g",
-        "title": "450g box",
-        "price": {"amount": 1490, "currency": "MYR"},
-        "availability": {"available": true, "status": "in_stock", "stock": 30}
+        "id": "sku_061",
+        "title": "1 unit",
+        "price": {
+          "amount": 500,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 90
+        }
       }
     ]
   },
   {
-    "id": "prod_icecream_vanilla",
-    "title": "Ice Cream - Vanilla Bean (500ml)",
-    "description": "Madagascar vanilla bean ice cream, premium dairy. Keep frozen below -18C.",
-    "category": "frozen-foods",
-    "warehouse": "frozen-foods",
-    "perishable": true,
-    "shelf_life_days": 270,
-    "variants": [
-      {
-        "id": "sku_icecream_vanilla_500ml",
-        "title": "500ml tub",
-        "price": {"amount": 1890, "currency": "MYR"},
-        "availability": {"available": true, "status": "in_stock", "stock": 25}
-      }
-    ]
-  },
-  {
-    "id": "prod_fish_fillet_seabass",
-    "title": "Seabass Fillets - Frozen (500g)",
-    "description": "Wild-caught seabass, individually quick-frozen. Skinless, boneless. Keep frozen.",
-    "category": "frozen-foods",
+    "id": "prod_062",
+    "title": "Frozen Corn - Kernels (500g)",
+    "description": "Golden corn kernels",
+    "category": "frozen",
     "warehouse": "frozen-foods",
     "perishable": true,
     "shelf_life_days": 180,
     "variants": [
       {
-        "id": "sku_fish_seabass_500g",
-        "title": "500g pack",
-        "price": {"amount": 2590, "currency": "MYR"},
-        "availability": {"available": true, "status": "low_stock", "stock": 8}
+        "id": "sku_062",
+        "title": "1 unit",
+        "price": {
+          "amount": 480,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 85
+        }
       }
     ]
   },
   {
-    "id": "prod_dumplings_prawn",
-    "title": "Prawn Dumplings - Frozen (20 pcs)",
-    "description": "Hand-folded dumplings with prawn filling. Steam or pan-fry. Keep frozen.",
-    "category": "frozen-foods",
+    "id": "prod_063",
+    "title": "Frozen Mixed Vegetables (500g)",
+    "description": "Mixed vegetable medley",
+    "category": "frozen",
     "warehouse": "frozen-foods",
     "perishable": true,
     "shelf_life_days": 180,
     "variants": [
       {
-        "id": "sku_dumplings_prawn_20",
-        "title": "20 pieces (400g)",
-        "price": {"amount": 1690, "currency": "MYR"},
-        "availability": {"available": true, "status": "in_stock", "stock": 22}
+        "id": "sku_063",
+        "title": "1 unit",
+        "price": {
+          "amount": 650,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 80
+        }
       }
     ]
   },
   {
-    "id": "prod_water_mineral_1500ml",
-    "title": "Mineral Water - Natural Spring (1.5L)",
-    "description": "Natural spring water from Malaysian highlands. BPA-free bottle.",
+    "id": "prod_064",
+    "title": "Frozen Broccoli Florets (500g)",
+    "description": "Ready-to-cook broccoli",
+    "category": "frozen",
+    "warehouse": "frozen-foods",
+    "perishable": true,
+    "shelf_life_days": 180,
+    "variants": [
+      {
+        "id": "sku_064",
+        "title": "1 unit",
+        "price": {
+          "amount": 700,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 75
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_065",
+    "title": "Frozen Pizza - Margherita",
+    "description": "Classic margherita pizza",
+    "category": "frozen",
+    "warehouse": "frozen-foods",
+    "perishable": true,
+    "shelf_life_days": 180,
+    "variants": [
+      {
+        "id": "sku_065",
+        "title": "1 unit",
+        "price": {
+          "amount": 1800,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 60
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_066",
+    "title": "Frozen Pizza - Pepperoni",
+    "description": "Spicy pepperoni pizza",
+    "category": "frozen",
+    "warehouse": "frozen-foods",
+    "perishable": true,
+    "shelf_life_days": 180,
+    "variants": [
+      {
+        "id": "sku_066",
+        "title": "1 unit",
+        "price": {
+          "amount": 2000,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 55
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_067",
+    "title": "Frozen French Fries (1kg)",
+    "description": "Crispy French fries",
+    "category": "frozen",
+    "warehouse": "frozen-foods",
+    "perishable": true,
+    "shelf_life_days": 180,
+    "variants": [
+      {
+        "id": "sku_067",
+        "title": "1 unit",
+        "price": {
+          "amount": 800,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 100
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_068",
+    "title": "Frozen Chicken Nuggets (500g)",
+    "description": "Breaded chicken nuggets",
+    "category": "frozen",
+    "warehouse": "frozen-foods",
+    "perishable": true,
+    "shelf_life_days": 180,
+    "variants": [
+      {
+        "id": "sku_068",
+        "title": "1 unit",
+        "price": {
+          "amount": 1400,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 70
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_069",
+    "title": "Frozen Fish Fingers (500g)",
+    "description": "Crispy fish fingers",
+    "category": "frozen",
+    "warehouse": "frozen-foods",
+    "perishable": true,
+    "shelf_life_days": 180,
+    "variants": [
+      {
+        "id": "sku_069",
+        "title": "1 unit",
+        "price": {
+          "amount": 1300,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 65
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_070",
+    "title": "Ice Cream - Vanilla (1L)",
+    "description": "Creamy vanilla ice cream",
+    "category": "frozen",
+    "warehouse": "frozen-foods",
+    "perishable": true,
+    "shelf_life_days": 180,
+    "variants": [
+      {
+        "id": "sku_070",
+        "title": "1 unit",
+        "price": {
+          "amount": 1200,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_071",
+    "title": "Ice Cream - Chocolate (1L)",
+    "description": "Rich chocolate ice cream",
+    "category": "frozen",
+    "warehouse": "frozen-foods",
+    "perishable": true,
+    "shelf_life_days": 180,
+    "variants": [
+      {
+        "id": "sku_071",
+        "title": "1 unit",
+        "price": {
+          "amount": 1250,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 75
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_072",
+    "title": "Frozen Dumplings - Pork (500g)",
+    "description": "Juicy pork dumplings",
+    "category": "frozen",
+    "warehouse": "frozen-foods",
+    "perishable": true,
+    "shelf_life_days": 180,
+    "variants": [
+      {
+        "id": "sku_072",
+        "title": "1 unit",
+        "price": {
+          "amount": 1100,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 60
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_073",
+    "title": "White Rice - 5kg",
+    "description": "Fragrant white rice",
+    "category": "pantry",
+    "warehouse": "pantry-dry-goods",
+    "perishable": false,
+    "shelf_life_days": 365,
+    "variants": [
+      {
+        "id": "sku_073",
+        "title": "1 unit",
+        "price": {
+          "amount": 2500,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_074",
+    "title": "Basmati Rice - 1kg",
+    "description": "Long grain basmati rice",
+    "category": "pantry",
+    "warehouse": "pantry-dry-goods",
+    "perishable": false,
+    "shelf_life_days": 365,
+    "variants": [
+      {
+        "id": "sku_074",
+        "title": "1 unit",
+        "price": {
+          "amount": 1200,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 70
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_075",
+    "title": "Pasta - Spaghetti (500g)",
+    "description": "Italian durum spaghetti",
+    "category": "pantry",
+    "warehouse": "pantry-dry-goods",
+    "perishable": false,
+    "shelf_life_days": 365,
+    "variants": [
+      {
+        "id": "sku_075",
+        "title": "1 unit",
+        "price": {
+          "amount": 450,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 100
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_076",
+    "title": "Pasta - Penne (500g)",
+    "description": "Italian penne rigate",
+    "category": "pantry",
+    "warehouse": "pantry-dry-goods",
+    "perishable": false,
+    "shelf_life_days": 365,
+    "variants": [
+      {
+        "id": "sku_076",
+        "title": "1 unit",
+        "price": {
+          "amount": 450,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 95
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_077",
+    "title": "Tomato Pasta Sauce (350g)",
+    "description": "Rich tomato sauce",
+    "category": "pantry",
+    "warehouse": "pantry-dry-goods",
+    "perishable": false,
+    "shelf_life_days": 365,
+    "variants": [
+      {
+        "id": "sku_077",
+        "title": "1 unit",
+        "price": {
+          "amount": 650,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 85
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_078",
+    "title": "Olive Oil - Extra Virgin (500ml)",
+    "description": "Cold-pressed olive oil",
+    "category": "pantry",
+    "warehouse": "pantry-dry-goods",
+    "perishable": false,
+    "shelf_life_days": 365,
+    "variants": [
+      {
+        "id": "sku_078",
+        "title": "1 unit",
+        "price": {
+          "amount": 1800,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 60
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_079",
+    "title": "Vegetable Oil - 1L",
+    "description": "Pure vegetable oil",
+    "category": "pantry",
+    "warehouse": "pantry-dry-goods",
+    "perishable": false,
+    "shelf_life_days": 365,
+    "variants": [
+      {
+        "id": "sku_079",
+        "title": "1 unit",
+        "price": {
+          "amount": 900,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 90
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_080",
+    "title": "Soy Sauce - Premium (500ml)",
+    "description": "Brewed soy sauce",
+    "category": "pantry",
+    "warehouse": "pantry-dry-goods",
+    "perishable": false,
+    "shelf_life_days": 365,
+    "variants": [
+      {
+        "id": "sku_080",
+        "title": "1 unit",
+        "price": {
+          "amount": 700,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 100
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_081",
+    "title": "Oyster Sauce (500ml)",
+    "description": "Rich oyster sauce",
+    "category": "pantry",
+    "warehouse": "pantry-dry-goods",
+    "perishable": false,
+    "shelf_life_days": 365,
+    "variants": [
+      {
+        "id": "sku_081",
+        "title": "1 unit",
+        "price": {
+          "amount": 850,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 75
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_082",
+    "title": "Chili Sauce (340g)",
+    "description": "Spicy chili sauce",
+    "category": "pantry",
+    "warehouse": "pantry-dry-goods",
+    "perishable": false,
+    "shelf_life_days": 365,
+    "variants": [
+      {
+        "id": "sku_082",
+        "title": "1 unit",
+        "price": {
+          "amount": 550,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 85
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_083",
+    "title": "Mayonnaise (350g)",
+    "description": "Creamy mayonnaise",
+    "category": "pantry",
+    "warehouse": "pantry-dry-goods",
+    "perishable": false,
+    "shelf_life_days": 365,
+    "variants": [
+      {
+        "id": "sku_083",
+        "title": "1 unit",
+        "price": {
+          "amount": 900,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 70
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_084",
+    "title": "Ketchup (500g)",
+    "description": "Classic tomato ketchup",
+    "category": "pantry",
+    "warehouse": "pantry-dry-goods",
+    "perishable": false,
+    "shelf_life_days": 365,
+    "variants": [
+      {
+        "id": "sku_084",
+        "title": "1 unit",
+        "price": {
+          "amount": 600,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 90
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_085",
+    "title": "Mustard - Yellow (300g)",
+    "description": "American yellow mustard",
+    "category": "pantry",
+    "warehouse": "pantry-dry-goods",
+    "perishable": false,
+    "shelf_life_days": 365,
+    "variants": [
+      {
+        "id": "sku_085",
+        "title": "1 unit",
+        "price": {
+          "amount": 500,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 65
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_086",
+    "title": "Salt - Iodized (500g)",
+    "description": "Fine iodized salt",
+    "category": "pantry",
+    "warehouse": "pantry-dry-goods",
+    "perishable": false,
+    "shelf_life_days": 365,
+    "variants": [
+      {
+        "id": "sku_086",
+        "title": "1 unit",
+        "price": {
+          "amount": 250,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 120
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_087",
+    "title": "Black Pepper - Ground (50g)",
+    "description": "Ground black pepper",
+    "category": "pantry",
+    "warehouse": "pantry-dry-goods",
+    "perishable": false,
+    "shelf_life_days": 365,
+    "variants": [
+      {
+        "id": "sku_087",
+        "title": "1 unit",
+        "price": {
+          "amount": 400,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 100
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_088",
+    "title": "Sugar - White (1kg)",
+    "description": "Refined white sugar",
+    "category": "pantry",
+    "warehouse": "pantry-dry-goods",
+    "perishable": false,
+    "shelf_life_days": 365,
+    "variants": [
+      {
+        "id": "sku_088",
+        "title": "1 unit",
+        "price": {
+          "amount": 350,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 110
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_089",
+    "title": "Flour - All Purpose (1kg)",
+    "description": "All-purpose wheat flour",
+    "category": "pantry",
+    "warehouse": "pantry-dry-goods",
+    "perishable": false,
+    "shelf_life_days": 365,
+    "variants": [
+      {
+        "id": "sku_089",
+        "title": "1 unit",
+        "price": {
+          "amount": 500,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 95
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_090",
+    "title": "Baking Powder (100g)",
+    "description": "Double-acting baking powder",
+    "category": "pantry",
+    "warehouse": "pantry-dry-goods",
+    "perishable": false,
+    "shelf_life_days": 365,
+    "variants": [
+      {
+        "id": "sku_090",
+        "title": "1 unit",
+        "price": {
+          "amount": 350,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 60
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_091",
+    "title": "Honey - Wildflower (350g)",
+    "description": "Natural wildflower honey",
+    "category": "pantry",
+    "warehouse": "pantry-dry-goods",
+    "perishable": false,
+    "shelf_life_days": 365,
+    "variants": [
+      {
+        "id": "sku_091",
+        "title": "1 unit",
+        "price": {
+          "amount": 1500,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 50
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_092",
+    "title": "Peanut Butter - Smooth (500g)",
+    "description": "Creamy peanut butter",
+    "category": "pantry",
+    "warehouse": "pantry-dry-goods",
+    "perishable": false,
+    "shelf_life_days": 365,
+    "variants": [
+      {
+        "id": "sku_092",
+        "title": "1 unit",
+        "price": {
+          "amount": 1000,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 70
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_093",
+    "title": "Jam - Strawberry (300g)",
+    "description": "Sweet strawberry jam",
+    "category": "pantry",
+    "warehouse": "pantry-dry-goods",
+    "perishable": false,
+    "shelf_life_days": 365,
+    "variants": [
+      {
+        "id": "sku_093",
+        "title": "1 unit",
+        "price": {
+          "amount": 900,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 65
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_094",
+    "title": "Cereal - Cornflakes (500g)",
+    "description": "Crispy cornflakes",
+    "category": "pantry",
+    "warehouse": "pantry-dry-goods",
+    "perishable": false,
+    "shelf_life_days": 365,
+    "variants": [
+      {
+        "id": "sku_094",
+        "title": "1 unit",
+        "price": {
+          "amount": 850,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_095",
+    "title": "Oats - Rolled (500g)",
+    "description": "Whole rolled oats",
+    "category": "pantry",
+    "warehouse": "pantry-dry-goods",
+    "perishable": false,
+    "shelf_life_days": 365,
+    "variants": [
+      {
+        "id": "sku_095",
+        "title": "1 unit",
+        "price": {
+          "amount": 750,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 75
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_096",
+    "title": "Muesli - Fruity (500g)",
+    "description": "Fruit and nut muesli",
+    "category": "pantry",
+    "warehouse": "pantry-dry-goods",
+    "perishable": false,
+    "shelf_life_days": 365,
+    "variants": [
+      {
+        "id": "sku_096",
+        "title": "1 unit",
+        "price": {
+          "amount": 1200,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 60
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_097",
+    "title": "Canned Tuna - Chunks (185g)",
+    "description": "Tuna chunks in brine",
+    "category": "pantry",
+    "warehouse": "pantry-dry-goods",
+    "perishable": false,
+    "shelf_life_days": 365,
+    "variants": [
+      {
+        "id": "sku_097",
+        "title": "1 unit",
+        "price": {
+          "amount": 450,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 100
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_098",
+    "title": "Canned Beans - Red Kidney (400g)",
+    "description": "Red kidney beans",
+    "category": "pantry",
+    "warehouse": "pantry-dry-goods",
+    "perishable": false,
+    "shelf_life_days": 365,
+    "variants": [
+      {
+        "id": "sku_098",
+        "title": "1 unit",
+        "price": {
+          "amount": 350,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 90
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_099",
+    "title": "Canned Soup - Mushroom (400g)",
+    "description": "Creamy mushroom soup",
+    "category": "pantry",
+    "warehouse": "pantry-dry-goods",
+    "perishable": false,
+    "shelf_life_days": 365,
+    "variants": [
+      {
+        "id": "sku_099",
+        "title": "1 unit",
+        "price": {
+          "amount": 400,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 85
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_100",
+    "title": "Canned Corn - Sweet (400g)",
+    "description": "Sweet corn kernels",
+    "category": "pantry",
+    "warehouse": "pantry-dry-goods",
+    "perishable": false,
+    "shelf_life_days": 365,
+    "variants": [
+      {
+        "id": "sku_100",
+        "title": "1 unit",
+        "price": {
+          "amount": 300,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 95
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_101",
+    "title": "Instant Noodles - Chicken (5pcs)",
+    "description": "Quick chicken noodles",
+    "category": "pantry",
+    "warehouse": "pantry-dry-goods",
+    "perishable": false,
+    "shelf_life_days": 365,
+    "variants": [
+      {
+        "id": "sku_101",
+        "title": "1 unit",
+        "price": {
+          "amount": 120,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 200
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_102",
+    "title": "Biscuits - Crackers (300g)",
+    "description": "Salty crackers",
+    "category": "pantry",
+    "warehouse": "pantry-dry-goods",
+    "perishable": false,
+    "shelf_life_days": 365,
+    "variants": [
+      {
+        "id": "sku_102",
+        "title": "1 unit",
+        "price": {
+          "amount": 350,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 110
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_103",
+    "title": "Mineral Water - 1.5L",
+    "description": "Natural mineral water",
     "category": "beverages",
     "warehouse": "pantry-dry-goods",
     "perishable": false,
-    "shelf_life_days": 540,
+    "shelf_life_days": 365,
     "variants": [
       {
-        "id": "sku_water_mineral_1500ml",
-        "title": "1.5L bottle",
-        "price": {"amount": 290, "currency": "MYR"},
-        "availability": {"available": true, "status": "in_stock", "stock": 200}
+        "id": "sku_103",
+        "title": "1 unit",
+        "price": {
+          "amount": 250,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 150
+        }
       }
     ]
   },
   {
-    "id": "prod_orange_juice_fresh",
-    "title": "Orange Juice - Fresh Squeezed (1L)",
-    "description": "100% freshly squeezed Valencia oranges, no added sugar. Refrigerated.",
+    "id": "prod_104",
+    "title": "Sparkling Water - 1L",
+    "description": "Refreshing sparkling water",
     "category": "beverages",
-    "warehouse": "fresh-produce",
-    "perishable": true,
-    "shelf_life_days": 5,
+    "warehouse": "pantry-dry-goods",
+    "perishable": false,
+    "shelf_life_days": 365,
     "variants": [
       {
-        "id": "sku_oj_fresh_1l",
-        "title": "1L carton",
-        "price": {"amount": 1190, "currency": "MYR"},
-        "availability": {"available": true, "status": "in_stock", "stock": 35}
+        "id": "sku_104",
+        "title": "1 unit",
+        "price": {
+          "amount": 450,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_105",
+    "title": "Orange Juice - 1L",
+    "description": "100% orange juice",
+    "category": "beverages",
+    "warehouse": "pantry-dry-goods",
+    "perishable": true,
+    "shelf_life_days": 30,
+    "variants": [
+      {
+        "id": "sku_105",
+        "title": "1 unit",
+        "price": {
+          "amount": 800,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 70
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_106",
+    "title": "Apple Juice - 1L",
+    "description": "100% apple juice",
+    "category": "beverages",
+    "warehouse": "pantry-dry-goods",
+    "perishable": true,
+    "shelf_life_days": 30,
+    "variants": [
+      {
+        "id": "sku_106",
+        "title": "1 unit",
+        "price": {
+          "amount": 800,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 65
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_107",
+    "title": "Green Tea - 500ml",
+    "description": "Unsweetened green tea",
+    "category": "beverages",
+    "warehouse": "pantry-dry-goods",
+    "perishable": false,
+    "shelf_life_days": 365,
+    "variants": [
+      {
+        "id": "sku_107",
+        "title": "1 unit",
+        "price": {
+          "amount": 350,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 100
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_108",
+    "title": "Black Tea - 500ml",
+    "description": "Unsweetened black tea",
+    "category": "beverages",
+    "warehouse": "pantry-dry-goods",
+    "perishable": false,
+    "shelf_life_days": 365,
+    "variants": [
+      {
+        "id": "sku_108",
+        "title": "1 unit",
+        "price": {
+          "amount": 350,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 95
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_109",
+    "title": "Coffee Beans - Arabica (250g)",
+    "description": "Single-origin Arabica beans",
+    "category": "beverages",
+    "warehouse": "pantry-dry-goods",
+    "perishable": false,
+    "shelf_life_days": 180,
+    "variants": [
+      {
+        "id": "sku_109",
+        "title": "1 unit",
+        "price": {
+          "amount": 2200,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 50
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_110",
+    "title": "Ground Coffee - House Blend (250g)",
+    "description": "Medium roast ground coffee",
+    "category": "beverages",
+    "warehouse": "pantry-dry-goods",
+    "perishable": false,
+    "shelf_life_days": 180,
+    "variants": [
+      {
+        "id": "sku_110",
+        "title": "1 unit",
+        "price": {
+          "amount": 1800,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 55
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_111",
+    "title": "Instant Coffee - 100g",
+    "description": "Classic instant coffee",
+    "category": "beverages",
+    "warehouse": "pantry-dry-goods",
+    "perishable": false,
+    "shelf_life_days": 365,
+    "variants": [
+      {
+        "id": "sku_111",
+        "title": "1 unit",
+        "price": {
+          "amount": 1200,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 75
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_112",
+    "title": "Cola - 1.5L",
+    "description": "Classic cola",
+    "category": "beverages",
+    "warehouse": "pantry-dry-goods",
+    "perishable": false,
+    "shelf_life_days": 180,
+    "variants": [
+      {
+        "id": "sku_112",
+        "title": "1 unit",
+        "price": {
+          "amount": 400,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 90
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_113",
+    "title": "Toilet Paper - 10 rolls",
+    "description": "Soft 2-ply toilet paper",
+    "category": "household",
+    "warehouse": "pantry-dry-goods",
+    "perishable": false,
+    "shelf_life_days": 365,
+    "variants": [
+      {
+        "id": "sku_113",
+        "title": "1 unit",
+        "price": {
+          "amount": 1500,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 60
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_114",
+    "title": "Paper Towels - 6 rolls",
+    "description": "Absorbent paper towels",
+    "category": "household",
+    "warehouse": "pantry-dry-goods",
+    "perishable": false,
+    "shelf_life_days": 365,
+    "variants": [
+      {
+        "id": "sku_114",
+        "title": "1 unit",
+        "price": {
+          "amount": 850,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 70
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_115",
+    "title": "Dish Soap - 500ml",
+    "description": "Grease-cutting dish soap",
+    "category": "household",
+    "warehouse": "pantry-dry-goods",
+    "perishable": false,
+    "shelf_life_days": 365,
+    "variants": [
+      {
+        "id": "sku_115",
+        "title": "1 unit",
+        "price": {
+          "amount": 550,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_116",
+    "title": "Laundry Detergent - 1kg",
+    "description": "Powder laundry detergent",
+    "category": "household",
+    "warehouse": "pantry-dry-goods",
+    "perishable": false,
+    "shelf_life_days": 365,
+    "variants": [
+      {
+        "id": "sku_116",
+        "title": "1 unit",
+        "price": {
+          "amount": 1200,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 65
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_117",
+    "title": "Fabric Softener - 1L",
+    "description": "Fresh fabric softener",
+    "category": "household",
+    "warehouse": "pantry-dry-goods",
+    "perishable": false,
+    "shelf_life_days": 365,
+    "variants": [
+      {
+        "id": "sku_117",
+        "title": "1 unit",
+        "price": {
+          "amount": 900,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 60
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_118",
+    "title": "All Purpose Cleaner - 500ml",
+    "description": "Multi-surface cleaner",
+    "category": "household",
+    "warehouse": "pantry-dry-goods",
+    "perishable": false,
+    "shelf_life_days": 365,
+    "variants": [
+      {
+        "id": "sku_118",
+        "title": "1 unit",
+        "price": {
+          "amount": 650,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 75
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_119",
+    "title": "Trash Bags - 30pcs",
+    "description": "Strong garbage bags",
+    "category": "household",
+    "warehouse": "pantry-dry-goods",
+    "perishable": false,
+    "shelf_life_days": 365,
+    "variants": [
+      {
+        "id": "sku_119",
+        "title": "1 unit",
+        "price": {
+          "amount": 700,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 85
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_120",
+    "title": "Aluminum Foil - 10m",
+    "description": "Kitchen aluminum foil",
+    "category": "household",
+    "warehouse": "pantry-dry-goods",
+    "perishable": false,
+    "shelf_life_days": 365,
+    "variants": [
+      {
+        "id": "sku_120",
+        "title": "1 unit",
+        "price": {
+          "amount": 450,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 90
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_121",
+    "title": "Cling Wrap - 30m",
+    "description": "Food cling wrap",
+    "category": "household",
+    "warehouse": "pantry-dry-goods",
+    "perishable": false,
+    "shelf_life_days": 365,
+    "variants": [
+      {
+        "id": "sku_121",
+        "title": "1 unit",
+        "price": {
+          "amount": 350,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 95
+        }
+      }
+    ]
+  },
+  {
+    "id": "prod_122",
+    "title": "Toothpaste - 150g",
+    "description": "Mint fresh toothpaste",
+    "category": "household",
+    "warehouse": "pantry-dry-goods",
+    "perishable": false,
+    "shelf_life_days": 365,
+    "variants": [
+      {
+        "id": "sku_122",
+        "title": "1 unit",
+        "price": {
+          "amount": 500,
+          "currency": "MYR"
+        },
+        "availability": {
+          "available": true,
+          "status": "in_stock",
+          "stock": 100
+        }
       }
     ]
   }

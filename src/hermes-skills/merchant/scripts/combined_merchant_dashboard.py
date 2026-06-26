@@ -298,7 +298,7 @@ MERCHANT_SANDBOX_IP = "172.18.0.3"
 
 # --- Available merchants (loaded from config/merchants.json, with fallback) ---
 MERCHANTS = [
-    {"id": "bobs-pc-parts", "name": "Bob's Fresh Market", "acp_port": 8081},
+    {"id": "bobs-pc-parts", "name": "Nous Market", "acp_port": 8081},
 ]
 
 
@@ -1504,7 +1504,7 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
     </div>
 
     <div class="merchant-tabs">
-      <div class="tab active" data-merchant="bobs-pc-parts" data-name="Bob's Fresh Market" data-port="8081">Bob's Fresh Market</div>
+      <div class="tab active" data-merchant="bobs-pc-parts" data-name="Nous Market" data-port="8081">Nous Market</div>
     </div>
 
     <div class="chat-panel">
@@ -1948,7 +1948,7 @@ async function openOrderModal(orderId) {
     const total = o.total_amount != null ? 'RM' + (o.total_amount/100).toFixed(2) : '—';
     const unit = item.unit_amount != null ? 'RM' + (item.unit_amount/100).toFixed(2) : '—';
     const dt = o.created_at ? new Date(o.created_at * 1000).toLocaleString() : '—';
-    summaryEl.innerHTML = [
+    let summaryRows = [
       ['Status',     escapeHtml(o.status || '—')],
       ['Product',    escapeHtml(item.name || '—')],
       ['Variant',    escapeHtml(item.variant_id || '—')],
@@ -1957,7 +1957,15 @@ async function openOrderModal(orderId) {
       ['Total',      `<span class="v green">${escapeHtml(total)}</span>`],
       ['Currency',   escapeHtml(o.currency || '—')],
       ['Created',    escapeHtml(dt)],
-    ].map(([k, v]) => `<div class="k">${k}</div><div class="v">${v}</div>`).join('');
+    ];
+    if (o.child_orders && o.child_orders.length > 1) {
+      o.child_orders.forEach(c => {
+        const cTotal = c.total_amount != null ? 'RM' + (c.total_amount/100).toFixed(2) : '—';
+        const cItems = (c.line_items || []).map(i => `${i.name} ×${i.quantity}`).join(', ');
+        summaryRows.push([`Ship from ${escapeHtml(c.warehouse || 'default')}`, `<code>${escapeHtml(c.id)}</code> · ${escapeHtml(cItems)} · <span class="v green">${escapeHtml(cTotal)}</span>`]);
+      });
+    }
+    summaryEl.innerHTML = summaryRows.map(([k, v]) => `<div class="k">${k}</div><div class="v">${v}</div>`).join('');
 
     const pay = (o.payment && typeof o.payment === 'object') ? o.payment : {};
     payEl.innerHTML = [
@@ -2054,7 +2062,7 @@ document.querySelectorAll('.tab').forEach(t => {
 });
 
 // Honor ?merchant= and ?port= query params on first load so a shared link
-// lands on the right tab. Falls back to Bob's Fresh Market (the default).
+// lands on the right tab. Falls back to Nous Market (the default).
 const _urlParams = new URLSearchParams(window.location.search);
 const _reqMerchant = _urlParams.get('merchant');
 const _reqPort = _urlParams.get('port');
@@ -2455,16 +2463,21 @@ async function renderOrdersDrawer(bodyEl) {
     return;
   }
   // Bulk action toolbar (hidden until at least one row is selected).
-  const rows = orders.map(o => {
+  const parentOrders = orders.filter(o => !o.parent_order_id);
+  const rows = parentOrders.map(o => {
     const item = (o.line_items && o.line_items[0]) || {};
     const total = o.total_amount != null ? 'RM' + (o.total_amount/100).toFixed(2) : '—';
     const status = (o.status || 'pending').toLowerCase();
     const dt = o.created_at ? new Date(o.created_at * 1000).toLocaleString([], { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
+    const childCount = (o.child_orders && o.child_orders.length) ? o.child_orders.length : 0;
+    const warehouseCell = childCount > 1
+      ? `<span style="color:var(--green);font-weight:700">${childCount} warehouses</span>`
+      : escapeHtml(o.warehouse || '—');
     return `<tr class="row-clickable" data-order="${escapeHtml(o.id || '')}">
       <td style="width:24px"><input type="checkbox" class="bulk-check" data-order="${escapeHtml(o.id || '')}" onclick="event.stopPropagation()" /></td>
       <td class="mono">${escapeHtml(o.id || '—')}</td>
       <td>${escapeHtml(item.name || '—')}</td>
-      <td>${escapeHtml(item.quantity || 1)}</td>
+      <td>${warehouseCell}</td>
       <td class="num">${escapeHtml(total)}</td>
       <td><span class="st s-${escapeHtml(status)}">${escapeHtml(status)}</span></td>
       <td>${escapeHtml(dt)}</td>
@@ -2482,11 +2495,11 @@ async function renderOrdersDrawer(bodyEl) {
     <table class="nd-table">
       <thead><tr>
         <th style="width:24px"><input type="checkbox" id="bulkAllCheck" onclick="toggleBulkAll(this)" /></th>
-        <th>Order ID</th><th>Product</th><th>Qty</th><th>Total</th><th>Status</th><th>Date</th>
+        <th>Order ID</th><th>Product</th><th>Warehouse</th><th>Total</th><th>Status</th><th>Date</th>
       </tr></thead>
       <tbody>${rows}</tbody>
     </table>
-    <div style="margin-top:12px;font-size:11px;color:var(--text-muted)">${orders.length} orders · click any row for details · select rows for bulk actions</div>`;
+    <div style="margin-top:12px;font-size:11px;color:var(--text-muted)">${parentOrders.length} parent orders · click any row for details · select rows for bulk actions</div>`;
   bodyEl.querySelectorAll('tr.row-clickable').forEach(tr => {
     tr.addEventListener('click', (e) => {
       if (e.target.classList.contains('bulk-check')) return;
@@ -2735,7 +2748,7 @@ function renderSettingsDrawer(bodyEl) {
       <div class="settings-card">
         <h4>Store</h4>
         <div class="kv"><span class="k">Merchant ID</span><span class="v">${escapeHtml(currentMerchant)}</span></div>
-        <div class="kv"><span class="k">Display Name</span><span class="v">${escapeHtml(currentMerchant === 'bobs-pc-parts' ? "Bob's Fresh Market" : "Bob's Fresh Market")}</span></div>
+        <div class="kv"><span class="k">Display Name</span><span class="v">${escapeHtml(currentMerchant === 'bobs-pc-parts' ? "Nous Market" : "Nous Market")}</span></div>
         <div class="kv"><span class="k">Currency</span><span class="v">MYR</span></div>
         <div class="kv"><span class="k">Protocol</span><span class="v">ACP v2026-04-17</span></div>
       </div>
