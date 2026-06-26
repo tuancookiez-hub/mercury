@@ -2513,7 +2513,7 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
 <!-- === P5: Toast notifications container (top-right) === -->
 <div id="toastContainer" class="toast-container" role="region" aria-live="polite" aria-label="Notifications"></div>
 
-<!-- === P4: Order details modal (moved before <script> so event listeners attach on parse) === -->
+<!-- === P4: Order details modal === -->
 <div class="modal-backdrop" id="orderModal" role="dialog" aria-modal="true" aria-labelledby="orderModalTitle">
   <div class="modal" tabindex="-1">
     <div class="modal-header">
@@ -2847,55 +2847,6 @@ function clearCart() {
   const el = document.getElementById('cart-message');
   if (el) el.remove();
   saveSessionState();
-}) {
-  const bestOfferEl = document.getElementById('bestOfferPanel');
-  if (bestOfferEl) bestOfferEl.style.display = 'none';
-  pendingCart = cart;
-  if (!opts.skipSave) saveSessionState();
-  let rows = cart.map((i, idx) => `
-    <div class="cart-item" data-idx="${idx}">
-      <div class="cart-item-info">
-        <div class="cart-item-name">${escapeHtml(i.name)}</div>
-        <div class="cart-item-meta">RM${(i.unit_cents/100).toFixed(2)} each</div>
-      </div>
-      <div class="cart-qty-controls">
-        <button class="cart-qty-btn" onclick="updateCartQty(${idx}, -1)">−</button>
-        <span class="cart-qty-value">${i.quantity}</span>
-        <button class="cart-qty-btn" onclick="updateCartQty(${idx}, 1)">+</button>
-      </div>
-      <div class="cart-item-line">RM${(i.total_cents/100).toFixed(2)}</div>
-    </div>`).join('');
-  const html = `
-    <div class="cart-card" id="cart-panel">
-      <div class="cart-header">
-        <div class="cart-title">Your Cart</div>
-        <div class="cart-hint">Adjust quantities before checkout</div>
-      </div>
-      ${rows}
-      <div class="cart-total"><span>Total</span><span>RM${(totalCents/100).toFixed(2)}</span></div>
-      <div class="cart-actions">
-        <button class="cart-checkout-btn" onclick="confirmCart()">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/></svg>
-          Checkout
-        </button>
-        <button class="cart-cancel-btn" onclick="this.closest('.cart-card').remove()">Cancel</button>
-      </div>
-    </div>`;
-  const existing = document.getElementById('cart-panel');
-  if (existing) {
-    existing.outerHTML = html;
-  } else {
-    const msg = document.createElement('div');
-    msg.className = 'msg msg-agent';
-    if (message) {
-      msg.innerHTML = `<div class="msg-avatar"><svg><use href="#i-binoculars"/></svg></div><div class="msg-bubble"><div class="msg-meta"><span class="name">NemoHermes</span><span class="time">${formatTime()}</span></div><div class="msg-content">${md(message)}</div></div>`;
-    }
-    const cartWrap = document.createElement('div');
-    cartWrap.className = 'cart-card-wrap';
-    cartWrap.innerHTML = html;
-    msg.appendChild(cartWrap);
-    chat.appendChild(msg); chat.scrollTop = chat.scrollHeight;
-  }
 }
 
 function updateCartQty(idx, delta) {
