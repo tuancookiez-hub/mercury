@@ -1951,7 +1951,7 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
 .sb-version { margin-top: 10px; font-size: 10px; color: var(--text-muted); opacity: 0.7; line-height: 1.5; }
 
 /* === Center === */
-.center { display: flex; flex-direction: column; overflow: hidden; background: transparent; }
+.center { display: flex; flex-direction: column; overflow: hidden; background: transparent; flex: 1; height: 100vh; }
 .center-header { padding: 24px 40px 8px; display: flex; justify-content: space-between; align-items: flex-start; }
 .center-title { font-family: var(--serif); font-size: 34px; font-weight: 500; letter-spacing: 0.2px; line-height: 1.2; }
 .center-title .green { color: var(--green); font-style: normal; }
@@ -2009,7 +2009,7 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
 .chat-input button { background: var(--green); border: none; width: 44px; height: 44px; border-radius: 3px; cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--bg-deep); flex-shrink: 0; }
 
 /* === Conversation (the hero) === */
-.conversation { margin: 16px 40px 16px; background: rgba(13, 23, 38, 0.65); border: 1px solid var(--border-soft); border-radius: 3px; display: flex; flex-direction: column; height: calc(100vh - 110px); box-shadow: 0 0 80px rgba(0, 0, 0, 0.4); }
+.conversation { margin: 16px 40px 0; background: rgba(13, 23, 38, 0.65); border: 1px solid var(--border-soft); border-radius: 3px; display: flex; flex-direction: column; flex: 1; min-height: 0; box-shadow: 0 0 80px rgba(0, 0, 0, 0.4); }
 .conversation-header { padding: 14px 22px; border-bottom: 1px solid var(--border-soft); display: flex; justify-content: space-between; align-items: center; }
 .conversation-header-left { display: flex; align-items: center; gap: 10px; }
 .conversation-header-right { display: flex; align-items: center; gap: 14px; }
@@ -2839,7 +2839,7 @@ function renderCart(cart, totalCents, message, opts = {}) {
       <div class="cart-item-line">RM${(i.total_cents/100).toFixed(2)}</div>
     </div>`).join('');
   const html = `
-    <div class="cart-panel" id="cart-panel">
+    <div class="cart-card" id="cart-panel">
       <div class="cart-header">
         <div class="cart-title">Your Cart</div>
         <div class="cart-hint">Adjust quantities before checkout</div>
@@ -2851,14 +2851,23 @@ function renderCart(cart, totalCents, message, opts = {}) {
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/></svg>
           Checkout
         </button>
-        <button class="cart-cancel-btn" onclick="this.closest('.cart-panel').remove()">Cancel</button>
+        <button class="cart-cancel-btn" onclick="this.closest('.cart-card').remove()">Cancel</button>
       </div>
     </div>`;
   const existing = document.getElementById('cart-panel');
   if (existing) {
     existing.outerHTML = html;
   } else {
-    addHermesMessage(message ? md(message) + html : html);
+    const msg = document.createElement('div');
+    msg.className = 'msg msg-agent';
+    if (message) {
+      msg.innerHTML = `<div class="msg-avatar"><svg><use href="#i-binoculars"/></svg></div><div class="msg-bubble"><div class="msg-meta"><span class="name">NemoHermes</span><span class="time">${formatTime()}</span></div><div class="msg-content">${md(message)}</div></div>`;
+    }
+    const cartWrap = document.createElement('div');
+    cartWrap.className = 'cart-card-wrap';
+    cartWrap.innerHTML = html;
+    msg.appendChild(cartWrap);
+    chat.appendChild(msg); chat.scrollTop = chat.scrollHeight;
   }
 }
 
