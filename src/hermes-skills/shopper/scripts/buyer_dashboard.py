@@ -1348,7 +1348,7 @@ class BuyerDashboardHandler(BaseHTTPRequestHandler):
         path = parsed.path
 
         if path in ("/", "/dashboard"):
-            self._send_html(200, self._dashboard_html())
+            self._serve_dashboard()
             return
         if path.startswith("/assets/"):
             asset_name = path[len("/assets/"):]
@@ -1825,6 +1825,18 @@ class BuyerDashboardHandler(BaseHTTPRequestHandler):
                 self._send_json(200, {"audit": content})
                 return
         self._send_json(404, {"error": "audit_not_found_for_order", "order_id": order_id})
+
+    def _serve_dashboard(self):
+        html = self._dashboard_html()
+        body = html.encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
+        self.send_header("Pragma", "no-cache")
+        self.send_header("Expires", "0")
+        self.end_headers()
+        self.wfile.write(body)
 
     def _dashboard_html(self):
         # Template uses client-side fetch for live data; no placeholders to fill here.
