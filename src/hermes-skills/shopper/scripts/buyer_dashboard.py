@@ -2190,6 +2190,10 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
 .modal-kv .k { color: var(--text-muted); }
 .modal-kv .v { color: var(--text); font-family: var(--mono); word-break: break-all; }
 .modal-kv .v.green { color: var(--green-soft); font-weight: 600; }
+.modal-items-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+.modal-items-table th { text-align: left; padding: 8px 10px; background: var(--bg-card); color: var(--text-dim); font-weight: 600; text-transform: uppercase; font-size: 10px; letter-spacing: 0.5px; }
+.modal-items-table td { padding: 8px 10px; border-bottom: 1px solid var(--border-soft); color: var(--text); }
+.modal-items-table tr:last-child td { border-bottom: none; }
 .modal-audit { background: var(--bg-deep); border: 1px solid var(--border-soft); border-radius: 3px; padding: 14px; font-family: var(--mono); font-size: 11px; color: var(--text-dim); white-space: pre-wrap; max-height: 320px; overflow-y: auto; line-height: 1.5; }
 .modal-audit.empty { color: var(--text-muted); font-style: italic; }
 
@@ -3644,9 +3648,12 @@ async function showOrderDetailPage(orderId) {
       <div class="order-detail-audit" id="orderDetailAudit"><div class="order-detail-section-title">Audit Report</div><div style="color:var(--text-muted);font-size:12px">Loading audit...</div></div>
     `;
 
-    // Fetch audit report
+    // Fetch audit report with timeout
     try {
-      const ar = await fetch('/api/order/' + encodeURIComponent(orderId) + '/audit');
+      const ar = await Promise.race([
+        fetch('/api/order/' + encodeURIComponent(orderId) + '/audit'),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 5000))
+      ]);
       const ad = await ar.json();
       const auditEl = document.getElementById('orderDetailAudit');
       if (ad.audit) {
@@ -3656,7 +3663,8 @@ async function showOrderDetailPage(orderId) {
         auditEl.innerHTML = '<div class="order-detail-section-title">Audit Report</div><div style="color:var(--text-muted);font-size:12px">No audit report available.</div>';
       }
     } catch (e) {
-      // Audit is optional
+      const auditEl = document.getElementById('orderDetailAudit');
+      if (auditEl) auditEl.innerHTML = '<div class="order-detail-section-title">Audit Report</div><div style="color:var(--text-muted);font-size:12px">No audit report available.</div>';
     }
   } catch (e) {
     document.getElementById('orderDetailContent').innerHTML = '<div class="orders-empty">Error loading order: ' + escapeHtml(e.message) + '</div>';
@@ -4122,12 +4130,16 @@ async function showOrderDetails(orderId) {
       return '—';
     };
     const itemsHtml = items.length > 0
-      ? `<div style="margin:12px 0"><div class="modal-section-title">Items</div><div class="modal-kv">${items.map(i => `<div class="k">${itemName(i)} × ${escapeHtml(String(i.quantity || 1))}</div><div class="v">${itemTotal(i)}</div>`).join('')}</div></div>`
+      ? `<div style="margin:12px 0"><div class="modal-section-title">Items</div><table class="modal-items-table"><thead><tr><th>Item</th><th>Qty</th><th>Unit</th><th>Total</th></tr></thead><tbody>${items.map(i => {
+        const lineName = escapeHtml(i.description || i.name || '—');
+        const qty = escapeHtml(String(i.quantity || 1));
+        const unit = i.unit_amount != null ? 'RM' + (i.unit_amount/100).toFixed(2) : '—';
+        return `<tr><td>${lineName}</td><td>${qty}</td><td>${unit}</td><td>${itemTotal(i)}</td></tr>`;
+      }).join('')}</tbody></table></div>`
       : '';
     summaryEl.innerHTML = [
       ['Status',     `<span class="v">${escapeHtml(o.status || '—')}</span>`],
       ['Merchant',   `<span class="v">${escapeHtml(o.merchant_name || o.merchant_id || '—')}</span>`],
-      ['Items',      `<span class="v">${escapeHtml(items.map(i => `${i.description || i.name} ×${i.quantity}`).join(', ') || '—')}</span>`],
       ['Total',      `<span class="v green">${escapeHtml(total)}</span>`],
       ['Created',    `<span class="v">${escapeHtml(formatOrderTime(o.created_at) + '  ' + new Date((o.created_at||0)*1000).toLocaleDateString())}</span>`],
     ].map(([k, v]) => `<div class="k">${escapeHtml(k)}</div>${v}`).join('') + itemsHtml;
@@ -4153,19 +4165,22 @@ async function showOrderDetails(orderId) {
     summaryEl.innerHTML = `<span class="k">Error: ${escapeHtml(e.message || String(e))}</span>`;
   }
 
-  // Audit
+  // Audit with timeout
   try {
-    const r = await fetch('/api/order/' + encodeURIComponent(orderId) + '/audit');
+    const r = await Promise.race([
+      fetch('/api/order/' + encodeURIComponent(orderId) + '/audit'),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 5000))
+    ]);
     const ad = await r.json();
     if (ad.audit) {
       auditEl.textContent = ad.audit;
       auditEl.classList.remove('empty');
     } else {
-      auditEl.textContent = 'No audit report found for this order in the current session. The audit is generated when the merchant LLM runs the get_audit tool after a purchase.';
+      auditEl.textContent = 'No audit report available for this order.';
       auditEl.classList.add('empty');
     }
   } catch (e) {
-    auditEl.textContent = 'Audit fetch error: ' + (e.message || String(e));
+    auditEl.textContent = 'No audit report available for this order.';
     auditEl.classList.add('empty');
   }
 }
