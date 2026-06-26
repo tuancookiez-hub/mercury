@@ -1881,6 +1881,19 @@ DASHBOARD_TEMPLATE = r'''<!doctype html>
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100vh; overflow: hidden; }
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 18% 22%, rgba(118, 185, 0, 0.14) 0%, transparent 40%),
+    radial-gradient(ellipse at 82% 78%, rgba(64, 128, 128, 0.16) 0%, transparent 40%),
+    radial-gradient(ellipse at 50% 40%, rgba(118, 185, 0, 0.06) 0%, transparent 50%),
+    linear-gradient(180deg, rgba(8,17,31,0) 0%, rgba(8,17,31,0.5) 100%);
+  opacity: 0.7;
+}
 body { font-family: var(--sans); background: var(--bg-deep); color: var(--text); font-size: 14px; font-weight: 400; -webkit-font-smoothing: antialiased; }
 
 /* Dark Veil background - very subtle, low opacity */
@@ -1897,7 +1910,7 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
 .layout { display: grid; grid-template-columns: 260px 1fr; height: 100vh; }
 
 /* === Left Sidebar === */
-.sidebar-left { background: rgba(10, 20, 34, 0.72); border-right: 1px solid var(--border-soft); display: flex; flex-direction: column; overflow-y: auto; }
+.sidebar-left { background: rgba(10, 20, 34, 0.55); border-right: 1px solid var(--border-soft); display: flex; flex-direction: column; overflow-y: auto; }
 .sb-brand { padding: 24px 20px 20px; text-align: center; border-bottom: 1px solid var(--border-soft); }
 .sb-logo-img { width: 88px; height: 88px; margin: 0 auto 14px; display: block; border-radius: 3px; object-fit: cover; }
 .sb-title { font-family: var(--serif); font-size: 19px; font-weight: 600; letter-spacing: 3.5px; color: var(--text); }
@@ -1980,7 +1993,7 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
 .chat-input button { background: var(--green); border: none; width: 44px; height: 44px; border-radius: 3px; cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--bg-deep); flex-shrink: 0; }
 
 /* === Conversation (the hero) === */
-.conversation { margin: 16px 40px 16px; background: rgba(13, 23, 38, 0.72); border: 1px solid var(--border-soft); border-radius: 3px; display: flex; flex-direction: column; height: calc(100vh - 110px); box-shadow: 0 0 80px rgba(0, 0, 0, 0.4); }
+.conversation { margin: 16px 40px 16px; background: rgba(13, 23, 38, 0.65); border: 1px solid var(--border-soft); border-radius: 3px; display: flex; flex-direction: column; height: calc(100vh - 110px); box-shadow: 0 0 80px rgba(0, 0, 0, 0.4); }
 .conversation-header { padding: 14px 22px; border-bottom: 1px solid var(--border-soft); display: flex; justify-content: space-between; align-items: center; }
 .conversation-header-left { display: flex; align-items: center; gap: 10px; }
 .conversation-header-right { display: flex; align-items: center; gap: 14px; }
