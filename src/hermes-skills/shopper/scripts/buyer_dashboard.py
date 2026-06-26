@@ -858,18 +858,21 @@ def _parse_intent(query, sid):
 
     # Parse JSON array from LLM response
     cart = None
+    raw_llm = ""
     try:
         m = re.search(r'\[.*\]', content, re.DOTALL)
         if m:
-            cart = json.loads(m.group(0))
+            raw_llm = m.group(0)
+            cart = json.loads(raw_llm)
     except Exception as e:
         return {"success": False, "error": "cart_parse_failed", "detail": str(e), "raw": content[:500]}
 
     if not isinstance(cart, list) or not cart:
-        return {"success": False, "error": "cart_empty", "raw": content[:500]}
+        return {"success": False, "error": "cart_empty", "detail": f"The model did not return a valid product list. Raw response snippet: {content[:200]}", "raw": content[:500]}
 
     # Validate cart items against catalog and enrich with pricing
     validated = []
+    unmatched = []
     total = 0
     catalog_by_vid = {i["variant_id"]: i for i in catalog}
     catalog_by_pid = {i["product_id"]: i for i in catalog}
@@ -877,11 +880,13 @@ def _parse_intent(query, sid):
     for item in cart:
         vid = item.get("variant_id") or ""
         pid = item.get("product_id") or ""
+        name = item.get("name") or ""
         
         # Try variant_id first, fall back to product_id
         prod = catalog_by_vid.get(vid) or catalog_by_pid.get(pid)
         if not prod or not prod["available"]:
-            continue  # skip invalid products
+            unmatched.append(name or pid or vid or "unknown item")
+            continue
         
         qty = item.get("quantity", 1) or 1
         unit_cents = prod["price"]
@@ -899,7 +904,7 @@ def _parse_intent(query, sid):
         })
 
     if not validated:
-        return {"success": False, "error": "no_valid_products", "detail": "None of the requested products are available"}
+        return {"success": False, "error": "no_valid_products", "detail": f"Could not match: {', '.join(unmatched[:5])}. Please check the catalog."}
 
     item_count = len(validated)
     msg = f"I found {item_count} item{item_count != 1 and 's' or ''} totaling RM{total/100:.2f}. You can adjust quantities below before checking out."
@@ -3009,6 +3014,28 @@ function addPolicyBadge(toolCalls) {
   const bestSrc = document.getElementById('bestSource');
   if (bestSrc) bestSrc.insertAdjacentHTML('afterend', badge);
 }
+function addThinkingMessage(text) {
+  const id = 'think-' + Math.random().toString(36).slice(2, 8);
+  const div = document.createElement('div');
+  div.className = 'msg thinking-msg';
+  div.id = id;
+  div.innerHTML = `<div class="msg-avatar"><svg><use href="#i-binoculars"/></svg></div><div class="msg-bubble"><div class="msg-meta"><span class="name">NemoHermes</span><span class="time">${formatTime()}</span></div><div class="msg-content thinking-content"><span class="thinking-dot"></span><span class="thinking-text">${escapeHtml(text)}</span></div></div>`;
+  chat.appendChild(div); chat.scrollTop = chat.scrollHeight;
+  return id;
+}
+
+function updateThinking(id, text) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const t = el.querySelector('.thinking-text');
+  if (t) t.textContent = text;
+}
+
+function removeThinking(id) {
+  const el = document.getElementById(id);
+  if (el && el.parentNode) el.parentNode.removeChild(el);
+}
+
 function addSpinner() {
   return addHermesMessage(
     '<div class="skeleton-box" aria-hidden="true">' +
@@ -3713,31 +3740,34 @@ async function sendMessage() {
   addUserMessage(query);
   resetRoute();
   setStep(1);
-  addActivity('Message received from you');
 
-  const spinner = addSpinner();
+  const thinking = addThinkingMessage('Parsing your request…');
   try {
+    updateThinking(thinking, 'Searching the catalog for matching products…');
     const r = await fetch('/api/intent', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ query, session_id: currentSessionId })
     });
     const d = await r.json();
-    if (spinner.parentNode) chat.removeChild(spinner);
+    removeThinking(thinking);
 
     if (d.session_id) currentSessionId = d.session_id;
 
     if (!d.success) {
       showToast(d.error || 'Failed to parse intent', 'error');
-      addHermesMessage(`<b>Error:</b> ${escapeHtml(d.detail || d.error || 'unknown')}`);
+      const msg = d.detail ? `${d.detail}` : (d.error || 'unknown');
+      let friendly = msg;
+      if (d.error === 'cart_empty') {
+        friendly = 'I understood your request, but I could not match any products from our catalog. Try naming specific items like "5 apples" or "2 chicken breasts".';
+      }
+      addHermesMessage(`<b>I couldn't build a cart:</b> ${escapeHtml(friendly)}`);
       return;
     }
 
     pendingCart = d.cart;
     renderCart(d.cart, d.total_cents, d.message);
-    addActivity('Cart ready');
-
   } catch (err) {
-    if (spinner.parentNode) chat.removeChild(spinner);
+    removeThinking(thinking);
     addHermesMessage(`<b>Error:</b> ${escapeHtml(err.message || String(err))}`);
   } finally {
     isRunning = false;
