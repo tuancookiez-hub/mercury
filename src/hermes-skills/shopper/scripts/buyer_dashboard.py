@@ -793,6 +793,121 @@ def _run_scenario(name, sid):
     return {"success": True, "cart": validated, "total_cents": total, "message": f"I picked {len(validated)} items totaling RM{total/100:.2f}. Click Pay Now to complete the order."}
 
 
+def _parse_intent(query, sid):
+    """Parse natural language shopping intent into a structured cart.
+    
+    User says "I want apples, raw chicken, beef, and a lightbulb" → 
+    LLM matches against catalog, defaults quantities to 1, returns cart array.
+    """
+    catalog = _load_catalog_from_registry()
+    if not catalog:
+        return {"success": False, "error": "catalog_unavailable"}
+
+    # Build compact catalog prompt for LLM
+    lines = ["Available products:"]
+    for i in catalog[:200]:  # limit to first 200 to keep prompt manageable
+        lines.append(f"- {i['product_id']} / {i['variant_id']} : {i['title']} ({i['variant_title']}) [{i['category']}] RM{i['price']/100:.2f} available={i['available']}")
+    
+    intent_prompt = (
+        f"\n\nUser request: \"{query}\"\n\n"
+        "Extract the products the user wants to buy. "
+        "Match each product to the catalog above. "
+        "If the user does not specify a quantity, assume quantity=1. "
+        "Return ONLY a JSON array of objects with keys: product_id, variant_id, name, quantity. "
+        "Do not include prices, totals, or explanation. "
+        "Example: [{\"product_id\":\"prod_123\",\"variant_id\":\"var_456\",\"name\":\"Apple - Red\",\"quantity\":2}]"
+    )
+    full_prompt = "\n".join(lines) + intent_prompt
+
+    # Call LLM directly via Nous API
+    import ssl
+    ctx = ssl._create_unverified_context()
+    body = {
+        "model": "nvidia/nemotron-3-super-120b-a12b",
+        "messages": [
+            {"role": "system", "content": "You are a helpful shopping assistant. Extract product intent from user requests."},
+            {"role": "user", "content": full_prompt},
+        ],
+        "max_tokens": 1200,
+        "temperature": 0.2,
+        "reasoning": {"enabled": False},
+    }
+
+    key_file = TMP_DIR / "nous_api_key.txt"
+    key = ""
+    if key_file.exists():
+        key = key_file.read_text().strip()
+    if not key:
+        return {"success": False, "error": "no_api_key"}
+    
+    req = urllib.request.Request(
+        "https://inference-api.nousresearch.com/v1/chat/completions",
+        data=json.dumps(body).encode(),
+        headers={"Content-Type": "application/json", "Authorization": f"Bearer {key}"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=240, context=ctx) as r:
+            data = json.loads(r.read())
+        content = data.get("choices", [{}])[0].get("message", {}).get("content", "") or ""
+    except Exception as e:
+        return {"success": False, "error": "llm_failed", "detail": str(e)}
+
+    if not content:
+        return {"success": False, "error": "llm_empty_response"}
+
+    # Parse JSON array from LLM response
+    cart = None
+    try:
+        m = re.search(r'\[.*\]', content, re.DOTALL)
+        if m:
+            cart = json.loads(m.group(0))
+    except Exception as e:
+        return {"success": False, "error": "cart_parse_failed", "detail": str(e), "raw": content[:500]}
+
+    if not isinstance(cart, list) or not cart:
+        return {"success": False, "error": "cart_empty", "raw": content[:500]}
+
+    # Validate cart items against catalog and enrich with pricing
+    validated = []
+    total = 0
+    catalog_by_vid = {i["variant_id"]: i for i in catalog}
+    catalog_by_pid = {i["product_id"]: i for i in catalog}
+    
+    for item in cart:
+        vid = item.get("variant_id") or ""
+        pid = item.get("product_id") or ""
+        
+        # Try variant_id first, fall back to product_id
+        prod = catalog_by_vid.get(vid) or catalog_by_pid.get(pid)
+        if not prod or not prod["available"]:
+            continue  # skip invalid products
+        
+        qty = item.get("quantity", 1) or 1
+        unit_cents = prod["price"]
+        line_cents = unit_cents * qty
+        total += line_cents
+        
+        validated.append({
+            "product_id": prod["product_id"],
+            "variant_id": prod["variant_id"],
+            "name": f"{prod['title']} — {prod['variant_title']}",
+            "unit_cents": unit_cents,
+            "quantity": qty,
+            "total_cents": line_cents,
+            "merchant_id": prod["merchant_id"],
+        })
+
+    if not validated:
+        return {"success": False, "error": "no_valid_products", "detail": "None of the requested products are available"}
+
+    item_count = len(validated)
+    msg = f"I found {item_count} item{item_count != 1 and 's' or ''} totaling RM{total/100:.2f}. You can adjust quantities below before checking out."
+    _add_message_to_session(sid, "assistant", f"Intent parsed: {len(validated)} items, total RM{total/100:.2f}")
+    
+    return {"success": True, "cart": validated, "total_cents": total, "message": msg}
+
+
 def _confirm_cart(cart, sid):
     """Purchase the cart via a single ACP checkout session.
 
@@ -1546,6 +1661,27 @@ class BuyerDashboardHandler(BaseHTTPRequestHandler):
             if not sid or not _get_session(sid):
                 sid = _create_session()
             result = _run_scenario(data.get("scenario", ""), sid)
+            result["session_id"] = sid
+            self._send_json(200, result)
+            return
+
+        if path == "/api/intent":
+            length = int(self.headers.get("Content-Length", 0))
+            body = self.rfile.read(length).decode("utf-8")
+            try:
+                data = json.loads(body)
+            except Exception:
+                self._send_json(400, {"error": "invalid_json"})
+                return
+            query = data.get("query", "").strip()
+            if not query:
+                self._send_json(400, {"error": "missing_query"})
+                return
+            sid = data.get("session_id", "")
+            if not sid or not _get_session(sid):
+                sid = _create_session()
+            _add_message_to_session(sid, "user", query)
+            result = _parse_intent(query, sid)
             result["session_id"] = sid
             self._send_json(200, result)
             return
@@ -2345,19 +2481,9 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
             </div>
             <span class="card-badge"><span class="check">✓</span> Verified</span>
           </div>
-          <div class="best-offer-layout">
-            <div class="kv kv-icons" id="bestKv">
-              <div class="kv-row" data-field="seller"><span class="kv-icon"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l1-5h16l1 5M3 9v11a1 1 0 001 1h16a1 1 0 001-1V9M3 9h18"/></svg></span><span class="kv-key">Seller</span><span class="kv-val" id="bestSeller"><span class="kv-empty">—</span></span></div>
-              <div class="kv-row" data-field="product"><span class="kv-icon"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/></svg></span><span class="kv-key">Product</span><span class="kv-val" id="bestProduct"><span class="kv-empty">—</span></span></div>
-              <div class="kv-row" data-field="unit"><span class="kv-icon"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.6 13.4l-7.1 7.1a2 2 0 01-2.8 0L2 12V2h10l8.7 8.7a2 2 0 010 2.8z"/></svg></span><span class="kv-key">Unit Price</span><span class="kv-val green" id="bestUnit"><span class="kv-empty">—</span></span></div>
-              <div class="kv-row" data-field="qty"><span class="kv-icon"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 7l2 13a2 2 0 002 2h8a2 2 0 002-2l2-13"/></svg></span><span class="kv-key">Quantity</span><span class="kv-val" id="bestQty"><span class="kv-empty">—</span></span></div>
-              <div class="kv-row" data-field="total"><span class="kv-icon"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 100 7h5a3.5 3.5 0 110 7H6"/></svg></span><span class="kv-key">Total</span><span class="kv-val green" id="bestTotal"><span class="kv-empty">—</span></span></div>
-              <div class="kv-row" data-field="order"><span class="kv-icon"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg></span><span class="kv-key">Order ID</span><span class="kv-val" id="bestOrder"><span class="kv-empty">—</span></span></div>
-            </div>
-            <div class="offer-meta-actions">
-              <button class="btn-accept" id="acceptBtn">Accept Offer</button>
-              <button class="btn-secondary" id="negotiateBtn">Negotiate</button>
-              <button class="btn-secondary" id="alternativesBtn">Find Alternatives</button>
+          <div class="best-offer-layout" id="cartLayout">
+            <div class="cart-container" id="cartContainer">
+              <div class="cart-empty">Add items to your cart to get started</div>
             </div>
           </div>
         </div>
@@ -2663,8 +2789,8 @@ function addUserMessage(text) {
 async function runDemoScenario(name) {
   if (isRunning) return;
   const scenarios = {
-    housewarming: "I'm hosting a small housewarming party for 6 people. I need a mix of snacks, drinks, a few household items, and something fun. Budget is RM150. Please pick real products from the catalog and return a cart.",
-    pantry: "Weekly pantry restock for 2 people. Need staples like rice, eggs, bread, milk, and a few vegetables. Budget is RM80. Please pick real products from the catalog and return a cart.",
+    housewarming: "I'm hosting a small housewarming party for 6 people. I need a mix of snacks, drinks, a few household items, and something fun. Budget is RM150.",
+    pantry: "Weekly pantry restock for 2 people. Need staples like rice, eggs, bread, milk, and a few vegetables. Budget is RM80.",
   };
   const prompt = scenarios[name];
   if (!prompt) return;
@@ -2677,7 +2803,7 @@ async function runDemoScenario(name) {
   sendBtn.disabled = true;
   const spinner = addSpinner();
   try {
-    const r = await fetch('/api/scenario', {
+    const r = await fetch('/api/intent', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ scenario: name, session_id: currentSessionId })
     });
@@ -2708,20 +2834,48 @@ async function runDemoScenario(name) {
 }
 
 function renderCart(cart, totalCents, message) {
-  let rows = cart.map(i =>
-    `<div class="cart-row"><span class="name">${escapeHtml(i.name)} ×${i.quantity}</span><span class="price">RM${(i.total_cents/100).toFixed(2)}</span></div>`
-  ).join('');
+  const bestOfferEl = document.getElementById('bestOfferPanel');
+  if (bestOfferEl) bestOfferEl.style.display = 'none';
+  let rows = cart.map((i, idx) => `
+    <div class="cart-item" data-idx="${idx}">
+      <div>
+        <div class="ci-name">${escapeHtml(i.name)}</div>
+        <div class="ci-meta">RM${(i.unit_cents/100).toFixed(2)} each</div>
+      </div>
+      <div class="ci-controls">
+        <button class="ci-btn" onclick="updateCartQty(${idx}, -1)">−</button>
+        <span class="ci-qty">${i.quantity}</span>
+        <button class="ci-btn" onclick="updateCartQty(${idx}, 1)">+</button>
+      </div>
+      <div class="ci-line">RM${(i.total_cents/100).toFixed(2)}</div>
+    </div>`).join('');
   const html = `
-    <div class="cart-panel">
-      <div style="margin-bottom:8px;font-weight:600;">Cart from the scenario</div>
+    <div class="cart-panel" id="cart-panel">
+      <div style="margin-bottom:10px;font-weight:600;">Your Cart</div>
+      <div class="intent-hint">Adjust quantities before checking out</div>
       ${rows}
       <div class="cart-total"><span>Total</span><span>RM${(totalCents/100).toFixed(2)}</span></div>
-      <div style="margin-top:12px;">
-        <button class="btn-accept" onclick="confirmCart()">Pay Now</button>
-        <button class="btn-secondary" onclick="this.closest('.cart-panel').remove()">Cancel</button>
+      <div style="margin-top:14px;display:flex;gap:8px;">
+        <button class="btn-accept" onclick="confirmCart()" style="flex:1;">Checkout</button>
+        <button class="cart-remove" onclick="this.closest('.cart-panel').remove()">Cancel</button>
       </div>
     </div>`;
-  addHermesMessage(message ? md(message) + html : html);
+  const existing = document.getElementById('cart-panel');
+  if (existing) {
+    existing.outerHTML = html;
+  } else {
+    addHermesMessage(message ? md(message) + html : html);
+  }
+}
+
+function updateCartQty(idx, delta) {
+  if (!pendingCart || !pendingCart[idx]) return;
+  const item = pendingCart[idx];
+  const newQty = Math.max(1, (item.quantity || 1) + delta);
+  item.quantity = newQty;
+  item.total_cents = item.unit_cents * newQty;
+  const total = pendingCart.reduce((sum, it) => sum + (it.total_cents || 0), 0);
+  renderCart(pendingCart, total, null);
 }
 
 async function confirmCart() {
@@ -2773,6 +2927,9 @@ async function confirmCart() {
     
     addHermesMessage(confirmHTML);
     addActivity(`Confirmed order ${d.parent_order_id}`, formatTime());
+    pendingCart = null;
+    const cartPanel = document.getElementById('cart-panel');
+    if (cartPanel) cartPanel.remove();
     refreshOrderBook();
     
   } catch (err) {
@@ -2981,8 +3138,8 @@ async function refreshOrderBook() {
       const total = (o.total_amount != null) ? `RM${(o.total_amount/100).toFixed(2)}` : '—';
       const t = formatOrderTime(o.created_at);
       const merchant = o.merchant_name || o.merchant_id || '—';
-      const childCount = (o.child_orders && o.child_orders.length) ? o.child_orders.length : 0;
-      const childBadges = childCount > 1 ? `<span style="margin-left:6px;background:var(--green);color:#08111F;padding:1px 6px;border-radius:3px;font-size:9px;font-weight:700">${childCount} warehouses</span>` : '';
+      const childCount = 0;
+      const childBadges = '';
       return `<div class="order-card" data-order-id="${escapeHtml(o.id)}">
         <div class="order-card-row1">
           <span class="order-card-id">${escapeHtml(o.id)}${childBadges}</span>
@@ -3252,19 +3409,16 @@ function renderOrdersTable(orders) {
     const total = o.total_amount != null ? 'RM' + (o.total_amount / 100).toFixed(2) : '—';
     const status = o.status || '—';
     const dt = o.created_at ? new Date(o.created_at * 1000).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
-    const childCount = (o.child_orders && o.child_orders.length) ? o.child_orders.length : 0;
-    const warehouseCell = childCount > 1 ? `<span style="color:var(--green-soft);font-weight:600">${childCount} warehouses</span>` : escapeHtml(o.warehouse || '—');
     return `<tr onclick="showOrderDetailPage('${o.id}')">
       <td class="order-id">${escapeHtml(o.id || '—')}</td>
       <td>${escapeHtml(item.name || '—')}</td>
       <td>${escapeHtml(o.merchant_name || o.merchant_id || '—')}</td>
-      <td>${warehouseCell}</td>
       <td>${escapeHtml(total)}</td>
       <td><span class="order-status ${status.toLowerCase()}">${escapeHtml(status)}</span></td>
       <td>${escapeHtml(dt)}</td>
     </tr>`;
   }).join('');
-  wrap.innerHTML = `<table class="orders-table"><thead><tr><th>Order ID</th><th>Product</th><th>Merchant</th><th>Warehouse</th><th>Total</th><th>Status</th><th>Date</th></tr></thead><tbody>${rows}</tbody></table>`;
+  wrap.innerHTML = `<table class="orders-table"><thead><tr><th>Order ID</th><th>Product</th><th>Merchant</th><th>Total</th><th>Status</th><th>Date</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
 async function showOrderDetailPage(orderId) {
@@ -3295,21 +3449,6 @@ async function showOrderDetailPage(orderId) {
     const status = o.status || '—';
     const dt = o.created_at ? new Date(o.created_at * 1000).toLocaleString() : '—';
 
-    // Build child order / warehouse section for multi-warehouse splits
-    let childrenHtml = '';
-    if (o.child_orders && o.child_orders.length > 1) {
-      childrenHtml = `<div class="order-detail-section">
-        <div class="order-detail-section-title">Warehouse Shipments</div>
-        <div class="order-detail-kv">
-          ${o.child_orders.map(c => {
-            const cTotal = c.total_amount != null ? 'RM' + (c.total_amount / 100).toFixed(2) : '—';
-            const cItems = (c.line_items || []).map(i => `${i.name} ×${i.quantity}`).join(', ');
-            return `<div class="k">${escapeHtml(c.warehouse || 'default')}</div><div class="v"><code>${escapeHtml(c.id)}</code> · ${escapeHtml(cItems)} · <span style="color:var(--green-soft);font-weight:600">${escapeHtml(cTotal)}</span></div>`;
-          }).join('')}
-        </div>
-      </div>`;
-    }
-
     // Build cancel/auto-charged section
     let actionsHtml = '';
     if (status === 'pending') {
@@ -3325,10 +3464,7 @@ async function showOrderDetailPage(orderId) {
           <div class="order-detail-kv">
             <div class="k">Status</div><div class="v"><span class="order-status ${status.toLowerCase()}">${escapeHtml(status)}</span></div>
             <div class="k">Merchant</div><div class="v">${escapeHtml(o.merchant_name || o.merchant_id || '—')}</div>
-            <div class="k">Product</div><div class="v">${escapeHtml(item.name || '—')}</div>
-            <div class="k">Variant</div><div class="v">${escapeHtml(item.variant_id || '—')}</div>
-            <div class="k">Quantity</div><div class="v">${escapeHtml(String(item.quantity || 1))}</div>
-            <div class="k">Unit Price</div><div class="v">${escapeHtml(unitPrice)}</div>
+            <div class="k">Items</div><div class="v">${escapeHtml((o.line_items || []).map(i => `${i.name} ×${i.quantity}`).join(', ') || '—')}</div>
             <div class="k">Total</div><div class="v" style="color:var(--green-soft);font-weight:600">${escapeHtml(total)}</div>
             <div class="k">Created</div><div class="v">${escapeHtml(dt)}</div>
           </div>
@@ -3415,132 +3551,34 @@ async function sendMessage() {
   resetRoute();
   setStep(1);
   addActivity('Message received from you');
-  applyIntentFromQuery(query);
-
-  const parsedIntent = parseIntentFromQuery(query);
-  const quantity = (parsedIntent && parsedIntent.quantity) || 1;
 
   const spinner = addSpinner();
   try {
-    const r = await fetch('/api/chat', {
+    const r = await fetch('/api/intent', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ query, session_id: currentSessionId, settings: userSettings, quantity })
+      body: JSON.stringify({ query, session_id: currentSessionId })
     });
     const d = await r.json();
     if (spinner.parentNode) chat.removeChild(spinner);
 
-    // Capture the session id from the response (creates one if first message)
     if (d.session_id) currentSessionId = d.session_id;
 
     if (!d.success) {
-      showToast(d.error || 'Workflow failed', 'error');
-      addHermesMessage(`<b>Workflow failed:</b> ${escapeHtml(d.error || 'unknown')}`);
-      showRetry('The last request failed. You can retry it below.');
+      showToast(d.error || 'Failed to parse intent', 'error');
+      addHermesMessage(`<b>Error:</b> ${escapeHtml(d.detail || d.error || 'unknown')}`);
       return;
     }
 
-    if (d.mode === 'llm_agent') {
-      addHermesMessage(md(d.message || ''));
-      const toolCalls = (d.trace && d.trace.tool_calls) || [];
-      if (toolCalls.length > 0) {
-        addToolTrace(toolCalls);
-        addPolicyBadge(toolCalls);
-      }
-      const buyCall = toolCalls.find(tc => tc.tool === 'buy' && tc.result_summary && tc.result_summary.order_id);
-      const offerCall = toolCalls.find(tc => tc.result_summary && tc.result_summary.best_offer);
-      if (buyCall) {
-        // Capture offer details before overwriting.
-        const rs = buyCall.result_summary || {};
-        lastOffer = {
-          order_id: rs.order_id,
-          merchant: d.selected_merchant || (lastOfferCard && lastOfferCard.merchant) || '—',
-          product: (lastOfferCard && lastOfferCard.product) || (offerCall && offerCall.result_summary && offerCall.result_summary.best_offer) || '—',
-          unit_cents: lastOfferCard && lastOfferCard.unit_cents,
-          qty: (buyCall.arguments && buyCall.arguments.quantity) || (lastOfferCard && lastOfferCard.qty) || 1,
-          total_cents: lastOfferCard && lastOfferCard.total_cents,
-          raw: d,
-        };
-        setStep(4);
-        setCardText('bestOrder', rs.order_id || '—');
-        setCardText('bestSeller', lastOffer.merchant);
-        if (lastOffer.product) setCardText('bestProduct', lastOffer.product);
-        if (lastOffer.unit_cents != null) setCardText('bestUnit', formatCents(lastOffer.unit_cents));
-        if (lastOffer.qty) setCardText('bestQty', lastOffer.qty);
-        if (lastOffer.total_cents != null) setCardText('bestTotal', formatCents(lastOffer.total_cents));
-        addActivity(`Order ${rs.order_id || 'placed'}`, formatTime());
-        setTimeout(refreshPurchaseKpis, 400);
-        setTimeout(refreshOrderBook, 400);
-      } else if (offerCall) {
-        // Quote-only round: LLM has not bought. Populate Best Offer card so the
-        // Accept Offer / Negotiate / Find Alternatives buttons have something
-        // to act on.
-        const oc = offerCall.result_summary || {};
-        const args = offerCall.arguments || {};
-        lastOfferCard = {
-          merchant: d.selected_merchant || args.merchant_id || '—',
-          product: oc.best_offer || 'Best offer',
-          unit_cents: oc.best_unit_cents || oc.unit_cents || null,
-          qty: args.quantity || quantity || 1,
-          total_cents: oc.best_total_cents || oc.total_cents || null,
-        };
-        lastOffer = Object.assign({}, lastOfferCard, {raw: d});
-        setCardText('bestSeller', lastOfferCard.merchant);
-        setCardText('bestProduct', lastOfferCard.product);
-        if (lastOfferCard.unit_cents != null) setCardText('bestUnit', formatCents(lastOfferCard.unit_cents));
-        if (lastOfferCard.qty) setCardText('bestQty', lastOfferCard.qty);
-        if (lastOfferCard.total_cents != null) setCardText('bestTotal', formatCents(lastOfferCard.total_cents));
-        setCardText('bestOrder', '—');
-        updateOfferButtons(true);
-        // Also try to pull price/merchant from the LLM message (it often
-        // emits a markdown table with the unit price).
-        const priceFromMsg = parsePriceFromMessage(d.message);
-        if (priceFromMsg && lastOfferCard.unit_cents == null) {
-          setCardText('bestUnit', priceFromMsg);
-          const n = parseFloat(priceFromMsg.replace(/[^0-9.]/g, '')) || 0;
-          if (n > 0) {
-            lastOfferCard.unit_cents = Math.round(n * 100);
-            lastOfferCard.total_cents = Math.round(n * 100 * (lastOfferCard.qty || 1));
-          }
-          if (lastOfferCard.qty) {
-            setCardText('bestTotal', 'RM' + (n * lastOfferCard.qty).toFixed(2));
-          }
-        }
-        const merchantFromMsg = parseMerchantFromMessage(d.message);
-        if (merchantFromMsg && (lastOfferCard.merchant === '—' || !lastOfferCard.merchant)) {
-          setCardText('bestSeller', merchantFromMsg);
-          lastOfferCard.merchant = merchantFromMsg;
-        }
-        const bestSrc = document.getElementById('bestSource');
-        if (bestSrc) bestSrc.textContent = lastOfferCard.product ? 'Quoted: ' + lastOfferCard.product : 'Waiting for query';
-        // Show payment mode badge (all merchants use auto-pay in demo)
-        const payMode = document.getElementById('bestPaymentMode');
-        if (payMode) payMode.innerHTML = '<span class="policy-badge allowed">⚡ Instant Payment</span>';
-        setStep(3);
-        addActivity('Best offer ready', formatTime());
-        // If auto-negotiate is enabled, automatically counter-offer (once per original query).
-        if (userSettings.autoNegotiate && !isAutoNegotiateFollowup) {
-          isAutoNegotiateFollowup = true;
-          addHermesMessage('<i>Auto-negotiate is on — I\'ll ask the seller for a better price.</i>');
-          setTimeout(negotiate, 600);
-        } else {
-          isAutoNegotiateFollowup = false;
-        }
-      } else {
-        const callSummary = toolCalls.length > 0 ? `${toolCalls.length} tool call(s)` : 'no tools';
-        addActivity('Hermes response', formatTime());
-        setStep(4);
-      }
-      return;
-    }
+    pendingCart = d.cart;
+    renderCart(d.cart, d.total_cents, d.message);
+    addActivity('Cart ready');
 
-    addHermesMessage(md(d.message || 'Done.'));
   } catch (err) {
     if (spinner.parentNode) chat.removeChild(spinner);
     addHermesMessage(`<b>Error:</b> ${escapeHtml(err.message || String(err))}`);
   } finally {
     isRunning = false;
     sendBtn.disabled = false;
-    chatInput.focus();
   }
 }
 
