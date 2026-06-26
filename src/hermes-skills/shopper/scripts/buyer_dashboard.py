@@ -3113,7 +3113,7 @@ async function refreshRecentActivity() {
       const title = item.name || (o.merchant_name || 'Order');
       const total = o.total_amount != null ? 'RM' + (o.total_amount/100).toFixed(2) : '';
       const isNew = !seenOrderIds.has(o.id);
-      return `<div class="sb-activity-item${isNew ? ' new' : ''}" onclick="showOrderDetails('${o.id}')">
+      return `<div class="sb-activity-item${isNew ? ' new' : ''}" onclick="addOrderDetailsMessage('${o.id}')">
         <svg><use href="#i-check"/></svg>
         <div>
           <div class="sb-activity-title">${escapeHtml(title)} ${escapeHtml(total)}</div>
