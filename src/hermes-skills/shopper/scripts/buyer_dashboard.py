@@ -1891,22 +1891,7 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
 }
 
 /* Shiny text animation for brand highlights */
-.shiny-text {
-  position: relative;
-  display: inline-block;
-  color: var(--green);
-  background: linear-gradient(90deg, var(--green) 0%, #eaffa0 30%, #c4ff40 45%, #eaffa0 55%, #6aa300 70%, var(--green) 100%);
-  background-size: 220% auto;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: shine 5s linear infinite;
-  text-shadow: 0 0 22px rgba(118, 185, 0, 0.28);
-}
-@keyframes shine {
-  0% { background-position: 220% center; }
-  100% { background-position: -220% center; }
-}
+
 
 /* === Layout === */
 .layout { display: grid; grid-template-columns: 260px 1fr; height: 100vh; }
@@ -1988,171 +1973,11 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
 .confirm-item { display: flex; justify-content: space-between; font-size: 12px; padding: 4px 0; }
 .confirm-item-total { color: var(--text-muted); font-family: var(--mono); min-width: 60px; text-align: right; }
 
-
-/* === BorderGlow chat input === */
-.chat-input-glow {
-  --edge-proximity: 0;
-  --cursor-angle: 45deg;
-  --edge-sensitivity: 30;
-  --color-sensitivity: calc(var(--edge-sensitivity) + 20);
-  --border-radius: 12px;
-  --glow-padding: 16px;
-  --cone-spread: 25;
-  --fill-opacity: 0.45;
-
-  position: relative;
-  border-radius: var(--border-radius);
-  isolation: isolate;
-  transform: translate3d(0, 0, 0.01px);
-  display: grid;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(11, 21, 35, 0.82);
-  overflow: visible;
-  margin: 0 22px 18px;
-  box-shadow: rgba(0, 0, 0, 0.15) 0px 4px 12px;
-  transition: --edge-proximity 0.15s ease-out, --cursor-angle 0.15s ease-out;
-}
-
-.chat-input-glow::before,
-.chat-input-glow::after,
-.chat-input-glow > .edge-light {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  transition: opacity 0.25s ease-out;
-  z-index: -1;
-}
-
-.chat-input-glow:not(:hover):not(.sweep-active)::before,
-.chat-input-glow:not(:hover):not(.sweep-active)::after,
-.chat-input-glow:not(:hover):not(.sweep-active) > .edge-light {
-  opacity: 0;
-  transition: opacity 0.75s ease-in-out;
-}
-
-/* colored mesh-gradient border */
-.chat-input-glow::before {
-  border: 1px solid transparent;
-  background:
-    linear-gradient(rgba(11, 21, 35, 0.82) 0 100%) padding-box,
-    linear-gradient(rgba(255, 255, 255, 0) 0% 100%) border-box,
-    radial-gradient(at 80% 55%, rgba(118, 185, 0, 0.7) 0px, transparent 50%) border-box,
-    radial-gradient(at 69% 34%, rgba(168, 224, 0, 0.6) 0px, transparent 50%) border-box,
-    radial-gradient(at 8% 6%, rgba(118, 185, 0, 0.5) 0px, transparent 50%) border-box,
-    radial-gradient(at 41% 38%, rgba(64, 128, 128, 0.6) 0px, transparent 50%) border-box,
-    radial-gradient(at 86% 85%, rgba(168, 224, 0, 0.5) 0px, transparent 50%) border-box,
-    radial-gradient(at 82% 18%, rgba(118, 185, 0, 0.55) 0px, transparent 50%) border-box,
-    radial-gradient(at 51% 4%, rgba(64, 128, 128, 0.5) 0px, transparent 50%) border-box,
-    linear-gradient(rgba(168, 224, 0, 0.5) 0 100%) border-box;
-  opacity: calc((var(--edge-proximity) - var(--color-sensitivity)) / (100 - var(--color-sensitivity)));
-  mask-image:
-    conic-gradient(
-      from var(--cursor-angle) at center,
-      black calc(var(--cone-spread) * 1%),
-      transparent calc((var(--cone-spread) + 15) * 1%),
-      transparent calc((100 - var(--cone-spread) - 15) * 1%),
-      black calc((100 - var(--cone-spread)) * 1%)
-    );
-}
-
-/* colored mesh-gradient background fill near edges */
-.chat-input-glow::after {
-  border: 1px solid transparent;
-  background:
-    radial-gradient(at 80% 55%, rgba(118, 185, 0, 0.25) 0px, transparent 50%) padding-box,
-    radial-gradient(at 69% 34%, rgba(168, 224, 0, 0.2) 0px, transparent 50%) padding-box,
-    radial-gradient(at 8% 6%, rgba(118, 185, 0, 0.15) 0px, transparent 50%) padding-box,
-    radial-gradient(at 41% 38%, rgba(64, 128, 128, 0.2) 0px, transparent 50%) padding-box,
-    radial-gradient(at 86% 85%, rgba(168, 224, 0, 0.15) 0px, transparent 50%) padding-box,
-    radial-gradient(at 82% 18%, rgba(118, 185, 0, 0.18) 0px, transparent 50%) padding-box,
-    radial-gradient(at 51% 4%, rgba(64, 128, 128, 0.15) 0px, transparent 50%) padding-box,
-    linear-gradient(rgba(168, 224, 0, 0.15) 0 100%) padding-box;
-  mask-image:
-    linear-gradient(to bottom, black, black),
-    radial-gradient(ellipse at 50% 50%, black 40%, transparent 65%),
-    radial-gradient(ellipse at 66% 66%, black 5%, transparent 40%),
-    radial-gradient(ellipse at 33% 33%, black 5%, transparent 40%),
-    radial-gradient(ellipse at 66% 33%, black 5%, transparent 40%),
-    radial-gradient(ellipse at 33% 66%, black 5%, transparent 40%),
-    conic-gradient(from var(--cursor-angle) at center, transparent 5%, black 15%, black 85%, transparent 95%);
-  mask-composite: subtract, add, add, add, add, add;
-  opacity: calc(var(--fill-opacity) * (var(--edge-proximity) - var(--color-sensitivity)) / (100 - var(--color-sensitivity)));
-  mix-blend-mode: soft-light;
-}
-
-/* outer glow layer */
-.chat-input-glow > .edge-light {
-  inset: calc(var(--glow-padding) * -1);
-  pointer-events: none;
-  z-index: 1;
-  mask-image:
-    conic-gradient(
-      from var(--cursor-angle) at center, black 2.5%, transparent 10%, transparent 90%, black 97.5%
-    );
-  opacity: calc((var(--edge-proximity) - var(--edge-sensitivity)) / (100 - var(--edge-sensitivity)));
-  mix-blend-mode: plus-lighter;
-}
-
-.chat-input-glow > .edge-light::before {
-  content: "";
-  position: absolute;
-  inset: var(--glow-padding);
-  border-radius: inherit;
-  box-shadow:
-    inset 0 0 0 1px hsla(80, 100%, 75%, 100%),
-    inset 0 0 1px 0 hsla(80, 100%, 75%, 60%),
-    inset 0 0 3px 0 hsla(80, 100%, 75%, 50%),
-    inset 0 0 6px 0 hsla(80, 100%, 75%, 40%),
-    inset 0 0 15px 0 hsla(80, 100%, 75%, 30%),
-    inset 0 0 25px 2px hsla(80, 100%, 75%, 20%),
-    inset 0 0 50px 2px hsla(80, 100%, 75%, 10%),
-    0 0 1px 0 hsla(80, 100%, 75%, 60%),
-    0 0 3px 0 hsla(80, 100%, 75%, 50%),
-    0 0 6px 0 hsla(80, 100%, 75%, 40%),
-    0 0 15px 0 hsla(80, 100%, 75%, 30%),
-    0 0 25px 2px hsla(80, 100%, 75%, 20%),
-    0 0 50px 2px hsla(80, 100%, 75%, 10%);
-}
-
-.chat-input-glow-inner {
-  display: flex;
-  gap: 10px;
-  padding: 10px;
-  position: relative;
-  z-index: 1;
-}
-
-.chat-input-glow input {
-  flex: 1;
-  background: transparent;
-  border: none;
-  padding: 8px 6px;
-  color: var(--text);
-  font-size: 14px;
-  font-family: var(--sans);
-  outline: none;
-}
-
-.chat-input-glow input::placeholder { color: var(--text-muted); }
-
-.chat-input-glow button {
-  background: var(--green);
-  border: none;
-  width: 40px;
-  height: 40px;
-  border-radius: 8px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--bg-deep);
-  flex-shrink: 0;
-  transition: transform 0.12s ease;
-}
-
-.chat-input-glow button:hover { transform: scale(1.05); }
-.chat-input-glow button svg { width: 18px; height: 18px; }
+.chat-input { display: flex; gap: 10px; padding: 16px 22px; border-top: 1px solid var(--border-soft); background: rgba(11, 21, 35, 0.72); border-radius: 0 0 12px 12px; }
+.chat-input input { flex: 1; background: rgba(8, 17, 31, 0.8); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; color: var(--text); font-size: 14px; font-family: var(--sans); outline: none; }
+.chat-input input:focus { border-color: rgba(118, 185, 0, 0.5); }
+.chat-input input::placeholder { color: var(--text-muted); }
+.chat-input button { background: var(--green); border: none; width: 44px; height: 44px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--bg-deep); flex-shrink: 0; }
 
 /* === Conversation (the hero) === */
 .conversation { margin: 16px 40px 16px; background: rgba(13, 23, 38, 0.72); border: 1px solid var(--border-soft); border-radius: 12px; display: flex; flex-direction: column; height: calc(100vh - 110px); box-shadow: 0 0 80px rgba(0, 0, 0, 0.4); }
@@ -2591,7 +2416,7 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
   <div class="center">
     <div class="center-header">
       <div>
-        <div class="center-title" id="pageTitle">Buy with <span class="green shiny-text">Nemo</span><em>Hermes</em></div>
+        <div class="center-title" id="pageTitle">Buy with <span class="green">Nemo</span><em>Hermes</em></div>
         <div class="center-sub">Tell me what you need — I'll build a cart for you.</div>
       </div>
     </div>
@@ -2619,12 +2444,9 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
         </div>
       </div>
 
-      <div class="chat-input-glow" id="chatInputGlow">
-        <span class="edge-light"></span>
-        <div class="chat-input-glow-inner">
-          <input type="text" id="chatInput" placeholder="Type your request..." aria-label="Your request">
-          <button id="sendBtn" aria-label="Send"><svg aria-hidden="true"><use href="#i-send"/></svg></button>
-        </div>
+      <div class="chat-input">
+        <input type="text" id="chatInput" placeholder="Type your request..." aria-label="Your request">
+        <button id="sendBtn" aria-label="Send"><svg aria-hidden="true"><use href="#i-send"/></svg></button>
       </div>
     </div>
 
@@ -4323,38 +4145,6 @@ setInterval(refreshNotifications, 30000); // Check every 30s
 const _welcomeTime = document.getElementById('welcomeTime');
 if (_welcomeTime) _welcomeTime.textContent = formatTime();
 
-// BorderGlow pointer tracking for chat input
-(function initChatInputGlow() {
-  const card = document.getElementById('chatInputGlow');
-  if (!card) return;
-  function getCenter(el) { const r = el.getBoundingClientRect(); return [r.width / 2, r.height / 2]; }
-  function getEdgeProximity(el, x, y) {
-    const [cx, cy] = getCenter(el);
-    const dx = x - cx, dy = y - cy;
-    let kx = Infinity, ky = Infinity;
-    if (dx !== 0) kx = cx / Math.abs(dx);
-    if (dy !== 0) ky = cy / Math.abs(dy);
-    return Math.min(Math.max(1 / Math.min(kx, ky), 0), 1);
-  }
-  function getCursorAngle(el, x, y) {
-    const [cx, cy] = getCenter(el);
-    const dx = x - cx, dy = y - cy;
-    if (dx === 0 && dy === 0) return 0;
-    let deg = Math.atan2(dy, dx) * (180 / Math.PI) + 90;
-    if (deg < 0) deg += 360;
-    return deg;
-  }
-  card.addEventListener('pointermove', (e) => {
-    const rect = card.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    card.style.setProperty('--edge-proximity', (getEdgeProximity(card, x, y) * 100).toFixed(3));
-    card.style.setProperty('--cursor-angle', getCursorAngle(card, x, y).toFixed(3) + 'deg');
-  });
-  card.addEventListener('pointerleave', () => {
-    card.style.setProperty('--edge-proximity', '0');
-  });
-})();
 
 
 </script>
