@@ -2283,6 +2283,8 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
 .order-detail-kv { display: grid; grid-template-columns: 120px 1fr; gap: 6px 12px; font-size: 12px; }
 .order-detail-kv .k { color: var(--text-muted); }
 .order-detail-kv .v { color: var(--text); font-weight: 500; }
+.order-detail-card { background: var(--bg-card); border: 1px solid var(--border-soft); border-radius: 3px; padding: 16px 18px; margin-top: 8px; }
+.order-detail-card-title { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); font-weight: 600; margin-bottom: 10px; }
 .order-detail-audit { background: var(--bg-card); border: 1px solid var(--border-soft); border-radius: 3px; padding: 16px 18px; margin-top: 8px; }
 .order-detail-audit pre { white-space: pre-wrap; word-wrap: break-word; font-size: 11px; line-height: 1.6; color: var(--text); font-family: 'IBM Plex Mono', monospace; }
 .order-detail-actions { display: flex; gap: 10px; margin-top: 16px; }
@@ -2866,6 +2868,7 @@ async function confirmCart() {
       return;
     }
     
+    addHermesMessage('<b>Processing checkout...</b> Connecting to Stripe and confirming with merchant.');
     // Render the confirmation card — consumer sees one order from one store.
     // Warehouses and child orders are merchant-internal; we just flatten all items.
     const shipments = d.shipments || [];
@@ -2891,9 +2894,8 @@ async function confirmCart() {
         </div>
         <div class="confirm-order-id">Order ${escapeHtml(d.parent_order_id)}</div>
         ${allItems.length > 0 ? `<div class="confirm-items">${itemsHTML}</div>` : ''}
-      </div>
-    `;
-    
+        <div class="confirm-actions"><button class="btn-view-order" onclick="addOrderDetailsMessage('${escapeHtml(d.parent_order_id)}')">View order details →</button></div>
+      </div>`;
     addHermesMessage(confirmHTML);
     addActivity(`Confirmed order ${d.parent_order_id}`, formatTime());
     pendingCart = null;
@@ -2912,8 +2914,6 @@ async function confirmCart() {
         body: JSON.stringify({ metadata_patch: orderMeta })
       });
     } catch (e) {}
-    const cartPanel = document.getElementById('cart-panel');
-    if (cartPanel) cartPanel.remove();
     refreshOrderBook();
     
   } catch (err) {
@@ -3384,17 +3384,61 @@ function renderConfirmCard(order) {
     return `<div class="confirm-item"><span>${name} × ${item.quantity || 1}</span><span class="confirm-item-total">RM${(lineTotal / 100).toFixed(2)}</span></div>`;
   }).join('');
   return `
-    <div class="confirm-card">
-      <div class="confirm-header">
-        <div class="confirm-icon">✓</div>
-        <div class="confirm-info"><div class="confirm-title">Order Confirmed</div><div class="confirm-subtitle">${itemCount} item${itemCount !== 1 ? 's' : ''}</div></div>
-        <div class="confirm-total">RM${(totalCents / 100).toFixed(2)}</div>
-      </div>
-      <div class="confirm-order-id">Order ${escapeHtml(order.id)}</div>
-      ${items.length > 0 ? `<div class="confirm-items">${itemsHTML}</div>` : ''}
-      <div class="confirm-actions"><button class="btn-view-order" onclick="showOrderDetails('${order.id}')">View order details →</button></div>
-    </div>`;
-}
+  <div class="confirm-card">
+    <div class="confirm-header">
+      <div class="confirm-icon">✓</div>
+      <div class="confirm-info"><div class="confirm-title">Order Confirmed</div><div class="confirm-subtitle">${itemCount} item${itemCount !== 1 ? 's' : ''}</div></div>
+      <div class="confirm-total">RM${(totalCents / 100).toFixed(2)}</div>
+    </div>
+    <div class="confirm-order-id">Order ${escapeHtml(order.id)}</div>
+    ${items.length > 0 ? `<div class="confirm-items">${itemsHTML}</div>` : ''}
+    <div class="confirm-actions"><button class="btn-view-order" onclick="addOrderDetailsMessage('${order.id}')">View order details →</button></div>
+  </div>`;
+  }
+
+  async function addOrderDetailsMessage(orderId) {
+  const r = await fetch('/api/order/' + encodeURIComponent(orderId));
+  const d = await r.json();
+  if (!d.order) {
+  addHermesMessage('<b>Order not found.</b>');
+  return;
+  }
+  const o = d.order;
+  const pay = o.payment || {};
+  const total = o.total_amount != null ? 'RM' + (o.total_amount/100).toFixed(2) : '—';
+  const items = o.line_items || [];
+  const itemTotal = i => {
+  if (i.line_total_cents != null) return 'RM' + (i.line_total_cents/100).toFixed(2);
+  if (i.unit_amount != null && i.quantity != null) return 'RM' + ((i.unit_amount * i.quantity)/100).toFixed(2);
+  if (i.totals && i.totals.length) {
+    const t = i.totals.find(x => x.type === 'total');
+    if (t) return 'RM' + (t.amount/100).toFixed(2);
+  }
+  return '—';
+  };
+  const rows = items.map(i => `<tr><td>${escapeHtml(i.description || i.name || '—')}</td><td>${i.quantity || 1}</td><td>${i.unit_amount != null ? 'RM' + (i.unit_amount/100).toFixed(2) : '—'}</td><td>${itemTotal(i)}</td></tr>`).join('');
+  const itemsHtml = items.length > 0 ? `<table class="order-items-table"><thead><tr><th>Item</th><th>Qty</th><th>Unit</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>` : '';
+  const payHtml = [
+  ['PSP', pay.psp || '—'],
+  ['Status', pay.status || '—'],
+  ['Environment', pay.environment || '—'],
+  ['Method', pay.payment_method || '—'],
+  ].map(([k, v]) => `<div class="k">${k}</div><div class="v">${escapeHtml(v)}</div>`).join('');
+  const html = `
+  <div class="order-detail-card">
+    <div class="order-detail-card-title">Order Details</div>
+    <div class="order-detail-kv">
+      <div class="k">Order ID</div><div class="v">${escapeHtml(o.id)}</div>
+      <div class="k">Status</div><div class="v">${escapeHtml(o.status || '—')}</div>
+      <div class="k">Merchant</div><div class="v">${escapeHtml(o.merchant_name || o.merchant_id || '—')}</div>
+      <div class="k">Total</div><div class="v" style="color:var(--green-soft);font-weight:600">${escapeHtml(total)}</div>
+    </div>
+    ${itemsHtml}
+    <div class="order-detail-card-title" style="margin-top:16px">Payment</div>
+    <div class="order-detail-kv">${payHtml}</div>
+  </div>`;
+  addHermesMessage(html);
+  }
 
 async function restoreSessionState(s) {
   const meta = s.metadata || {};
@@ -3402,24 +3446,21 @@ async function restoreSessionState(s) {
     pendingCart = meta.pendingCart;
     const total = pendingCart.reduce((sum, it) => sum + (it.total_cents || 0), 0);
     renderCart(pendingCart, total, meta.pendingCartMessage || 'Your cart is ready.', { skipSave: true });
-    return;
   }
-  if (meta.lastOrder) {
-    addHermesMessage(renderConfirmCard(meta.lastOrder));
-    return;
-  }
-  // Fallback: session API returns order_ids for completed orders
+  // Restore all completed orders from this session, not just the last one
   const orderIds = s.order_ids || meta.order_ids || [];
   if (orderIds.length > 0) {
-    const orders = [];
     for (const id of orderIds) {
       try {
         const r = await fetch('/api/order/' + encodeURIComponent(id));
         const d = await r.json();
-        if (d.order) orders.push(d.order);
+        if (d.order) addHermesMessage(renderConfirmCard(d.order));
       } catch (e) {}
     }
-    for (const o of orders) addHermesMessage(renderConfirmCard(o));
+  }
+  // Also support legacy lastOrder metadata
+  if (meta.lastOrder && !orderIds.includes(meta.lastOrder.id)) {
+    addHermesMessage(renderConfirmCard(meta.lastOrder));
   }
 }
 
