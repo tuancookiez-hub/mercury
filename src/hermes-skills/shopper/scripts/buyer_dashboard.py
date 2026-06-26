@@ -2815,11 +2815,11 @@ async function runDemoScenario(name) {
   }
 }
 
-function renderCart(cart, totalCents, message) {
+function renderCart(cart, totalCents, message, opts = {}) {
   const bestOfferEl = document.getElementById('bestOfferPanel');
   if (bestOfferEl) bestOfferEl.style.display = 'none';
   pendingCart = cart;
-  saveSessionState();
+  if (!opts.skipSave) saveSessionState();
   let rows = cart.map((i, idx) => `
     <div class="cart-item" data-idx="${idx}">
       <div class="cart-item-info">
@@ -2860,11 +2860,11 @@ function renderCart(cart, totalCents, message) {
 function updateCartQty(idx, delta) {
   if (!pendingCart || !pendingCart[idx]) return;
   const item = pendingCart[idx];
-  const newQty = Math.max(1, (item.quantity || 1) + delta);
-  item.quantity = newQty;
-  item.total_cents = item.unit_cents * newQty;
+  const qty = Math.max(1, (item.quantity || 1) + delta);
+  item.quantity = qty;
+  item.total_cents = (item.unit_cents || 0) * qty;
   const total = pendingCart.reduce((sum, it) => sum + (it.total_cents || 0), 0);
-  renderCart(pendingCart, total, null);
+  renderCart(pendingCart, total, null, { skipSave: true });
   saveSessionState();
 }
 
@@ -3341,7 +3341,7 @@ async function loadSession(sid) {
     const chatHeaderTitle = document.querySelector('.conversation-header-title');
     if (chatHeaderTitle) chatHeaderTitle.textContent = s.title || 'New Session';
     // Restore cart or confirmation state from metadata
-    restoreSessionState(s);
+    await restoreSessionState(s);
     refreshRecentSessions();
     showToast('Session resumed — ' + s.messages.length + ' messages loaded', 'info');
   } catch (e) {
@@ -3364,30 +3364,52 @@ async function saveSessionState() {
   } catch (e) {}
 }
 
-function restoreSessionState(s) {
+function renderConfirmCard(order) {
+  const items = order.line_items || order.items || [];
+  const itemCount = items.reduce((sum, i) => sum + (i.quantity || 1), 0);
+  const totalCents = order.total_cents != null ? order.total_cents : (order.total_amount || 0);
+  const itemsHTML = items.map(item => {
+    const name = escapeHtml(item.description || item.name || '—');
+    const lineTotal = item.line_total_cents != null ? item.line_total_cents : (item.total_cents || 0);
+    return `<div class="confirm-item"><span>${name} × ${item.quantity || 1}</span><span class="confirm-item-total">RM${(lineTotal / 100).toFixed(2)}</span></div>`;
+  }).join('');
+  return `
+    <div class="confirm-card">
+      <div class="confirm-header">
+        <div class="confirm-icon">✓</div>
+        <div class="confirm-info"><div class="confirm-title">Order Confirmed</div><div class="confirm-subtitle">${itemCount} item${itemCount !== 1 ? 's' : ''}</div></div>
+        <div class="confirm-total">RM${(totalCents / 100).toFixed(2)}</div>
+      </div>
+      <div class="confirm-order-id">Order ${escapeHtml(order.id)}</div>
+      ${items.length > 0 ? `<div class="confirm-items">${itemsHTML}</div>` : ''}
+      <div class="confirm-actions"><button class="btn-view-order" onclick="showOrderDetails('${order.id}')">View order details →</button></div>
+    </div>`;
+}
+
+async function restoreSessionState(s) {
   const meta = s.metadata || {};
   if (meta.pendingCart) {
     pendingCart = meta.pendingCart;
     const total = pendingCart.reduce((sum, it) => sum + (it.total_cents || 0), 0);
-    renderCart(pendingCart, total, meta.pendingCartMessage || 'Your cart is ready.');
-  } else if (meta.lastOrder) {
-    const order = meta.lastOrder;
-    const items = order.items || [];
-    const itemCount = items.reduce((sum, i) => sum + (i.quantity || 1), 0);
-    const itemsHTML = items.map(item =>
-      `<div class="confirm-item"><span>${escapeHtml(item.name)} × ${item.quantity}</span><span class="confirm-item-total">RM${(item.line_total_cents / 100).toFixed(2)}</span></div>`
-    ).join('');
-    addHermesMessage(`
-      <div class="confirm-card">
-        <div class="confirm-header">
-          <div class="confirm-icon">✓</div>
-          <div class="confirm-info"><div class="confirm-title">Order Confirmed</div><div class="confirm-subtitle">${itemCount} item${itemCount !== 1 ? 's' : ''}</div></div>
-          <div class="confirm-total">RM${(order.total_cents / 100).toFixed(2)}</div>
-        </div>
-        <div class="confirm-order-id">Order ${escapeHtml(order.id)}</div>
-        ${items.length > 0 ? `<div class="confirm-items">${itemsHTML}</div>` : ''}
-        <div class="confirm-actions"><button class="btn-view-order" onclick="showOrderDetails('${order.id}')">View order details →</button></div>
-      </div>`);
+    renderCart(pendingCart, total, meta.pendingCartMessage || 'Your cart is ready.', { skipSave: true });
+    return;
+  }
+  if (meta.lastOrder) {
+    addHermesMessage(renderConfirmCard(meta.lastOrder));
+    return;
+  }
+  // Fallback: session API returns order_ids for completed orders
+  const orderIds = s.order_ids || meta.order_ids || [];
+  if (orderIds.length > 0) {
+    const orders = [];
+    for (const id of orderIds) {
+      try {
+        const r = await fetch('/api/order/' + encodeURIComponent(id));
+        const d = await r.json();
+        if (d.order) orders.push(d.order);
+      } catch (e) {}
+    }
+    for (const o of orders) addHermesMessage(renderConfirmCard(o));
   }
 }
 
@@ -3566,7 +3588,19 @@ async function showOrderDetailPage(orderId) {
     const items = o.line_items || [];
 
     const itemsHtml = items.length > 0
-      ? `<div class="order-detail-items"><table class="order-items-table"><thead><tr><th>Item</th><th>Qty</th><th>Unit</th><th>Total</th></tr></thead><tbody>${items.map(i => `<tr><td>${escapeHtml(i.name || '—')}</td><td>${escapeHtml(String(i.quantity || 1))}</td><td>${i.unit_amount != null ? 'RM' + (i.unit_amount/100).toFixed(2) : '—'}</td><td>${i.line_total_cents != null ? 'RM' + (i.line_total_cents/100).toFixed(2) : '—'}</td></tr>`).join('')}</tbody></table></div>`
+      ? `<div class="order-detail-items"><table class="order-items-table"><thead><tr><th>Item</th><th>Qty</th><th>Unit</th><th>Total</th></tr></thead><tbody>${items.map(i => {
+        const lineName = escapeHtml(i.description || i.name || '—');
+        const lineTotal = (() => {
+          if (i.line_total_cents != null) return 'RM' + (i.line_total_cents/100).toFixed(2);
+          if (i.unit_amount != null && i.quantity != null) return 'RM' + ((i.unit_amount * i.quantity)/100).toFixed(2);
+          if (i.totals && i.totals.length) {
+            const t = i.totals.find(x => x.type === 'total');
+            if (t) return 'RM' + (t.amount/100).toFixed(2);
+          }
+          return '—';
+        })();
+        return `<tr><td>${lineName}</td><td>${escapeHtml(String(i.quantity || 1))}</td><td>${i.unit_amount != null ? 'RM' + (i.unit_amount/100).toFixed(2) : '—'}</td><td>${lineTotal}</td></tr>`;
+      }).join('')}</tbody></table></div>`
       : '';
 
     // Build cancel/auto-charged section
@@ -4068,13 +4102,23 @@ async function showOrderDetails(orderId) {
     const pay = o.payment || {};
     const total = (o.total_amount != null) ? `RM${(o.total_amount/100).toFixed(2)}` : '—';
     const items = o.line_items || [];
+    const itemName = i => escapeHtml(i.description || i.name || '—');
+    const itemTotal = i => {
+      if (i.line_total_cents != null) return 'RM' + (i.line_total_cents/100).toFixed(2);
+      if (i.unit_amount != null && i.quantity != null) return 'RM' + ((i.unit_amount * i.quantity)/100).toFixed(2);
+      if (i.totals && i.totals.length) {
+        const totalEntry = i.totals.find(t => t.type === 'total');
+        if (totalEntry) return 'RM' + (totalEntry.amount/100).toFixed(2);
+      }
+      return '—';
+    };
     const itemsHtml = items.length > 0
-      ? `<div style="margin:12px 0"><div class="modal-section-title">Items</div><div class="modal-kv">${items.map(i => `<div class="k">${escapeHtml(i.name || '—')} × ${escapeHtml(String(i.quantity || 1))}</div><div class="v">${i.line_total_cents != null ? 'RM' + (i.line_total_cents/100).toFixed(2) : '—'}</div>`).join('')}</div></div>`
+      ? `<div style="margin:12px 0"><div class="modal-section-title">Items</div><div class="modal-kv">${items.map(i => `<div class="k">${itemName(i)} × ${escapeHtml(String(i.quantity || 1))}</div><div class="v">${itemTotal(i)}</div>`).join('')}</div></div>`
       : '';
     summaryEl.innerHTML = [
       ['Status',     `<span class="v">${escapeHtml(o.status || '—')}</span>`],
       ['Merchant',   `<span class="v">${escapeHtml(o.merchant_name || o.merchant_id || '—')}</span>`],
-      ['Items',      `<span class="v">${escapeHtml(items.map(i => `${i.name} ×${i.quantity}`).join(', ') || '—')}</span>`],
+      ['Items',      `<span class="v">${escapeHtml(items.map(i => `${i.description || i.name} ×${i.quantity}`).join(', ') || '—')}</span>`],
       ['Total',      `<span class="v green">${escapeHtml(total)}</span>`],
       ['Created',    `<span class="v">${escapeHtml(formatOrderTime(o.created_at) + '  ' + new Date((o.created_at||0)*1000).toLocaleDateString())}</span>`],
     ].map(([k, v]) => `<div class="k">${escapeHtml(k)}</div>${v}`).join('') + itemsHtml;
