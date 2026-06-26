@@ -1926,12 +1926,28 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
 .buyer-badge { width: 24px; height: 24px; border-radius: 50%; background: var(--green); color: var(--bg-deep); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px; }
 
 /* === Cart review panel === */
-.cart-panel { background: var(--bg-card); border: 1px solid var(--border); border-radius: 6px; padding: 14px; margin-bottom: 10px; }
-.cart-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--border-soft); font-size: 12px; }
-.cart-row:last-child { border-bottom: none; }
-.cart-row .name { flex: 1; }
-.cart-row .price { font-weight: 600; color: var(--green-soft); }
-.cart-total { display: flex; justify-content: space-between; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 14px; font-weight: 600; }
+.cart-panel { background: var(--bg-surface); border: 1px solid var(--border-soft); border-radius: 8px; padding: 14px; margin-bottom: 10px; }
+.cart-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.cart-title { font-size: 14px; font-weight: 600; color: var(--text); }
+.cart-hint { font-size: 11px; color: var(--text-muted); }
+.cart-item { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border-soft); }
+.cart-item:last-child { border-bottom: none; }
+.cart-item-info { flex: 1; min-width: 0; }
+.cart-item-name { font-size: 13px; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cart-item-meta { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+.cart-qty-controls { display: flex; align-items: center; gap: 6px; }
+.cart-qty-btn { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--border); background: var(--bg-card); color: var(--text); font-size: 16px; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all .12s; }
+.cart-qty-btn:hover { border-color: var(--green); color: var(--green); background: rgba(118,185,0,0.08); }
+.cart-qty-value { min-width: 22px; text-align: center; font-size: 13px; font-weight: 500; }
+.cart-item-line { font-size: 13px; font-weight: 600; color: var(--green-soft); min-width: 60px; text-align: right; }
+.cart-total { display: flex; justify-content: space-between; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 15px; font-weight: 700; }
+.cart-total span:first-child { color: var(--text); }
+.cart-total span:last-child { color: var(--green-soft); }
+.cart-actions { margin-top: 14px; display: flex; gap: 8px; }
+.cart-checkout-btn { flex: 1; background: var(--green); color: var(--bg-deep); border: none; border-radius: 6px; padding: 10px 14px; font-size: 13px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: background .12s; }
+.cart-checkout-btn:hover { background: #8fe600; }
+.cart-cancel-btn { background: transparent; border: 1px solid var(--border); color: var(--text-dim); border-radius: 6px; padding: 10px 14px; font-size: 13px; font-weight: 500; cursor: pointer; transition: all .12s; }
+.cart-cancel-btn:hover { border-color: var(--text-dim); color: var(--text); }
 
 /* === Confirmation success card === */
 .confirm-card { background: rgba(118,185,0,0.04); border: 1px solid rgba(118,185,0,0.2); border-radius: 6px; padding: 16px; margin-bottom: 4px; }
@@ -1947,7 +1963,7 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
 .confirm-item-total { color: var(--text-muted); font-family: var(--mono); min-width: 60px; text-align: right; }
 
 /* === Conversation (the hero) === */
-.conversation { margin: 24px 40px 0; background: var(--bg-card); border: 1px solid var(--border-soft); border-radius: 4px; display: flex; flex-direction: column; flex: 0 0 auto; max-height: 50vh; }
+.conversation { margin: 24px 40px 24px; background: var(--bg-card); border: 1px solid var(--border-soft); border-radius: 8px; display: flex; flex-direction: column; height: calc(100vh - 140px); }
 .conversation-header { padding: 14px 22px; border-bottom: 1px solid var(--border-soft); display: flex; justify-content: space-between; align-items: center; }
 .conversation-header-left { display: flex; align-items: center; gap: 10px; }
 .conversation-header-right { display: flex; align-items: center; gap: 14px; }
@@ -1959,7 +1975,9 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
 .btn-expand-chat.active { color: var(--green); border-color: var(--green); background: rgba(118,185,0,0.10); }
 .btn-expand-chat svg { display: block; }
 
-#chat { flex: 1; overflow-y: auto; padding: 22px; min-height: 200px; }
+#chat { flex: 1; overflow-y: auto; padding: 22px; min-height: 200px; display: flex; flex-direction: column; }
+#chat .welcome-message { flex: 1; display: flex; align-items: center; justify-content: center; margin-bottom: 0; }
+#chat .welcome-message .msg-bubble { max-width: 560px; }
 .msg { display: flex; gap: 12px; margin-bottom: 18px; align-items: flex-start; }
 .msg-user { flex-direction: row-reverse; }
 .msg-avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--bg-card-sub); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--text-dim); }
@@ -2382,7 +2400,8 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
   <div class="center">
     <div class="center-header">
       <div>
-        <div class="center-title" id="pageTitle">NemoHermes</div>
+        <div class="center-title" id="pageTitle">Buy with <span class="green">Nemo</span><em>Hermes</em></div>
+        <div class="center-sub">Tell me what you need — I'll build a cart for you.</div>
       </div>
     </div>
 
@@ -2398,7 +2417,7 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
       </div>
 
       <div id="chat" role="log" aria-live="polite" aria-atomic="false" aria-label="Conversation with NemoHermes">
-        <div class="msg" id="welcomeAgent">
+        <div class="msg welcome-message" id="welcomeAgent">
           <div class="msg-avatar"><svg><use href="#i-binoculars"/></svg></div>
           <div class="msg-bubble">
             <div class="msg-meta"><span class="name">NemoHermes</span><span class="time" id="welcomeTime"></span></div>
@@ -2417,7 +2436,7 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
 
 
 
-    <div class="center-body">
+    <div class="center-body" style="display:none">
       <div class="lower-cards" style="display:none">
         <div class="card card-intent">
           <div class="card-header">
@@ -2746,26 +2765,31 @@ function renderCart(cart, totalCents, message) {
   if (bestOfferEl) bestOfferEl.style.display = 'none';
   let rows = cart.map((i, idx) => `
     <div class="cart-item" data-idx="${idx}">
-      <div>
-        <div class="ci-name">${escapeHtml(i.name)}</div>
-        <div class="ci-meta">RM${(i.unit_cents/100).toFixed(2)} each</div>
+      <div class="cart-item-info">
+        <div class="cart-item-name">${escapeHtml(i.name)}</div>
+        <div class="cart-item-meta">RM${(i.unit_cents/100).toFixed(2)} each</div>
       </div>
-      <div class="ci-controls">
-        <button class="ci-btn" onclick="updateCartQty(${idx}, -1)">−</button>
-        <span class="ci-qty">${i.quantity}</span>
-        <button class="ci-btn" onclick="updateCartQty(${idx}, 1)">+</button>
+      <div class="cart-qty-controls">
+        <button class="cart-qty-btn" onclick="updateCartQty(${idx}, -1)">−</button>
+        <span class="cart-qty-value">${i.quantity}</span>
+        <button class="cart-qty-btn" onclick="updateCartQty(${idx}, 1)">+</button>
       </div>
-      <div class="ci-line">RM${(i.total_cents/100).toFixed(2)}</div>
+      <div class="cart-item-line">RM${(i.total_cents/100).toFixed(2)}</div>
     </div>`).join('');
   const html = `
     <div class="cart-panel" id="cart-panel">
-      <div style="margin-bottom:10px;font-weight:600;">Your Cart</div>
-      <div class="intent-hint">Adjust quantities before checking out</div>
+      <div class="cart-header">
+        <div class="cart-title">Your Cart</div>
+        <div class="cart-hint">Adjust quantities before checkout</div>
+      </div>
       ${rows}
       <div class="cart-total"><span>Total</span><span>RM${(totalCents/100).toFixed(2)}</span></div>
-      <div style="margin-top:14px;display:flex;gap:8px;">
-        <button class="btn-accept" onclick="confirmCart()" style="flex:1;">Checkout</button>
-        <button class="cart-remove" onclick="this.closest('.cart-panel').remove()">Cancel</button>
+      <div class="cart-actions">
+        <button class="cart-checkout-btn" onclick="confirmCart()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/></svg>
+          Checkout
+        </button>
+        <button class="cart-cancel-btn" onclick="this.closest('.cart-panel').remove()">Cancel</button>
       </div>
     </div>`;
   const existing = document.getElementById('cart-panel');
