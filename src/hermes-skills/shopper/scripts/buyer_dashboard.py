@@ -2518,7 +2518,7 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
   <div class="modal" tabindex="-1">
     <div class="modal-header">
       <div class="modal-title" id="orderModalTitle">Order Details <code id="modalOrderId"></code></div>
-      <button class="modal-close" id="modalCloseBtn" aria-label="Close order details">×</button>
+      <button class="modal-close" id="modalCloseBtn" aria-label="Close order details" onclick="hideOrderDetails()">×</button>
     </div>
     <div class="modal-body" id="modalBody">
       <div class="modal-section">
@@ -2788,6 +2788,66 @@ async function runDemoScenario(name) {
 }
 
 function renderCart(cart, totalCents, message, opts = {}) {
+  const bestOfferEl = document.getElementById('bestOfferPanel');
+  if (bestOfferEl) bestOfferEl.style.display = 'none';
+  pendingCart = cart;
+  if (!opts.skipSave) saveSessionState();
+
+  let rows = cart.map((i, idx) => `
+    <div class="cart-item" data-idx="${idx}">
+      <div class="cart-item-info">
+        <div class="cart-item-name">${escapeHtml(i.name)}</div>
+        <div class="cart-item-meta">RM${(i.unit_cents/100).toFixed(2)} each</div>
+      </div>
+      <div class="cart-qty-controls">
+        <button class="cart-qty-btn" onclick="updateCartQty(${idx}, -1)">−</button>
+        <span class="cart-qty-value">${i.quantity}</span>
+        <button class="cart-qty-btn" onclick="updateCartQty(${idx}, 1)">+</button>
+      </div>
+      <div class="cart-item-line">RM${(i.total_cents/100).toFixed(2)}</div>
+    </div>`).join('');
+
+  const cartHtml = `
+    <div class="cart-card" id="cart-panel">
+      <div class="cart-header">
+        <div class="cart-title">Your Cart</div>
+        <div class="cart-hint">Adjust quantities before checkout</div>
+      </div>
+      ${rows}
+      <div class="cart-total"><span>Total</span><span>RM${(totalCents/100).toFixed(2)}</span></div>
+      <div class="cart-actions">
+        <button class="cart-checkout-btn" onclick="confirmCart()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/></svg>
+          Checkout
+        </button>
+        <button class="cart-cancel-btn" onclick="clearCart()">Cancel</button>
+      </div>
+    </div>`;
+
+  const messageHtml = message
+    ? `<div class="msg-content">${md(message)}</div>${cartHtml}`
+    : cartHtml;
+
+  const existing = document.getElementById('cart-message');
+  if (existing) {
+    const bubble = existing.querySelector('.msg-bubble');
+    if (bubble) bubble.innerHTML = messageHtml;
+  } else {
+    const msg = document.createElement('div');
+    msg.id = 'cart-message';
+    msg.className = 'msg msg-agent';
+    msg.innerHTML = `<div class="msg-avatar"><svg><use href="#i-binoculars"/></svg></div><div class="msg-bubble">${messageHtml}</div>`;
+    chat.appendChild(msg);
+  }
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function clearCart() {
+  pendingCart = null;
+  const el = document.getElementById('cart-message');
+  if (el) el.remove();
+  saveSessionState();
+}) {
   const bestOfferEl = document.getElementById('bestOfferPanel');
   if (bestOfferEl) bestOfferEl.style.display = 'none';
   pendingCart = cart;
@@ -3113,7 +3173,7 @@ async function refreshRecentActivity() {
       const title = item.name || (o.merchant_name || 'Order');
       const total = o.total_amount != null ? 'RM' + (o.total_amount/100).toFixed(2) : '';
       const isNew = !seenOrderIds.has(o.id);
-      return `<div class="sb-activity-item${isNew ? ' new' : ''}" onclick="addOrderDetailsMessage('${o.id}')">
+      return `<div class="sb-activity-item${isNew ? ' new' : ''}" onclick="showOrderDetails('${o.id}')">
         <svg><use href="#i-check"/></svg>
         <div>
           <div class="sb-activity-title">${escapeHtml(title)} ${escapeHtml(total)}</div>
@@ -3783,8 +3843,25 @@ async function sendMessage() {
       return;
     }
 
-    pendingCart = d.cart;
-    renderCart(d.cart, d.total_cents, d.message);
+    const newItems = d.cart || [];
+    if (pendingCart && pendingCart.length > 0) {
+      // Merge new items into existing cart by name; increase quantity if present.
+      for (const it of newItems) {
+        const existing = pendingCart.find(p => p.name === it.name);
+        if (existing) {
+          existing.quantity += it.quantity || 1;
+          existing.total_cents = (existing.unit_cents || 0) * existing.quantity;
+        } else {
+          pendingCart.push(it);
+        }
+      }
+    } else {
+      pendingCart = newItems;
+    }
+    const mergedTotal = pendingCart.reduce((sum, it) => sum + (it.total_cents || 0), 0);
+    const itemCount = pendingCart.reduce((sum, it) => sum + (it.quantity || 1), 0);
+    const mergeMessage = `I updated your cart — you now have **${itemCount}** item${itemCount !== 1 ? 's' : ''} totaling **RM${(mergedTotal/100).toFixed(2)}**.`;
+    renderCart(pendingCart, mergedTotal, mergeMessage);
   } catch (err) {
     removeThinking(thinking);
     addHermesMessage(`<b>Error:</b> ${escapeHtml(err.message || String(err))}`);
