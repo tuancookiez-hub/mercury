@@ -832,10 +832,28 @@ def _confirm_cart(cart, sid):
             if oid:
                 _add_order_to_session(sid, oid)
         total = session.get("total_amount", sum(i.get("total_cents", 0) for i in cart))
-        warehouse_note = (f" (parent {parent_id}, {len(child_ids)} shipment{'' if len(child_ids)==1 else 's'})") if child_ids else ""
+        shipments = []
+        for child in child_orders:
+            items = []
+            for li in child.get("line_items", []):
+                qty = li.get("quantity", 1)
+                line_total = li.get("totals", [{}])[-1].get("amount", 0) if li.get("totals") else 0
+                unit_price = line_total / qty if qty > 0 else 0
+                items.append({
+                    "name": li.get("description") or li.get("name") or "",
+                    "quantity": qty,
+                    "unit_price_cents": unit_price,
+                    "line_total_cents": line_total
+                })
+            shipments.append({
+                "warehouse": child.get("warehouse", "default"),
+                "order_id": child.get("order_id", ""),
+                "total_cents": child.get("total_amount", 0),
+                "items": items
+            })
         _add_message_to_session(
             sid, "assistant",
-            f"Payment completed. 1 order across {len(warehouses)} warehouse{'' if len(warehouses)==1 else 's'}{warehouse_note}",
+            f"Payment completed. 1 order across {len(warehouses)} warehouse{'' if len(warehouses)==1 else 's'} (parent {parent_id}, {len(child_ids)} shipment{'' if len(child_ids)==1 else 's'})",
             order_id=parent_id,
         )
         return {
@@ -847,6 +865,7 @@ def _confirm_cart(cart, sid):
             "order_ids": order_ids,
             "order_count": len(order_ids),
             "total_cents": total,
+            "shipments": shipments,
             "message": f"Payment completed. 1 order totaling RM{total/100:.2f} split across {len(warehouses)} warehouse(s).",
         }
     except urllib.error.HTTPError as e:
@@ -1767,6 +1786,27 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
 .cart-row .name { flex: 1; }
 .cart-row .price { font-weight: 600; color: var(--green-soft); }
 .cart-total { display: flex; justify-content: space-between; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 14px; font-weight: 600; }
+
+/* === Confirmation success card === */
+.confirm-card { background: rgba(118,185,0,0.04); border: 1px solid rgba(118,185,0,0.2); border-radius: 6px; padding: 16px; margin-bottom: 4px; }
+.confirm-header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.confirm-icon { width: 28px; height: 28px; border-radius: 50%; background: var(--green); color: var(--bg-deep); display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; flex-shrink: 0; }
+.confirm-info { flex: 1; min-width: 0; }
+.confirm-title { font-size: 14px; font-weight: 600; color: var(--text); }
+.confirm-subtitle { font-size: 11px; color: var(--text-muted); font-family: var(--mono); margin-top: 2px; }
+.confirm-total { font-size: 18px; font-weight: 700; color: var(--green-soft); }
+.confirm-order-id { font-size: 10px; font-family: var(--mono); color: var(--text-muted); margin-bottom: 12px; }
+.shipments { border-top: 1px solid var(--border-soft); padding-top: 12px; }
+.shipment { padding: 10px 0; border-bottom: 1px solid var(--border-soft); }
+.shipment:last-child { border-bottom: none; padding-bottom: 0; }
+.shipment-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.shipment-warehouse { font-size: 11px; font-weight: 600; color: var(--text); }
+.shipment-meta { display: flex; align-items: center; gap: 8px; }
+.shipment-order-id { font-size: 9px; font-family: var(--mono); color: var(--text-muted); background: var(--bg-deep); padding: 2px 6px; border-radius: 3px; }
+.shipment-total { font-size: 11px; font-weight: 600; color: var(--green-soft); }
+.shipment-items { display: flex; flex-direction: column; gap: 4px; }
+.shipment-item { display: flex; justify-content: space-between; font-size: 12px; }
+.shipment-item-total { color: var(--text-muted); font-family: var(--mono); min-width: 60px; text-align: right; }
 
 /* === Conversation (the hero) === */
 .conversation { margin: 24px 40px 0; background: var(--bg-card); border: 1px solid var(--border-soft); border-radius: 4px; display: flex; flex-direction: column; flex: 0 0 auto; max-height: 50vh; }
@@ -2711,19 +2751,56 @@ async function confirmCart() {
       addHermesMessage(`<b>Payment failed:</b> ${escapeHtml(d.error || 'unknown')}`);
       return;
     }
-    addHermesMessage(md(d.message || 'Payment completed.'));
-    addActivity(`Paid ${d.order_count} order(s)`, formatTime());
-    setStep(4);
-    setTimeout(refreshPurchaseKpis, 400);
-    setTimeout(refreshOrderBook, 400);
+    
+    // Render the rich confirmation card
+    const shipments = d.shipments || [];
+    const shipmentsHTML = shipments.length > 0 ? shipments.map(s => {
+      const itemsHTML = s.items.map(item => 
+        `<div class="shipment-item">
+          <span>${escapeHtml(item.name)} × ${item.quantity}</span>
+          <span class="shipment-item-total">RM${(item.line_total_cents / 100).toFixed(2)}</span>
+        </div>`
+      ).join('');
+      
+      return `
+        <div class="shipment">
+          <div class="shipment-header">
+            <span class="shipment-warehouse">📦 ${escapeHtml(s.warehouse)}</span>
+            <div class="shipment-meta">
+              <span class="shipment-order-id">${escapeHtml(s.order_id)}</span>
+              <span class="shipment-total">RM${(s.total_cents / 100).toFixed(2)}</span>
+            </div>
+          </div>
+          <div class="shipment-items">${itemsHTML}</div>
+        </div>
+      `;
+    }).join('') : '';
+    
+    const confirmHTML = `
+      <div class="confirm-card">
+        <div class="confirm-header">
+          <div class="confirm-icon">✓</div>
+          <div class="confirm-info">
+            <div class="confirm-title">Order Confirmed</div>
+            <div class="confirm-subtitle">${d.warehouse_count} shipment${d.warehouse_count !== 1 ? 's' : ''} • ${d.order_count - 1} child order${d.order_count - 1 !== 1 ? 's' : ''}</div>
+          </div>
+          <div class="confirm-total">RM${(d.total_cents / 100).toFixed(2)}</div>
+        </div>
+        <div class="confirm-order-id">Order ID: ${escapeHtml(d.parent_order_id)}</div>
+        ${shipmentsHTML.length > 0 ? `<div class="shipments">${shipmentsHTML}</div>` : ''}
+      </div>
+    `;
+    
+    addHermesMessage(confirmHTML);
+    addActivity(`Confirmed order ${d.parent_order_id}`, formatTime());
+    refreshOrderBook();
+    
   } catch (err) {
     if (spinner.parentNode) chat.removeChild(spinner);
-    addHermesMessage(`<b>Error:</b> ${escapeHtml(err.message || String(err))}`);
+    showToast('Payment request failed', 'error');
   } finally {
     isRunning = false;
     sendBtn.disabled = false;
-    chatInput.focus();
-    pendingCart = null;
   }
 }
 
@@ -2841,7 +2918,6 @@ function resetRoute() {
   const line = document.getElementById('routeLine');
   if (line) line.style.width = '0%';
 }
-function setCardText(id, text) { const el = document.getElementById(id); if (el) el.textContent = text; }
 
 function addActivity(title, time) {
   const feed = document.getElementById('activityFeed');
@@ -3519,6 +3595,7 @@ function parseIntentFromQuery(q) {
     out.merchant = who === 'bob' ? "Nous Market" : "Nous Market";
   } else if (/\bbob\b/i.test(text)) {
     out.merchant = "Nous Market";
+  }
   // Max price: under/below/less than/max/at most/≤/<= RM X  OR  rm X  OR  $X.
   // Capture the FULL match string so we can subtract it before hunting for quantity.
   const priceRegex = /(?:under|below|less\s+than|max(?:\s+price)?|at\s+most|budget|≤|<=)\s*(?:rm|myr|\$)?\s*[0-9]+(?:\.[0-9]+)?|\b(?:rm|myr|\$)\s*[0-9]+(?:\.[0-9]+)?/i;
