@@ -2500,16 +2500,6 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
           </div>
         </div>
       </div>
-
-      <div class="orderbook" id="orderbook">
-        <div class="orderbook-header">
-          <div class="orderbook-title">Order Book</div>
-          <div class="orderbook-count" id="orderbookCount">— orders</div>
-        </div>
-        <div class="orderbook-grid" id="orderbookGrid">
-          <div class="orderbook-empty">No orders yet. Confirm an offer to see it here.</div>
-        </div>
-      </div>
     </div>
   </div>
 
@@ -2525,43 +2515,11 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
     </div>
 
     <div class="rs-section">
-      <div class="rs-title">Quick Settings</div>
-      <div class="setting settings-clickable" data-setting-row="spending">
-        <div><div class="setting-label">Daily Spend Cap</div><div class="setting-sub" id="sidebarSubSpending">No limit</div></div>
-        <div class="setting-arrow" aria-hidden="true">›</div>
-      </div>
-      <div class="setting settings-clickable" data-setting-row="sellers">
-        <div><div class="setting-label">Preferred Seller</div><div class="setting-sub" id="sidebarSubSellers">Any trusted seller</div></div>
-        <div class="setting-arrow" aria-hidden="true">›</div>
-      </div>
-      <div class="setting settings-clickable" data-setting-row="autoNegotiate">
-        <div><div class="setting-label">Auto-Negotiate</div><div class="setting-sub" id="sidebarSubAuto">Off — accept at quoted price</div></div>
-        <div class="toggle" id="sidebarAutoToggle" role="switch" aria-checked="false" aria-label="Auto-Negotiate" tabindex="0"></div>
-      </div>
-    </div>
-
-    <div class="rs-section">
       <div class="rs-title">Recent Activity</div>
       <div id="activityFeed">
         <div class="act-row">
-          <div class="act-icon done"><svg><use href="#i-check"/></svg></div>
-          <div class="act-content"><div class="act-title">Message received from you</div><div class="act-time">10:31 AM</div></div>
-        </div>
-        <div class="act-row">
-          <div class="act-icon done"><svg><use href="#i-check"/></svg></div>
-          <div class="act-content"><div class="act-title">Intent extracted</div><div class="act-time">10:31 AM</div></div>
-        </div>
-        <div class="act-row">
-          <div class="act-icon done"><svg><use href="#i-check"/></svg></div>
-          <div class="act-content"><div class="act-title">Qualified seller ACPs</div><div class="act-time">10:31 AM</div></div>
-        </div>
-        <div class="act-row">
           <div class="act-icon"><svg><use href="#i-check"/></svg></div>
-          <div class="act-content"><div class="act-title">Best offer identified</div><div class="act-time">10:32 AM</div></div>
-        </div>
-        <div class="act-row">
-          <div class="act-icon"><svg><use href="#i-check"/></svg></div>
-          <div class="act-content"><div class="act-title">Channel secured</div><div class="act-time">10:32 AM</div></div>
+          <div class="act-content"><div class="act-title">Ready to help you shop</div><div class="act-time">Now</div></div>
         </div>
       </div>
     </div>
