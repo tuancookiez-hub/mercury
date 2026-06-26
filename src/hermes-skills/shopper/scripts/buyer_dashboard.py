@@ -2460,7 +2460,7 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
     </div>
 
     <div class="center-body">
-      <div class="lower-cards">
+      <div class="lower-cards" style="display:none">
         <div class="card card-intent">
           <div class="card-header">
             <div class="card-header-left">
