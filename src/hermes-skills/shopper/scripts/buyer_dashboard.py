@@ -1894,8 +1894,8 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
   width: 100%;
   height: 100%;
   display: block;
-  opacity: 0.45;
-  filter: saturate(0.75);
+  opacity: 0.65;
+  filter: saturate(0.85);
 }
 @keyframes veilShift {
   0% { filter: hue-rotate(0deg); transform: scale(1); }
@@ -4257,14 +4257,18 @@ void main(){
 
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   function resize() {
-    const w = canvas.parentElement.clientWidth;
-    const h = canvas.parentElement.clientHeight;
-    canvas.width = w * dpr;
-    canvas.height = h * dpr;
+    const w = window.innerWidth || canvas.parentElement.clientWidth || 1;
+    const h = window.innerHeight || canvas.parentElement.clientHeight || 1;
+    canvas.width = Math.floor(w * dpr);
+    canvas.height = Math.floor(h * dpr);
+    canvas.style.width = w + 'px';
+    canvas.style.height = h + 'px';
     gl.viewport(0, 0, canvas.width, canvas.height);
   }
   window.addEventListener('resize', resize);
-  resize();
+  if (document.readyState === 'complete') { resize(); }
+  else { window.addEventListener('load', resize); }
+  setTimeout(resize, 100);
 
   const start = performance.now();
   const cfg = { hueShift: 51, noiseIntensity: 0.04, scanlineIntensity: 0.04, scanlineFrequency: 0.5, speed: 0.5, warpAmount: 0.04 };
