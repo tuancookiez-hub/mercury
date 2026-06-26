@@ -1932,6 +1932,17 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
 .sb-env { margin-top: auto; padding: 18px 20px; border-top: 1px solid var(--border-soft); font-size: 11px; color: var(--text-muted); }
 .env-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
 .env-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 6px rgba(118,185,0,0.4); }
+.sb-session-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb-session-item.active { background: rgba(118, 185, 0, 0.14); color: var(--green); border-left: 2px solid var(--green); }
+.sb-recent-activity { padding: 0 12px 12px; }
+.sb-activity-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 2px; cursor: pointer; color: var(--text-dim); font-size: 12px; transition: background .12s; }
+.sb-activity-item:hover { background: rgba(118,185,0,0.08); color: var(--text); }
+.sb-activity-item.new { position: relative; }
+.sb-activity-item.new::before { content: ''; position: absolute; left: 2px; top: 50%; transform: translateY(-50%); width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 6px rgba(118,185,0,0.5); }
+.sb-activity-item svg { width: 16px; height: 16px; flex-shrink: 0; }
+.sb-activity-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb-activity-meta { font-size: 10px; color: var(--text-muted); }
+.sb-activity-empty { padding: 8px 10px; font-size: 12px; color: var(--text-muted); }
 .sb-version { margin-top: 10px; font-size: 10px; color: var(--text-muted); opacity: 0.7; line-height: 1.5; }
 
 /* === Center === */
@@ -2031,6 +2042,16 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
 .msg-reactions { display: flex; gap: 4px; margin-top: 10px; opacity: 0.5; }
 .msg-reactions button { background: transparent; border: 1px solid var(--border); color: var(--text-dim); padding: 3px 6px; border-radius: 3px; cursor: pointer; }
 .msg-reactions button:hover { color: var(--text); border-color: var(--text-dim); }
+
+.confirm-actions { margin-top: 12px; }
+.btn-view-order { background: var(--bg-deep); border: 1px solid var(--border); color: var(--text); padding: 8px 14px; border-radius: 3px; cursor: pointer; font-size: 12px; font-weight: 500; transition: all .12s; }
+.btn-view-order:hover { border-color: var(--green); color: var(--green); }
+
+.order-detail-items { margin: 16px 0; }
+.order-items-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.order-items-table th { text-align: left; padding: 8px 10px; background: var(--bg-card); color: var(--text-dim); font-weight: 600; text-transform: uppercase; font-size: 10px; letter-spacing: 0.5px; }
+.order-items-table td { padding: 8px 10px; border-bottom: 1px solid var(--border-soft); color: var(--text); }
+.order-items-table tr:last-child td { border-bottom: none; }
 
 /* === Markdown rendering (md()) inside chat messages === */
 .msg-content .md { color: var(--text); }
@@ -2414,6 +2435,11 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
     </div>
     <div class="sb-nav-item active" data-action="new" tabindex="0" role="button"><svg><use href="#i-buy"/></svg> New Chat</div>
 
+    <div class="sb-section">Activity</div>
+    <div id="recentActivityList" class="sb-recent-activity">
+      <div class="sb-activity-empty">No orders yet</div>
+    </div>
+
     <div class="sb-section">History</div>
     <div class="sb-nav-item" data-action="history" tabindex="0" role="button"><svg><use href="#i-history"/></svg> All Sessions</div>
     <div class="sb-nav-item" data-action="orders" tabindex="0" role="button"><svg><use href="#i-overview"/></svg> Orders</div>
@@ -2792,6 +2818,8 @@ async function runDemoScenario(name) {
 function renderCart(cart, totalCents, message) {
   const bestOfferEl = document.getElementById('bestOfferPanel');
   if (bestOfferEl) bestOfferEl.style.display = 'none';
+  pendingCart = cart;
+  saveSessionState();
   let rows = cart.map((i, idx) => `
     <div class="cart-item" data-idx="${idx}">
       <div class="cart-item-info">
@@ -2837,6 +2865,7 @@ function updateCartQty(idx, delta) {
   item.total_cents = item.unit_cents * newQty;
   const total = pendingCart.reduce((sum, it) => sum + (it.total_cents || 0), 0);
   renderCart(pendingCart, total, null);
+  saveSessionState();
 }
 
 async function confirmCart() {
@@ -2889,6 +2918,21 @@ async function confirmCart() {
     addHermesMessage(confirmHTML);
     addActivity(`Confirmed order ${d.parent_order_id}`, formatTime());
     pendingCart = null;
+    // Persist completed order so it survives a session resume.
+    const orderMeta = {
+      lastOrder: {
+        id: d.parent_order_id,
+        total_cents: d.total_cents,
+        items: allItems
+      }
+    };
+    try {
+      await fetch('/api/sessions/' + currentSessionId, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ metadata_patch: orderMeta })
+      });
+    } catch (e) {}
     const cartPanel = document.getElementById('cart-panel');
     if (cartPanel) cartPanel.remove();
     refreshOrderBook();
@@ -3038,7 +3082,8 @@ async function refreshRecentSessions() {
       return;
     }
     container.innerHTML = sessions.map(s => {
-      return `<div class="sb-session-item" onclick="loadSession('${s.id}')">
+      const active = s.id === currentSessionId ? ' active' : '';
+      return `<div class="sb-session-item${active}" onclick="loadSession('${s.id}')">
         <svg><use href="#i-logs"/></svg>
         <div class="sb-session-title">${escapeHtml(s.title || 'New Session')}</div>
       </div>`;
@@ -3046,6 +3091,43 @@ async function refreshRecentSessions() {
   } catch (e) {
     container.innerHTML = '<div class="sb-session-empty">No recent sessions</div>';
   }
+}
+
+let seenOrderIds = new Set();
+let activityOrders = [];
+async function refreshRecentActivity() {
+  const container = document.getElementById('recentActivityList');
+  if (!container) return;
+  try {
+    const r = await fetch('/api/orders');
+    const d = await r.json();
+    const orders = (d.orders || []).slice(0, 5);
+    if (orders.length === 0) {
+      container.innerHTML = '<div class="sb-activity-empty">No orders yet</div>';
+      return;
+    }
+    activityOrders = orders;
+    container.innerHTML = orders.map(o => {
+      const item = (o.line_items && o.line_items[0]) || {};
+      const title = item.name || (o.merchant_name || 'Order');
+      const total = o.total_amount != null ? 'RM' + (o.total_amount/100).toFixed(2) : '';
+      const isNew = !seenOrderIds.has(o.id);
+      return `<div class="sb-activity-item${isNew ? ' new' : ''}" onclick="showOrderDetails('${o.id}')">
+        <svg><use href="#i-check"/></svg>
+        <div>
+          <div class="sb-activity-title">${escapeHtml(title)} ${escapeHtml(total)}</div>
+          <div class="sb-activity-meta">${escapeHtml(o.id)} · ${escapeHtml(o.status || 'pending')}</div>
+        </div>
+      </div>`;
+    }).join('');
+  } catch (e) {
+    container.innerHTML = '<div class="sb-activity-empty">No orders yet</div>';
+  }
+}
+
+function markActivitySeen() {
+  activityOrders.forEach(o => seenOrderIds.add(o.id));
+  refreshRecentActivity();
 }
 async function refreshKpis() {
   try {
@@ -3140,6 +3222,7 @@ async function refreshOrderBook() {
 // === Session management ===
 function startNewSession() {
   currentSessionId = '';
+  pendingCart = null;
   chat.innerHTML = '';
   // Re-add the welcome message
   const welcome = document.createElement('div');
@@ -3151,6 +3234,7 @@ function startNewSession() {
   chatInput.focus();
   // Switch back to Buy view if in History
   showBuyView();
+  refreshRecentSessions();
 }
 
 async function showHistoryView() {
@@ -3203,11 +3287,11 @@ async function showHistoryView() {
   }
 }
 
-function setPageTitle(html) {
+function setPageTitle(html, showSub = true) {
   const title = document.getElementById('pageTitle');
   if (title) title.innerHTML = html;
   const sub = document.querySelector('.center-sub');
-  if (sub) sub.style.display = '';
+  if (sub) sub.style.display = showSub ? '' : 'none';
 }
 
 function showBuyView() {
@@ -3250,9 +3334,57 @@ async function loadSession(sid) {
     }
     // Switch back to Buy view
     showBuyView();
+    // Restore session title in header
+    const title = s.title || 'New Session';
+    setPageTitle(escapeHtml(title), false);
+    // Restore cart or confirmation state from metadata
+    restoreSessionState(s);
+    refreshRecentSessions();
     showToast('Session resumed — ' + s.messages.length + ' messages loaded', 'info');
   } catch (e) {
     showToast('Failed to load session: ' + e.message, 'error');
+  }
+}
+
+async function saveSessionState() {
+  if (!currentSessionId) return;
+  const meta = {};
+  if (pendingCart) {
+    meta.pendingCart = pendingCart;
+  }
+  try {
+    await fetch('/api/sessions/' + currentSessionId, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ metadata_patch: meta })
+    });
+  } catch (e) {}
+}
+
+function restoreSessionState(s) {
+  const meta = s.metadata || {};
+  if (meta.pendingCart) {
+    pendingCart = meta.pendingCart;
+    const total = pendingCart.reduce((sum, it) => sum + (it.total_cents || 0), 0);
+    renderCart(pendingCart, total, meta.pendingCartMessage || 'Your cart is ready.');
+  } else if (meta.lastOrder) {
+    const order = meta.lastOrder;
+    const items = order.items || [];
+    const itemCount = items.reduce((sum, i) => sum + (i.quantity || 1), 0);
+    const itemsHTML = items.map(item =>
+      `<div class="confirm-item"><span>${escapeHtml(item.name)} × ${item.quantity}</span><span class="confirm-item-total">RM${(item.line_total_cents / 100).toFixed(2)}</span></div>`
+    ).join('');
+    addHermesMessage(`
+      <div class="confirm-card">
+        <div class="confirm-header">
+          <div class="confirm-icon">✓</div>
+          <div class="confirm-info"><div class="confirm-title">Order Confirmed</div><div class="confirm-subtitle">${itemCount} item${itemCount !== 1 ? 's' : ''}</div></div>
+          <div class="confirm-total">RM${(order.total_cents / 100).toFixed(2)}</div>
+        </div>
+        <div class="confirm-order-id">Order ${escapeHtml(order.id)}</div>
+        ${items.length > 0 ? `<div class="confirm-items">${itemsHTML}</div>` : ''}
+        <div class="confirm-actions"><button class="btn-view-order" onclick="showOrderDetails('${order.id}')">View order details →</button></div>
+      </div>`);
   }
 }
 
@@ -3424,16 +3556,19 @@ async function showOrderDetailPage(orderId) {
       return;
     }
     const o = d.order;
-    const item = (o.line_items && o.line_items[0]) || {};
     const pay = o.payment || {};
-    const total = o.total_amount != null ? 'RM' + (o.total_amount / 100).toFixed(2) : '—';
-    const unitPrice = item.unit_amount != null ? 'RM' + (item.unit_amount / 100).toFixed(2) : '—';
+    const total = o.total_amount != null ? 'RM' + (o.total_amount/100).toFixed(2) : '—';
     const status = o.status || '—';
     const dt = o.created_at ? new Date(o.created_at * 1000).toLocaleString() : '—';
+    const items = o.line_items || [];
+
+    const itemsHtml = items.length > 0
+      ? `<div class="order-detail-items"><table class="order-items-table"><thead><tr><th>Item</th><th>Qty</th><th>Unit</th><th>Total</th></tr></thead><tbody>${items.map(i => `<tr><td>${escapeHtml(i.name || '—')}</td><td>${escapeHtml(String(i.quantity || 1))}</td><td>${i.unit_amount != null ? 'RM' + (i.unit_amount/100).toFixed(2) : '—'}</td><td>${i.line_total_cents != null ? 'RM' + (i.line_total_cents/100).toFixed(2) : '—'}</td></tr>`).join('')}</tbody></table></div>`
+      : '';
 
     // Build cancel/auto-charged section
     let actionsHtml = '';
-    if (status === 'pending') {
+    if (status.toLowerCase() === 'pending') {
       actionsHtml = `<div class="order-detail-actions"><button onclick="cancelOrder('${o.id}')" style="background:rgba(255,80,80,0.12);color:#ff6b6b;border:1px solid rgba(255,80,80,0.3);padding:8px 16px;border-radius:6px;cursor:pointer;font-weight:600;font-size:12px;">Cancel this order</button></div>`;
     } else if (pay.status === 'succeeded') {
       actionsHtml = `<div class="order-detail-actions"><div class="policy-badge allowed">⚡ Instant Payment — charged via Stripe (test mode). For refunds, ask NemoHermes in chat.</div></div>`;
@@ -3446,7 +3581,6 @@ async function showOrderDetailPage(orderId) {
           <div class="order-detail-kv">
             <div class="k">Status</div><div class="v"><span class="order-status ${status.toLowerCase()}">${escapeHtml(status)}</span></div>
             <div class="k">Merchant</div><div class="v">${escapeHtml(o.merchant_name || o.merchant_id || '—')}</div>
-            <div class="k">Items</div><div class="v">${escapeHtml((o.line_items || []).map(i => `${i.name} ×${i.quantity}`).join(', ') || '—')}</div>
             <div class="k">Total</div><div class="v" style="color:var(--green-soft);font-weight:600">${escapeHtml(total)}</div>
             <div class="k">Created</div><div class="v">${escapeHtml(dt)}</div>
           </div>
@@ -3458,12 +3592,12 @@ async function showOrderDetailPage(orderId) {
             <div class="k">Status</div><div class="v">${escapeHtml(pay.status || '—')}</div>
             <div class="k">Environment</div><div class="v">${escapeHtml(pay.environment || '—')}</div>
             <div class="k">Method</div><div class="v">${escapeHtml(pay.payment_method || '—')}</div>
-            <div class="k">Stripe PI</div><div class="v" style="font-family:'IBM Plex Mono',monospace;font-size:11px">${escapeHtml(pay.stripe_payment_intent_id || '—')}</div>
           </div>
         </div>
       </div>
+      ${itemsHtml}
       ${actionsHtml}
-      ${childrenHtml}
+      
       <div class="order-detail-audit" id="orderDetailAudit"><div class="order-detail-section-title">Audit Report</div><div style="color:var(--text-muted);font-size:12px">Loading audit...</div></div>
     `;
 
@@ -3518,7 +3652,8 @@ function downloadAudit(orderId) {
 // Track active nav item
 function setActiveNav(action) {
   document.querySelectorAll('.sb-nav-item').forEach(el => {
-    el.classList.toggle('active', el.dataset.action === action);
+    el.classList.remove('active');
+    if (el.dataset.action === action) el.classList.add('active');
   });
 }
 
@@ -3891,6 +4026,8 @@ chatInput.focus();
 refreshKpis();
 refreshPurchaseKpis();
 refreshRecentSessions();
+refreshRecentActivity();
+setInterval(refreshRecentActivity, 10000);
 // P1: periodic refresh so KPIs and activity stay current without a manual reload.
 setInterval(refreshKpis, 10000);
 setInterval(refreshPurchaseKpis, 10000);
@@ -3925,22 +4062,21 @@ async function showOrderDetails(orderId) {
       return;
     }
     const o = d.order;
-    const item = (o.line_items && o.line_items[0]) || {};
+    const pay = o.payment || {};
     const total = (o.total_amount != null) ? `RM${(o.total_amount/100).toFixed(2)}` : '—';
+    const items = o.line_items || [];
+    const itemsHtml = items.length > 0
+      ? `<div style="margin:12px 0"><div class="modal-section-title">Items</div><div class="modal-kv">${items.map(i => `<div class="k">${escapeHtml(i.name || '—')} × ${escapeHtml(String(i.quantity || 1))}</div><div class="v">${i.line_total_cents != null ? 'RM' + (i.line_total_cents/100).toFixed(2) : '—'}</div>`).join('')}</div></div>`
+      : '';
     summaryEl.innerHTML = [
       ['Status',     `<span class="v">${escapeHtml(o.status || '—')}</span>`],
       ['Merchant',   `<span class="v">${escapeHtml(o.merchant_name || o.merchant_id || '—')}</span>`],
-      ['Product',    `<span class="v">${escapeHtml(item.name || '—')}</span>`],
-      ['Variant',    `<span class="v">${escapeHtml(item.variant_id || '—')}</span>`],
-      ['Quantity',   `<span class="v">${escapeHtml(String(item.quantity || 1))}</span>`],
-      ['Unit Price', `<span class="v">${item.unit_amount != null ? 'RM' + (item.unit_amount/100).toFixed(2) : '—'}</span>`],
+      ['Items',      `<span class="v">${escapeHtml(items.map(i => `${i.name} ×${i.quantity}`).join(', ') || '—')}</span>`],
       ['Total',      `<span class="v green">${escapeHtml(total)}</span>`],
-      ['Currency',   `<span class="v">${escapeHtml(o.currency || '—')}</span>`],
       ['Created',    `<span class="v">${escapeHtml(formatOrderTime(o.created_at) + '  ' + new Date((o.created_at||0)*1000).toLocaleDateString())}</span>`],
-    ].map(([k, v]) => `<div class="k">${escapeHtml(k)}</div>${v}`).join('');
+    ].map(([k, v]) => `<div class="k">${escapeHtml(k)}</div>${v}`).join('') + itemsHtml;
 
     // Show cancel or auto-charged section based on status
-    const pay = o.payment || {};
     const orderStatus = (o.status || '').toLowerCase();
     const paymentMode = pay.payment_mode || (pay.status === 'succeeded' ? 'auto_pay' : '');
     if (orderStatus === 'pending' && cancelSec) {
