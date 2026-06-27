@@ -609,6 +609,14 @@ def fetch_acp_health(port):
         return {"error": "health_fetch_failed", "detail": str(e)[:300]}
 
 
+def fetch_fulfillment(port):
+    try:
+        with _urllib_request.urlopen(f"http://127.0.0.1:{port}/acp/fulfillment", timeout=10) as r:
+            return json.loads(r.read())
+    except Exception as e:
+        return {"fulfillment": [], "error": str(e)[:200]}
+
+
 def fetch_merchant_status(merchant_id, port):
     """Fetch status directly from the merchant ACP server on the host loopback."""
     try:
@@ -1273,6 +1281,10 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
 .ro-stripe .stripe-ok { color: var(--green-bright); font-weight: 600; font-family: var(--sans); }
 .ro-stripe a { color: var(--green-soft); text-decoration: none; border-bottom: 1px dotted var(--green-soft); }
 .ro-stripe a:hover { color: var(--green-bright); }
+.ship-pipeline { display: flex; flex-wrap: wrap; gap: 4px; }
+.ship-step { font-size: 9px; text-transform: uppercase; padding: 2px 6px; border-radius: 4px; border: 1px solid var(--border); color: var(--text-muted); }
+.ship-step.done { border-color: rgba(118,185,0,0.5); color: var(--green-soft); background: rgba(118,185,0,0.08); }
+
 .stripe-proof-banner { margin-bottom: 10px; padding: 10px 12px; background: rgba(118,185,0,0.08); border: 1px solid rgba(118,185,0,0.35); border-radius: 8px; font-size: 11px; line-height: 1.5; }
 .stripe-proof-banner strong { color: var(--green-bright); }
 .stripe-proof-banner a { color: var(--green-soft); font-weight: 600; }
@@ -1551,6 +1563,7 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
     <div class="sb-section">Navigation</div>
     <div class="sb-nav-item" data-nav="overview"><svg><use href="#i-store"/></svg> Overview</div>
     <div class="sb-nav-item" data-nav="orders"><svg><use href="#i-orders"/></svg> Orders</div>
+    <div class="sb-nav-item" data-nav="shipping"><svg><use href="#i-box"/></svg> Shipping</div>
     <div class="sb-nav-item" data-nav="inventory"><svg><use href="#i-box"/></svg> Inventory</div>
     <div class="sb-nav-item" data-nav="analytics"><svg><use href="#i-chart"/></svg> Analytics</div>
     <div class="sb-nav-item" data-nav="companies"><svg><use href="#i-store"/></svg> Companies</div>
@@ -1592,7 +1605,7 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
     <div id="lowStockBanner" class="low-stock-banner" style="display:none">
       <span class="lsb-icon">⚠</span>
       <span id="lowStockText"></span>
-      <button class="nd-btn" onclick="openNavDrawer('inventory')">Review inventory</button>
+      <button class="nd-btn" onclick="openNavDrawer('inventory')">Restock</button><button class="nd-btn" onclick="openNavDrawer('shipping')">Shipping</button>
     </div>
 
     <div class="chat-panel">
@@ -1603,21 +1616,6 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
           <button class="role-pill" id="history-btn" type="button" title="Open past chat sessions" style="font-size:11px">
             <span style="opacity:.7">▤</span> History
           </button>
-          <div id="role-pill-wrap" style="position:relative">
-            <button class="role-pill" id="role-pill" type="button" title="Switch acting role">
-              <span class="role-dot role-badge-indigo" id="role-dot"></span>
-              <span class="role-name" id="role-name">Owner</span>
-              <span class="role-caret">▾</span>
-            </button>
-            <div class="role-popover" id="role-popover">
-              <div class="rp-section">Acting as</div>
-              <input id="role-name-input" placeholder="Your name" maxlength="40" />
-              <div class="rp-item" data-role="Owner"><span class="role-dot role-badge-indigo"></span> Owner</div>
-              <div class="rp-item" data-role="Admin"><span class="role-dot role-badge-teal"></span> Admin</div>
-              <div class="rp-item" data-role="Staff"><span class="role-dot role-badge-slate"></span> Staff</div>
-              <div class="rp-item" data-role="Auditor"><span class="role-dot role-badge-amber"></span> Auditor <span style="font-size:10px;color:var(--text-muted);margin-left:6px">read-only</span></div>
-            </div>
-          </div>
           <div class="chat-status"><span class="dot"></span> LIVE</div>
         </div>
       </div>
@@ -2646,72 +2644,7 @@ async function loadAudit() {
   } catch (e) { console.error('audit', e); }
 }
 
-// === Role pill + actor ===
-async function loadActor() {
-  try {
-    const r = await fetch('/api/actor');
-    if (!r.ok) return;
-    const a = await r.json();
-    applyActorToUI(a);
-  } catch (e) {}
-}
-function applyActorToUI(a) {
-  if (!a) return;
-  const name = a.name || 'Owner';
-  const role = a.role || 'Owner';
-  const color = ROLE_COLORS[role] || 'indigo';
-  const dot = document.getElementById('role-dot');
-  const lbl = document.getElementById('role-name');
-  if (dot) { dot.className = 'role-dot role-badge-' + color; }
-  if (lbl) { lbl.textContent = role; }
-  // Update popover active state + name input.
-  document.querySelectorAll('#role-popover .rp-item').forEach(it => {
-    it.classList.toggle('active', it.dataset.role === role);
-  });
-  const inp = document.getElementById('role-name-input');
-  if (inp && document.activeElement !== inp) inp.value = name;
-}
-async function saveActor(name, role) {
-  try {
-    const r = await fetch('/api/actor', {
-      method: 'POST', headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({ name, role })
-    });
-    if (!r.ok) return;
-    const a = await r.json();
-    applyActorToUI(a);
-    // Refresh audit so the new actor shows up immediately.
-    loadAudit();
-  } catch (e) { console.error('actor', e); }
-}
-document.getElementById('role-pill')?.addEventListener('click', (e) => {
-  e.stopPropagation();
-  document.getElementById('role-popover')?.classList.toggle('open');
-});
-document.addEventListener('click', (e) => {
-  const pop = document.getElementById('role-popover');
-  const wrap = document.getElementById('role-pill-wrap');
-  if (pop && pop.classList.contains('open') && wrap && !wrap.contains(e.target)) {
-    pop.classList.remove('open');
-  }
-});
-document.querySelectorAll('#role-popover .rp-item').forEach(it => {
-  it.addEventListener('click', () => {
-    const role = it.dataset.role;
-    const nameVal = document.getElementById('role-name-input')?.value || '';
-    saveActor(nameVal, role);
-    document.getElementById('role-popover')?.classList.remove('open');
-  });
-});
-document.getElementById('role-name-input')?.addEventListener('change', (e) => {
-  // Update only the name; keep current role.
-  const cur = document.querySelector('#role-popover .rp-item.active');
-  const role = cur ? cur.dataset.role : 'Owner';
-  saveActor(e.target.value, role);
-});
-
 // === Initial hydration + periodic refresh ===
-try { loadActor(); } catch(e) { console.error('init loadActor', e); }
 try { loadAudit(); } catch(e) { console.error('init loadAudit', e); }
 try { renderSavedViews(); } catch(e) { console.error('init renderSavedViews', e); }
 try { setInterval(loadAudit, 5000); } catch(e) { console.error('init setInterval', e); }
@@ -2756,6 +2689,7 @@ async function openNavDrawer(view) {
   if (!modal) return;
   const config = {
     orders:    { title: 'Orders',    sub: 'All confirmed and pending orders — click any row to view detail', exportable: true },
+    shipping:  { title: 'Shipping',  sub: 'Warehouse child orders — advance picking → packed → shipped → delivered', exportable: false },
     inventory: { title: 'Inventory', sub: 'Per-SKU stock levels with low-stock alerts', exportable: true },
     analytics: { title: 'Analytics', sub: 'Revenue trends, top products, and channel performance', exportable: true },
     settings:  { title: 'Settings',  sub: 'Store configuration, payment, and integrations', exportable: false },
@@ -2770,6 +2704,7 @@ async function openNavDrawer(view) {
   modal.style.display = 'flex';
   try {
     if (view === 'orders') await renderOrdersDrawer(bodyEl);
+    else if (view === 'shipping') await renderShippingDrawer(bodyEl);
     else if (view === 'inventory') await renderInventoryDrawer(bodyEl);
     else if (view === 'companies') await renderCompaniesDrawer(bodyEl);
     else if (view === 'analytics') await renderAnalyticsDrawer(bodyEl);
@@ -2900,56 +2835,151 @@ async function bulkCancelSelected() {
   setTimeout(() => openNavDrawer('orders'), 300);
 }
 
-async function renderInventoryDrawer(bodyEl) {
-  const r = await fetch(`/api/products?merchant=${currentMerchant}&port=${currentPort}`);
+
+async function advanceFulfillment(orderId, btn) {
+  if (!orderId) return;
+  if (btn) { btn.disabled = true; btn.textContent = '…'; }
+  try {
+    const r = await fetch(`/api/order/${encodeURIComponent(orderId)}/fulfillment_status`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: 'advance', merchant_id: currentMerchant }),
+    });
+    const d = await r.json();
+    if (r.ok) {
+      showToast(`${orderId} → ${d.fulfillment_status}`, 'success');
+      if (_navCurrentView === 'shipping') await renderShippingDrawer(document.getElementById('navDrawerBody'));
+      loadRecentOrders();
+    } else {
+      showToast(d.error || 'Advance failed', 'error');
+    }
+  } catch (e) {
+    showToast(e.message || 'Network error', 'error');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = 'Advance'; }
+  }
+}
+
+async function restockVariant(variantId, addQty, btn) {
+  if (!variantId) return;
+  const qty = parseInt(addQty, 10) || 50;
+  if (btn) { btn.disabled = true; }
+  try {
+    const r = await fetch('/api/inventory/restock', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ variant_id: variantId, add_qty: qty, port: currentPort }),
+    });
+    const d = await r.json();
+    if (r.ok && d.success) {
+      showToast(`Restocked ${d.product_title || variantId} (+${qty} → ${d.new_stock})`, 'success');
+      if (_navCurrentView === 'inventory') await renderInventoryDrawer(document.getElementById('navDrawerBody'));
+      loadLowStock();
+      loadStats();
+    } else {
+      showToast(d.error || d.detail || 'Restock failed', 'error');
+    }
+  } catch (e) {
+    showToast(e.message || 'Restock failed', 'error');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function renderShippingDrawer(bodyEl) {
+  const r = await fetch(`/api/fulfillment?port=${currentPort}`);
   const d = await r.json();
-  const products = d.products || [];
-  if (products.length === 0) {
-    bodyEl.innerHTML = '<div class="empty-cta">No products loaded.<div class="empty-btn" onclick="sendChatPrompt(&quot;list my products&quot;)">List via chat</div></div>';
+  let items = (d.fulfillment || []).filter(x => x.parent_order_id);
+  if (items.length === 0) {
+    bodyEl.innerHTML = '<div class="empty-cta">No warehouse shipments yet.<div class="empty-btn" onclick="sendChatPrompt(&quot;show recent orders&quot;)">Check orders</div></div>';
     return;
   }
-  let totalStock = 0, lowCount = 0, outCount = 0;
-  const rows = products.map(p => {
-    const variants = p.variants || [];
-    const stock = variants.reduce((s, v) => {
-      const av = v.availability || {};
-      if (av.available === false) return s;
-      if (typeof av.stock === 'number') return s + av.stock;
-      if (typeof v.stock === 'number') return s + v.stock;
-      return s;
-    }, 0);
-    totalStock += stock;
-    const price = variantPriceDisplay(variants[0]);
-    const cat = (p.category || p.warehouse || '—').replace(/-/g, ' ');
-    const status = stock === 0 ? 'out' : stock < 20 ? 'low' : 'in';
-    if (status === 'low') lowCount++;
-    if (status === 'out') outCount++;
-    return `<tr class="row-clickable" data-product="${escapeHtml(p.id || '')}">
-      <td>${escapeHtml(p.title || '—')}</td>
-      <td><span style="font-size:10px;color:var(--text-muted)">${escapeHtml(cat)}</span></td>
-      <td class="num">${escapeHtml(price)}</td>
-      <td class="num ${status === 'low' ? 'inv-low' : status === 'out' ? 'inv-out' : ''}">${stock === 0 ? 'Out of stock' : stock + ' in stock'}</td>
-      <td>${variants.length} variant${variants.length === 1 ? '' : 's'}</td>
+  const steps = ['picking', 'packed', 'shipped', 'delivered'];
+  const rows = items.map(it => {
+    const total = it.total_amount != null ? 'RM' + (it.total_amount / 100).toFixed(2) : '—';
+    const wh = (it.warehouse || 'default').replace(/-/g, ' ');
+    const fs = (it.fulfillment_status || 'picking').toLowerCase();
+    const stepHtml = steps.map(s => {
+      const idx = steps.indexOf(fs);
+      const si = steps.indexOf(s);
+      const done = si <= idx;
+      const cls = done ? 'ship-step done' : 'ship-step';
+      return `<span class="${cls}">${s}</span>`;
+    }).join('');
+    const canAdvance = fs !== 'delivered';
+    return `<tr>
+      <td class="mono">${escapeHtml(it.id || '—')}</td>
+      <td>${escapeHtml(wh)}</td>
+      <td><div class="ship-pipeline">${stepHtml}</div></td>
+      <td class="num">${escapeHtml(total)}</td>
+      <td>${canAdvance ? `<button type="button" class="nd-btn ship-advance" data-order="${escapeHtml(it.id)}">Advance</button>` : '<span style="color:var(--green-soft)">Done</span>'}</td>
     </tr>`;
   }).join('');
   bodyEl.innerHTML = `
-    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px">
-      <div class="settings-card"><div class="kv"><span class="k">SKUs</span><span class="v">${products.length}</span></div></div>
-      <div class="settings-card"><div class="kv"><span class="k">Total stock</span><span class="v">${totalStock}</span></div></div>
-      <div class="settings-card"><div class="kv"><span class="k">Low stock</span><span class="v ${lowCount > 0 ? 'inv-low' : ''}">${lowCount}</span></div></div>
-      <div class="settings-card"><div class="kv"><span class="k">Out of stock</span><span class="v ${outCount > 0 ? 'inv-low' : ''}">${outCount}</span></div></div>
-    </div>
+    <div style="font-size:11px;color:var(--text-muted);margin-bottom:12px">Child orders split by warehouse after checkout. Advance moves: picking → packed → shipped → delivered.</div>
     <table class="nd-table">
-      <thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th>Variants</th></tr></thead>
+      <thead><tr><th>Order</th><th>Warehouse</th><th>Pipeline</th><th>Total</th><th></th></tr></thead>
       <tbody>${rows}</tbody>
-    </table>
-    <div style="margin-top:12px;font-size:11px;color:var(--text-muted)">Click any row to view product detail</div>`;
-  bodyEl.querySelectorAll('tr.row-clickable').forEach(tr => {
-    tr.addEventListener('click', () => openProductModal(tr.dataset.product));
+    </table>`;
+  bodyEl.querySelectorAll('.ship-advance').forEach(btn => {
+    btn.addEventListener('click', () => advanceFulfillment(btn.dataset.order, btn));
   });
 }
 
-async function renderCompaniesDrawer(bodyEl) {
+async function renderInventoryDrawer(bodyEl) {
+  const [invR, reorderR] = await Promise.all([
+    fetch(`/api/inventory?merchant=${currentMerchant}&port=${currentPort}`).then(r => r.json()),
+    fetch(`/api/inventory/reorder?port=${currentPort}`).then(r => r.json()),
+  ]);
+  const items = invR.inventory || [];
+  const low = invR.low_stock || [];
+  if (items.length === 0) {
+    bodyEl.innerHTML = '<div class="empty-cta">No inventory rows yet.<div class="empty-btn" onclick="sendChatPrompt(&quot;list low stock&quot;)">Ask agent</div></div>';
+    return;
+  }
+  const rows = items.map(it => {
+    const stock = it.stock ?? 0;
+    const th = it.reorder_threshold ?? 20;
+    const status = stock === 0 ? 'out' : stock <= th ? 'low' : 'ok';
+    const wh = (it.warehouse || 'default').replace(/-/g, ' ');
+    return `<tr>
+      <td>${escapeHtml(it.product_title || '—')}</td>
+      <td><span style="font-size:10px;color:var(--text-muted)">${escapeHtml(wh)}</span></td>
+      <td class="mono" style="font-size:10px">${escapeHtml(it.variant_id || '')}</td>
+      <td class="num ${status === 'low' ? 'inv-low' : status === 'out' ? 'inv-out' : ''}">${stock}</td>
+      <td class="num">${th}</td>
+      <td><button type="button" class="nd-btn restock-btn" data-variant="${escapeHtml(it.variant_id || '')}" data-qty="${Math.max(50, th * 2)}">+Restock</button></td>
+    </tr>`;
+  }).join('');
+  const lowCount = low.length;
+  bodyEl.innerHTML = `
+    <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap">
+      <span style="font-size:11px;color:var(--text-muted)">${items.length} SKUs · <strong style="color:${lowCount ? 'var(--amber)' : 'var(--green-soft)'}">${lowCount} below threshold</strong></span>
+      ${lowCount ? `<button type="button" class="nd-btn" id="restockAllLowBtn">Restock all low (+50 each)</button>` : ''}
+    </div>
+    <table class="nd-table">
+      <thead><tr><th>Product</th><th>Warehouse</th><th>SKU</th><th>Stock</th><th>Reorder at</th><th></th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+  bodyEl.querySelectorAll('.restock-btn').forEach(btn => {
+    btn.addEventListener('click', () => restockVariant(btn.dataset.variant, btn.dataset.qty, btn));
+  });
+  const allBtn = document.getElementById('restockAllLowBtn');
+  if (allBtn) {
+    allBtn.addEventListener('click', async () => {
+      allBtn.disabled = true;
+      const list = reorderR.reorder_items || low;
+      for (const it of list) {
+        await restockVariant(it.variant_id, 50, null);
+      }
+      allBtn.disabled = false;
+      await renderInventoryDrawer(bodyEl);
+      showToast('Low-stock restock batch done', 'success');
+    });
+  }
+}
+
+async function renderCompaniesDrawer(bodyEl) {async function renderCompaniesDrawer(bodyEl) {
   let all = [];
   try {
     const r = await fetch('/api/companies');
@@ -3131,9 +3161,7 @@ function renderOverviewDrawer(bodyEl) {
   fetch('/api/audit?limit=1').then(r => r.json()).then(a => {
     const el = document.getElementById('ov-audit'); if (el) el.textContent = a.total || 0;
   });
-  fetch('/api/actor').then(r => r.json()).then(a => {
-    const el = document.getElementById('ov-actor'); if (el) el.textContent = (a.name || '?') + ' (' + (a.role || '?') + ')';
-  });
+  const el = document.getElementById('ov-actor'); if (el) el.textContent = 'Shop owner agent';
 }
 
 // --- Product modal ---
@@ -3239,6 +3267,7 @@ async function saveProductEdit(productId, opts) {
 const CMDK_ITEMS = [
   { key: 'Overview',     sub: 'Today at a glance',         view: 'overview',  hint: 'G O' },
   { key: 'Orders',       sub: 'All orders with bulk actions', view: 'orders',    hint: 'G O O' },
+  { key: 'Shipping',     sub: 'Fulfillment queue by warehouse', view: 'shipping', hint: 'G H' },
   { key: 'Inventory',    sub: 'Per-SKU stock with alerts', view: 'inventory', hint: 'G I' },
   { key: 'Analytics',    sub: 'Revenue and top products',  view: 'analytics', hint: 'G A' },
   { key: 'Notifications', sub: 'Inbox of recent activity', view: 'notifications', hint: 'G N' },
@@ -3247,10 +3276,6 @@ const CMDK_ITEMS = [
   { key: 'Audit log',    sub: 'View all activity entries', view: 'audit' },
   { key: 'Refresh',      sub: 'Reload all data',          action: 'refresh-all' },
   { key: 'New search (keyboards)', sub: 'Ask the assistant',  action: 'chat-search-keyboards' },
-  { key: 'Toggle role: Owner', sub: 'Switch acting role',   action: 'role-Owner' },
-  { key: 'Toggle role: Admin', sub: 'Switch acting role',   action: 'role-Admin' },
-  { key: 'Toggle role: Staff', sub: 'Switch acting role',   action: 'role-Staff' },
-  { key: 'Toggle role: Auditor', sub: 'Read-only',           action: 'role-Auditor' },
 ];
 function openCmdK() {
   const ov = document.getElementById('cmdkOverlay');
@@ -3278,7 +3303,6 @@ function executeCmdK(item) {
   else if (item.action === 'export-orders') exportOrdersCsv();
   else if (item.action === 'refresh-all') { loadStats(); loadTopProducts(); loadRecentOrders(); loadAudit(); showToast('Refreshed', 'success'); }
   else if (item.action === 'chat-search-keyboards') sendChatPrompt('show me your keyboards');
-  else if (item.action && item.action.startsWith('role-')) saveActor(currentActor.name || 'Owner', item.action.slice(5));
 }
 
 async function renderAuditDrawer(bodyEl, titleEl, subEl) {
@@ -3412,7 +3436,7 @@ document.addEventListener('keydown', (e) => {
     setTimeout(() => { window._gPressed = false; }, 1200);
   }
   if (window._gPressed && !e.metaKey && !e.ctrlKey) {
-    const map = { 'o': 'orders', 'i': 'inventory', 'a': 'analytics', 's': 'settings', 'n': 'notifications' };
+    const map = { 'o': 'orders', 'h': 'shipping', 'i': 'inventory', 'a': 'analytics', 's': 'settings', 'n': 'notifications' };
     if (map[e.key]) { window._gPressed = false; openNavDrawer(map[e.key]); }
   }
 });
@@ -3973,6 +3997,11 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as e:
                 self._send(502, json.dumps({"error": "acp_unreachable", "detail": str(e)[:300]}))
             return
+        if path == "/api/fulfillment":
+            qs = parse_qs(parsed.query)
+            port = int(qs.get("port", ["8081"])[0])
+            self._send(200, json.dumps(fetch_fulfillment(port)))
+            return
         if path == "/api/inventory/reorder":
             qs = parse_qs(parsed.query)
             port = int(qs.get("port", ["8081"])[0])
@@ -4440,6 +4469,35 @@ class Handler(BaseHTTPRequestHandler):
                 except Exception:
                     detail = str(e)
                 self._send(e.code, json.dumps({"error": "acp_inventory_add_failed", "detail": detail[:400]}))
+            except Exception as e:
+                self._send(502, json.dumps({"error": "acp_unreachable", "detail": str(e)[:300]}))
+            return
+        if path == "/api/inventory/restock":
+            length = int(self.headers.get("Content-Length", 0))
+            body = self.rfile.read(length).decode("utf-8")
+            try:
+                data = json.loads(body) if body else {}
+            except Exception:
+                self._send(400, json.dumps({"error": "invalid_json"}))
+                return
+            port = int(data.get("port", 8081))
+            payload = {k: v for k, v in data.items() if k != "port"}
+            try:
+                req = _urllib_request.Request(
+                    f"http://127.0.0.1:{port}/api/inventory/restock",
+                    data=json.dumps(payload).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with _urllib_request.urlopen(req, timeout=15) as r:
+                    out = json.loads(r.read())
+                self._send(200, json.dumps(out))
+            except _urllib_error.HTTPError as e:
+                try:
+                    detail = e.read().decode("utf-8", errors="ignore")
+                except Exception:
+                    detail = str(e)
+                self._send(e.code, json.dumps({"error": "acp_restock_failed", "detail": detail[:400]}))
             except Exception as e:
                 self._send(502, json.dumps({"error": "acp_unreachable", "detail": str(e)[:300]}))
             return

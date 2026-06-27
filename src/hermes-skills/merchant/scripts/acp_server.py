@@ -1254,6 +1254,7 @@ class ACPHandler(BaseHTTPRequestHandler):
         self._send_json(404, {"error": "not_found", "path": path})
 
     def do_POST(self):
+        global CATALOG_MTIME
         path = urlparse(self.path).path
 
         if path == "/acp/checkout_sessions":
@@ -1604,7 +1605,6 @@ class ACPHandler(BaseHTTPRequestHandler):
                 return
 
             # Force in-memory reload on next read
-            global CATALOG_MTIME
             try:
                 CATALOG_MTIME = CATALOG_PATH.stat().st_mtime
             except Exception:
@@ -1646,6 +1646,63 @@ class ACPHandler(BaseHTTPRequestHandler):
                 self._send_json(500, {"error": "write_failed", "detail": str(e)})
                 return
             self._send_json(201, {"success": True, "product": new_product})
+            return
+
+        if path == "/api/inventory/restock":
+            body = self._read_body()
+            variant_id = (body.get("variant_id") or "").strip()
+            if not variant_id:
+                self._send_json(400, {"error": "missing_variant_id"})
+                return
+            try:
+                add_qty = int(body.get("add_qty", 0))
+            except (TypeError, ValueError):
+                self._send_json(400, {"error": "invalid_add_qty"})
+                return
+            if add_qty < 1:
+                self._send_json(400, {"error": "add_qty_must_be_positive"})
+                return
+            with db() as conn:
+                row = conn.execute(
+                    "SELECT variant_id, product_id, product_title, warehouse, stock, reorder_threshold FROM inventory WHERE variant_id = ?",
+                    (variant_id,),
+                ).fetchone()
+                if not row:
+                    self._send_json(404, {"error": "variant_not_in_inventory", "variant_id": variant_id})
+                    return
+                new_stock = int(row["stock"]) + add_qty
+                conn.execute(
+                    "UPDATE inventory SET stock = ? WHERE variant_id = ?",
+                    (new_stock, variant_id),
+                )
+            catalog = get_catalog()
+            product = next((p for p in catalog if p.get("id") == row["product_id"]), None)
+            if product:
+                for v in product.get("variants", []):
+                    if v.get("id") == variant_id:
+                        v.setdefault("availability", {})["stock"] = new_stock
+                        v["availability"]["available"] = new_stock > 0
+                        break
+                try:
+                    tmp_path = CATALOG_PATH.with_suffix(".json.tmp")
+                    with open(tmp_path, "w") as f:
+                        json.dump(catalog, f, indent=2)
+                    tmp_path.replace(CATALOG_PATH)
+                    try:
+                        CATALOG_MTIME = CATALOG_PATH.stat().st_mtime
+                    except Exception:
+                        pass
+                except Exception:
+                    pass
+            self._send_json(200, {
+                "success": True,
+                "variant_id": variant_id,
+                "product_title": row["product_title"],
+                "warehouse": row["warehouse"],
+                "previous_stock": row["stock"],
+                "new_stock": new_stock,
+                "add_qty": add_qty,
+            })
             return
 
         self._send_json(404, {"error": "not_found", "path": path})
