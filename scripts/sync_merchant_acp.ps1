@@ -44,6 +44,7 @@ docker cp $shSrc  "${ContainerName}:/sandbox/project/scripts/restart_merchant_ac
 if (Test-Path $envSrc) {
     Write-Host "Syncing .env into sandbox (STRIPE_SECRET_KEY_BOB must match Tuan Merchant sk_test)..."
     docker cp $envSrc "${ContainerName}:/sandbox/project/.env"
+    docker exec $ContainerName bash -c "sed -i 's/\r$//' /sandbox/project/.env"
 } else {
     Write-Warning "No .env at repo root; container keeps its existing /sandbox/project/.env"
 }
