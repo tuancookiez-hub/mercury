@@ -810,12 +810,13 @@ def _parse_intent(query, sid):
     
     intent_prompt = (
         f"\n\nUser request: \"{query}\"\n\n"
-        "Extract the products the user wants to buy. "
-        "Match each product to the catalog above. "
-        "If the user does not specify a quantity, assume quantity=1. "
-        "Return ONLY a JSON array of objects with keys: product_id, variant_id, name, quantity. "
-        "Do not include prices, totals, or explanation. "
-        "Example: [{\"product_id\":\"prod_123\",\"variant_id\":\"var_456\",\"name\":\"Apple - Red\",\"quantity\":2}]"
+        "Parse this shopping request. For each item the user wants:\n"
+        "1. Identify the product name and quantity\n"
+        "2. Search the catalog for the best match (fuzzy match is OK)\n"
+        "3. If NO match found, list it in 'unmatched'\n\n"
+        "Return a JSON object:\n"
+        '{"reasoning": "step by step thinking about each item", "cart": [{"product_id": "...", "variant_id": "...", "name": "...", "quantity": N}], "unmatched": ["item names that could not be found"]}\n'
+        "Do not include markdown formatting around the JSON."
     )
     full_prompt = "\n".join(lines) + intent_prompt
 
@@ -825,12 +826,12 @@ def _parse_intent(query, sid):
     body = {
         "model": "nvidia/nemotron-3-super-120b-a12b",
         "messages": [
-            {"role": "system", "content": "You are a helpful shopping assistant. Extract product intent from user requests."},
+            {"role": "system", "content": "You are NemoHermes, an autonomous buying agent. Parse the user's shopping request into a cart. Think step by step: identify each item, match to catalog, note any items you cannot find. Return a JSON object with 'reasoning' (your thinking process) and 'cart' (array of {product_id, variant_id, name, quantity})."},
             {"role": "user", "content": full_prompt},
         ],
-        "max_tokens": 1200,
-        "temperature": 0.2,
-        "reasoning": {"enabled": False},
+        "max_tokens": 2000,
+        "temperature": 0.3,
+        "reasoning": {"enabled": True},
     }
 
     key_file = TMP_DIR / "nous_api_key.txt"
@@ -856,14 +857,23 @@ def _parse_intent(query, sid):
     if not content:
         return {"success": False, "error": "llm_empty_response"}
 
-    # Parse JSON array from LLM response
+    # Parse JSON response — may be {reasoning, cart, unmatched} or just [array]
+    reasoning = ""
     cart = None
-    raw_llm = ""
+    unmatched = []
     try:
-        m = re.search(r'\[.*\]', content, re.DOTALL)
+        # Try to find a JSON object first
+        m = re.search(r'\{.*\}', content, re.DOTALL)
         if m:
-            raw_llm = m.group(0)
-            cart = json.loads(raw_llm)
+            obj = json.loads(m.group(0))
+            reasoning = obj.get("reasoning", "")
+            cart = obj.get("cart", [])
+            unmatched = obj.get("unmatched", [])
+        else:
+            # Fall back to JSON array
+            m = re.search(r'\[.*\]', content, re.DOTALL)
+            if m:
+                cart = json.loads(m.group(0))
     except Exception as e:
         return {"success": False, "error": "cart_parse_failed", "detail": str(e), "raw": content[:500]}
 
@@ -907,7 +917,10 @@ def _parse_intent(query, sid):
         return {"success": False, "error": "no_valid_products", "detail": f"Could not match: {', '.join(unmatched[:5])}. Please check the catalog."}
 
     item_count = len(validated)
-    msg = f"I found {item_count} item{item_count != 1 and 's' or ''} totaling RM{total/100:.2f}. You can adjust quantities below before checking out."
+    parts = [f"I found {item_count} item{item_count != 1 and 's' or ''} totaling RM{total/100:.2f}."]
+    if unmatched:
+        parts.append(f" I couldn't find: {', '.join(unmatched[:5])}.")
+    msg = " ".join(parts)
     _add_message_to_session(sid, "assistant", f"Intent parsed: {len(validated)} items, total RM{total/100:.2f}")
 
     # Persist the validated cart into session metadata so session resume
@@ -919,7 +932,7 @@ def _parse_intent(query, sid):
         sess["metadata"] = meta
         _db_update_session_metadata(sid, metadata_patch={"cart": validated})
 
-    return {"success": True, "cart": validated, "total_cents": total, "message": msg}
+    return {"success": True, "cart": validated, "total_cents": total, "message": msg, "reasoning": reasoning, "unmatched": unmatched}
 
 
 def _confirm_cart(cart, sid):
@@ -3801,22 +3814,26 @@ async function sendMessage() {
   resetRoute();
   setStep(1);
 
-  const thinking = addThinkingMessage('Parsing your request…');
+  const thinking = addThinkingMessage('Thinking…');
   try {
-    updateThinking(thinking, 'Searching the catalog for matching products…');
     const r = await fetch('/api/intent', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ query, session_id: currentSessionId })
     });
     const d = await r.json();
+
+    // Show reasoning if available
+    if (d.reasoning) {
+      updateThinking(thinking, d.reasoning.slice(0, 200));
+      await new Promise(r => setTimeout(r, 600));
+    }
     removeThinking(thinking);
 
     if (d.session_id) currentSessionId = d.session_id;
 
     if (!d.success) {
       showToast(d.error || 'Failed to parse intent', 'error');
-      const msg = d.detail ? `${d.detail}` : (d.error || 'unknown');
-      let friendly = msg;
+      let friendly = d.detail || d.error || 'unknown';
       if (d.error === 'cart_empty') {
         friendly = 'I understood your request, but I could not match any products from our catalog. Try naming specific items like "5 apples" or "2 chicken breasts".';
       }
@@ -3824,25 +3841,17 @@ async function sendMessage() {
       return;
     }
 
-    const newItems = d.cart || [];
-    if (pendingCart && pendingCart.length > 0) {
-      // Merge new items into existing cart by name; increase quantity if present.
-      for (const it of newItems) {
-        const existing = pendingCart.find(p => p.name === it.name);
-        if (existing) {
-          existing.quantity += it.quantity || 1;
-          existing.total_cents = (existing.unit_cents || 0) * existing.quantity;
-        } else {
-          pendingCart.push(it);
-        }
-      }
-    } else {
-      pendingCart = newItems;
+    // Replace cart entirely with the new parsed cart
+    pendingCart = d.cart;
+    const total = d.total_cents;
+    let msg = d.message || '';
+    if (d.unmatched && d.unmatched.length > 0) {
+      msg += ` I couldn't find: ${d.unmatched.join(', ')}.`;
     }
-    const mergedTotal = pendingCart.reduce((sum, it) => sum + (it.total_cents || 0), 0);
-    const itemCount = pendingCart.reduce((sum, it) => sum + (it.quantity || 1), 0);
-    const mergeMessage = `I updated your cart — you now have **${itemCount}** item${itemCount !== 1 ? 's' : ''} totaling **RM${(mergedTotal/100).toFixed(2)}**.`;
-    renderCart(pendingCart, mergedTotal, mergeMessage);
+    // Remove old cart message and add new one
+    const oldCart = document.getElementById('cart-message');
+    if (oldCart) oldCart.remove();
+    renderCart(pendingCart, total, msg);
   } catch (err) {
     removeThinking(thinking);
     addHermesMessage(`<b>Error:</b> ${escapeHtml(err.message || String(err))}`);
@@ -3851,7 +3860,7 @@ async function sendMessage() {
     sendBtn.disabled = false;
   }
 }
-
+    
 function formatCents(c) {
   const n = Number(c);
   if (!isFinite(n)) return '—';
