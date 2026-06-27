@@ -1098,7 +1098,8 @@ DASHBOARD_HTML = """<!doctype html>
 html, body { height: 100vh; overflow: hidden; }
 body { font-family: var(--sans); background: var(--bg-deep); color: var(--text); font-size: 14px; }
 
-.layout { display: grid; grid-template-columns: 260px 1fr 340px; height: 100vh; }
+.layout { display: grid; grid-template-columns: 260px 1fr 340px; height: 100vh; transition: grid-template-columns 0.28s ease; }
+.layout.overview-collapsed { grid-template-columns: 260px 1fr 0px; }
 
 /* Left sidebar */
 .sidebar-left { background: var(--bg-panel); border-right: 1px solid var(--border); display: flex; flex-direction: column; overflow-y: auto; }
@@ -1222,7 +1223,22 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
 .tool-trace-step-num { width: 18px; height: 18px; border-radius: 50%; background: var(--green-glow); color: var(--green-bright); font-size: 10px; font-weight: 600; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 
 /* Right */
-.sidebar-right { background: var(--bg-panel); border-left: 1px solid var(--border); overflow-y: auto; }
+.sidebar-right { background: var(--bg-panel); border-left: 1px solid var(--border); overflow-y: auto; overflow-x: hidden; min-width: 0; transition: opacity 0.2s ease, border-color 0.2s ease; }
+.layout.overview-collapsed .sidebar-right { opacity: 0; pointer-events: none; border-left-color: transparent; }
+.rs-overview-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 2; background: var(--bg-panel); }
+.rs-overview-head .rs-title { margin-bottom: 0; flex: 1; }
+.overview-toggle-btn { background: var(--bg-card); border: 1px solid var(--border); color: var(--text-dim); padding: 6px 10px; border-radius: 6px; font-size: 11px; cursor: pointer; white-space: nowrap; display: flex; align-items: center; gap: 5px; }
+.overview-toggle-btn:hover { color: var(--green-bright); border-color: var(--green-soft); }
+.overview-expand-fab {
+  position: fixed; right: 0; top: 50%; transform: translateY(-50%);
+  z-index: 50; padding: 10px 8px 10px 10px; border-radius: 8px 0 0 8px;
+  background: var(--bg-card); border: 1px solid var(--border); border-right: none;
+  color: var(--green-soft); font-size: 11px; font-weight: 600; cursor: pointer;
+  writing-mode: vertical-rl; text-orientation: mixed; letter-spacing: 0.5px;
+  box-shadow: -4px 0 16px rgba(0,0,0,0.25);
+}
+.overview-expand-fab:hover { color: var(--green-bright); }
+.layout:not(.overview-collapsed) ~ .overview-expand-fab { display: none; }
 .rs-section { padding: 20px 22px; border-bottom: 1px solid var(--border); }
 .rs-title { font-size: 10px; text-transform: uppercase; letter-spacing: 2px; color: var(--text-dim); font-weight: 600; margin-bottom: 14px; display: flex; align-items: center; gap: 6px; }
 .rs-title svg { width: 12px; height: 12px; }
@@ -1520,7 +1536,7 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
   </defs>
 </svg>
 
-<div class="layout">
+<div class="layout" id="appLayout">
   <div class="sidebar-left">
     <div class="sb-brand">
       <img src="/assets/logo.png" alt="NemoClaw" style="width:84px;height:84px;margin:0 auto 14px;display:block;border-radius:4px">
@@ -1555,7 +1571,13 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
         <div class="center-title">Merchant <span class="green">Console</span></div>
         <div class="center-sub">Hermes is your shop owner assistant. Ask about sales, inventory, or pricing — and it will act on your behalf.</div>
       </div>
+      <div style="display:flex;gap:8px;align-items:center">
+      <button type="button" class="btn-icon" id="overviewToggleHeader" title="Toggle shop overview panel">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M15 3v18"/></svg>
+        <span id="overviewToggleLabel">Hide overview</span>
+      </button>
       <button class="btn-icon" onclick="location.reload()"><svg width="14" height="14"><use href="#i-refresh"/></svg> Refresh</button>
+      </div>
     </div>
 
     <div class="merchant-tabs">
@@ -1607,9 +1629,12 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
     </div>
   </div>
 
-  <div class="sidebar-right">
-    <div class="rs-section">
+  <div class="sidebar-right" id="shopOverviewPanel">
+    <div class="rs-overview-head">
       <div class="rs-title"><svg><use href="#i-chart"/></svg> SHOP OVERVIEW</div>
+      <button type="button" class="overview-toggle-btn" id="overviewCollapseBtn" title="Collapse shop overview">◀ Hide</button>
+    </div>
+    <div class="rs-section" style="border-top:none;padding-top:16px">
       <div class="stats-grid">
         <div class="stat-box"><div class="stat-label">Revenue</div><div class="stat-value" id="stat-revenue">—</div></div>
         <div class="stat-box"><div class="stat-label">Orders</div><div class="stat-value" id="stat-orders">—</div></div>
@@ -1656,6 +1681,7 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
     </div>
   </div>
 </div>
+<button type="button" class="overview-expand-fab" id="overviewExpandFab" title="Show shop overview" style="display:none">Overview ▶</button>
 
 <!-- Order detail modal -->
 <div id="orderModal" class="md-modal" role="dialog" aria-modal="true" aria-labelledby="orderModalTitle" style="display:none">
@@ -2422,6 +2448,30 @@ input.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefa
 document.getElementById('orderModalClose')?.addEventListener('click', closeOrderModal);
 document.querySelector('#orderModal .md-backdrop')?.addEventListener('click', closeOrderModal);
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeOrderModal(); });
+
+const OVERVIEW_COLLAPSED_KEY = 'merchant_shop_overview_collapsed';
+function setShopOverviewCollapsed(collapsed) {
+  const layout = document.getElementById('appLayout');
+  if (!layout) return;
+  layout.classList.toggle('overview-collapsed', collapsed);
+  try { localStorage.setItem(OVERVIEW_COLLAPSED_KEY, collapsed ? '1' : '0'); } catch (_) {}
+  const label = document.getElementById('overviewToggleLabel');
+  const collapseBtn = document.getElementById('overviewCollapseBtn');
+  const expandFab = document.getElementById('overviewExpandFab');
+  if (label) label.textContent = collapsed ? 'Show overview' : 'Hide overview';
+  if (collapseBtn) collapseBtn.textContent = collapsed ? '▶ Show' : '◀ Hide';
+  if (expandFab) expandFab.style.display = collapsed ? 'block' : 'none';
+}
+function toggleShopOverview() {
+  const layout = document.getElementById('appLayout');
+  setShopOverviewCollapsed(layout && !layout.classList.contains('overview-collapsed'));
+}
+document.getElementById('overviewToggleHeader')?.addEventListener('click', toggleShopOverview);
+document.getElementById('overviewCollapseBtn')?.addEventListener('click', toggleShopOverview);
+document.getElementById('overviewExpandFab')?.addEventListener('click', () => setShopOverviewCollapsed(false));
+try {
+  if (localStorage.getItem(OVERVIEW_COLLAPSED_KEY) === '1') setShopOverviewCollapsed(true);
+} catch (_) {}
 
 loadStats();
 loadTopProducts();
