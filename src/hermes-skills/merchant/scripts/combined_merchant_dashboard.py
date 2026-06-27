@@ -601,6 +601,14 @@ import urllib.request as _urllib_request
 import urllib.error as _urllib_error
 
 
+def fetch_acp_health(port):
+    try:
+        with _urllib_request.urlopen(f"http://127.0.0.1:{port}/health", timeout=5) as r:
+            return json.loads(r.read())
+    except Exception as e:
+        return {"error": "health_fetch_failed", "detail": str(e)[:300]}
+
+
 def fetch_merchant_status(merchant_id, port):
     """Fetch status directly from the merchant ACP server on the host loopback."""
     try:
@@ -1453,6 +1461,9 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
 
 /* === Low-stock banner === */
 .low-stock-banner { margin: 0 32px 12px; padding: 10px 16px; background: rgba(245, 195, 107, 0.12); border: 1px solid rgba(245, 195, 107, 0.35); border-radius: 8px; color: #F5C36B; display: flex; align-items: center; gap: 12px; font-size: 13px; }
+.stripe-routing-banner { margin: 0 32px 12px; padding: 10px 16px; background: rgba(220, 80, 60, 0.12); border: 1px solid rgba(220, 80, 60, 0.45); border-radius: 8px; color: #f5d0c8; display: flex; align-items: center; gap: 12px; font-size: 12px; line-height: 1.45; }
+.stripe-routing-banner strong { color: #ffb4a8; }
+.stripe-routing-banner code { font-family: var(--mono); font-size: 10px; }
 .low-stock-banner .lsb-icon { font-size: 16px; }
 .low-stock-banner .nd-btn { margin-left: auto; padding: 5px 10px; font-size: 11px; }
 
@@ -1549,6 +1560,11 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
 
     <div class="merchant-tabs">
       <div class="tab active" data-merchant="bobs-pc-parts" data-name="Nous Market" data-port="8081">Nous Market</div>
+    </div>
+
+    <div id="stripeRoutingBanner" class="stripe-routing-banner" style="display:none">
+      <span class="lsb-icon">!</span>
+      <span id="stripeRoutingText"></span>
     </div>
 
     <div id="lowStockBanner" class="low-stock-banner" style="display:none">
@@ -1940,7 +1956,31 @@ function addMerchantToolTrace(toolCalls) {
   if (last) last.insertAdjacentHTML('beforeend', traceHtml);
 }
 
+async function loadStripeRouting() {
+  try {
+    const r = await fetch('/api/acp_health?port=' + currentPort);
+    const d = await r.json();
+    const banner = document.getElementById('stripeRoutingBanner');
+    const text = document.getElementById('stripeRoutingText');
+    if (!banner || !text) return;
+    const label = (d.stripe_account_label || '').toLowerCase();
+    const acct = d.stripe_account_id || '';
+    const bad = label.includes('tuandev') || (acct && acct.includes('E7lKmUZpe'));
+    if (d.error || bad) {
+      const who = d.stripe_account_label || d.stripe_account_id || 'unknown account';
+      text.innerHTML = bad
+        ? `<strong>Stripe misrouted:</strong> checkouts book on <strong>${escapeHtml(who)}</strong> (TuanDev), not Tuan Merchant. Set <code>STRIPE_SECRET_KEY_BOB</code> to the <strong>Tuan Merchant</strong> sandbox secret in <code>.env</code>, sync, restart ACP. See docs/STRIPE_MERCHANT_KEY.md.`
+        : `Could not verify Stripe routing: ${escapeHtml(d.error || d.detail || 'unknown')}`;
+      banner.style.display = 'flex';
+    } else {
+      banner.style.display = 'none';
+      text.textContent = '';
+    }
+  } catch (e) { console.error(e); }
+}
+
 async function loadStats() {
+  loadStripeRouting();
   try {
     const r = await fetch('/api/status?merchant=' + currentMerchant + '&port=' + currentPort);
     const d = await r.json();
@@ -3842,6 +3882,11 @@ class Handler(BaseHTTPRequestHandler):
                 self.wfile.write(body)
             else:
                 self._send(404, json.dumps({"error": "asset_not_found"}))
+            return
+        if path == "/api/acp_health":
+            qs = parse_qs(parsed.query)
+            port = int(qs.get("port", ["8081"])[0])
+            self._send(200, json.dumps(fetch_acp_health(port)))
             return
         if path == "/api/status":
             qs = parse_qs(parsed.query)
