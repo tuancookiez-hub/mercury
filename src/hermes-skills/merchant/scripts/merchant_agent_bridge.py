@@ -62,7 +62,7 @@ MERCHANT_HOST = os.environ.get("MERCHANT_HOST", "127.0.0.1")  # loopback in merc
 MERCHANT_BASE = f"http://{MERCHANT_HOST}:{MERCHANT_PORT}"
 
 
-def _llm_chat(messages, tools=None, max_tokens=1000, temperature=0.2):
+def _llm_chat(messages, tools=None, max_tokens=1000, temperature=0.2, reasoning=True):
     body = {
         "model": LLM_MODEL,
         "messages": messages,
@@ -72,6 +72,11 @@ def _llm_chat(messages, tools=None, max_tokens=1000, temperature=0.2):
     if tools:
         body["tools"] = tools
         body["tool_choice"] = "auto"
+    if reasoning and (
+        "nousresearch" in (LLM_BASE_URL or "").lower()
+        or "nemotron" in (LLM_MODEL or "").lower()
+    ):
+        body["reasoning"] = {"enabled": True}
     ctx = ssl._create_unverified_context()
     # Route via the OpenShell proxy only when targeting the internal inference.local endpoint.
     if "inference.local" in LLM_BASE_URL or "10.200.0" in LLM_BASE_URL:
@@ -363,6 +368,45 @@ def _summarize_result(result):
     return {k: v for k, v in result.items() if k not in ("products", "orders", "top_products")}
 
 
+def _synthesize_reasoning(trace):
+    """Human-readable fallback when the model does not return a reasoning channel."""
+    lines = []
+    for tc in trace.get("tool_calls") or []:
+        tool = tc.get("tool") or "tool"
+        args = tc.get("arguments") or {}
+        summary = tc.get("result_summary") or {}
+        arg_bits = []
+        if isinstance(args, dict):
+            for k in ("product_id", "variant_id", "price_myr", "available", "limit"):
+                if k in args and args[k] is not None:
+                    arg_bits.append(f"{k}={args[k]}")
+        detail = ""
+        if isinstance(summary, dict):
+            if summary.get("error"):
+                detail = f" -> error: {summary.get('error')}"
+            elif summary.get("order_count") is not None:
+                detail = f" -> {summary.get('order_count')} orders"
+            elif summary.get("product_count") is not None:
+                detail = f" -> {summary.get('product_count')} products"
+            elif summary.get("top_count") is not None:
+                detail = f" -> top {summary.get('top_count')} sellers"
+            elif summary.get("success"):
+                detail = " -> applied"
+        lines.append(f"- Called `{tool}`" + (f" ({', '.join(arg_bits)})" if arg_bits else "") + detail)
+    return "\n".join(lines).strip()
+
+
+def _collect_reasoning(msg, trace):
+    notes = trace.setdefault("reasoning_notes", [])
+    rnote = (msg.get("reasoning") or "").strip()
+    if rnote:
+        notes.append(rnote)
+    merged = "\n\n".join(notes).strip()
+    if merged:
+        return merged
+    return _synthesize_reasoning(trace)
+
+
 def run_agent(user_query, request, merchant_id, merchant_name):
     confirmed = request.get("confirmed", False)
     confirmed_note = ""
@@ -386,17 +430,25 @@ def run_agent(user_query, request, merchant_id, merchant_name):
 
         choice = resp.get("choices", [{}])[0]
         msg = choice.get("message", {})
+        rnote = (msg.get("reasoning") or "").strip()
+        if rnote:
+            trace.setdefault("reasoning_notes", []).append(rnote)
         messages.append(msg)
 
         tool_calls = msg.get("tool_calls") or []
         if not tool_calls:
-            content = msg.get("content", "") or ""
+            content = (msg.get("content") or "").strip()
+            if not content and (msg.get("reasoning") or "").strip():
+                content = (msg.get("reasoning") or "").strip()
+            reasoning = _collect_reasoning(msg, trace)
             return {
                 "success": True,
                 "mode": "llm_agent",
                 "merchant_id": merchant_id,
                 "query": user_query,
-                "message": content.strip(),
+                "message": content,
+                "reply": content,
+                "reasoning": reasoning,
                 "trace": trace,
             }
 

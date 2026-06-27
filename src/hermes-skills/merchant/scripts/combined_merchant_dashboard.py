@@ -652,14 +652,13 @@ def fetch_order_detail(merchant_id, port, order_id):
 
 
 def fetch_order_audit(order_id):
-    """Look up an audit report by order id from local audit cache."""
+    """Look up an audit report by order id. Try local cache first, then the ACP server."""
     # Local audit dir is shared with the buyer dashboard (writes to /tmp).
     audit_paths = [
         Path(os.environ.get("AUDIT_OUTPUT_DIR", "/tmp")) / f"audit_{order_id}.md",
         Path("C:/tmp") / f"audit_{order_id}.md",
         Path(__file__).resolve().parent / "audit" / f"audit_{order_id}.md",
     ]
-    # Fall back to the date-stamped filename pattern used by the buyer agent.
     audit_dir = Path(os.environ.get("AUDIT_OUTPUT_DIR", "/tmp"))
     if audit_dir.exists():
         for md_file in sorted(audit_dir.glob("audit_*.md"), reverse=True):
@@ -675,6 +674,14 @@ def fetch_order_audit(order_id):
                 return p.read_text(encoding="utf-8")
         except Exception:
             continue
+    # Fall back to the ACP server's generated audit endpoint.
+    try:
+        with _urllib_request.urlopen(f"http://127.0.0.1:8081/acp/audit/{order_id}", timeout=10) as r:
+            data = json.loads(r.read())
+            if data.get("audit"):
+                return data["audit"]
+    except Exception:
+        pass
     return None
 
 
@@ -1188,6 +1195,23 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
 #send svg { width: 16px; height: 16px; }
 .spinner { display: inline-block; width: 12px; height: 12px; border: 2px solid var(--border-light); border-top-color: var(--green); border-radius: 50%; animation: spin 0.8s linear infinite; margin-left: 6px; vertical-align: middle; }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* Agent reply + reasoning (merchant chat) */
+.agent-reply { font-size: 13px; line-height: 1.65; color: var(--text); }
+.reasoning-details { margin-top: 12px; font-size: 12px; color: var(--text-muted); border-top: 1px solid rgba(255,255,255,0.08); padding-top: 10px; }
+.reasoning-details summary { cursor: pointer; color: var(--green-soft); font-weight: 600; list-style: none; }
+.reasoning-details summary::-webkit-details-marker { display: none; }
+.reasoning-body { margin-top: 8px; line-height: 1.55; color: var(--text-dim); }
+.thinking-content { color: var(--text-dim); font-size: 13px; }
+.thinking-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--green); margin-right: 8px; animation: pulse 1.2s infinite; vertical-align: middle; }
+.tool-trace { margin: 10px 0 0; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+.tool-trace-header { background: var(--bg-deep); padding: 8px 12px; font-size: 11px; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; gap: 6px; user-select: none; }
+.tool-trace-header .arrow { transition: transform .15s; }
+.tool-trace.open .tool-trace-header .arrow { transform: rotate(90deg); }
+.tool-trace-body { display: none; padding: 10px 14px; font-size: 11px; }
+.tool-trace.open .tool-trace-body { display: block; }
+.tool-trace-step { display: flex; gap: 8px; padding: 4px 0; }
+.tool-trace-step-num { width: 18px; height: 18px; border-radius: 50%; background: var(--green-glow); color: var(--green-bright); font-size: 10px; font-weight: 600; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 
 /* Right */
 .sidebar-right { background: var(--bg-panel); border-left: 1px solid var(--border); overflow-y: auto; }
@@ -1708,6 +1732,14 @@ let isRunning = false;
 let lastQuery = '';
 
 function escapeHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function variantPriceDisplay(v) {
+  if (!v) return '—';
+  if (v.price_display) return v.price_display;
+  const cents = v.price && v.price.amount;
+  if (cents != null && !isNaN(cents)) return 'RM' + (Number(cents) / 100).toFixed(2);
+  return '—';
+}
 function formatTime() { return new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}); }
 function md(s) {
   if (s == null) return '';
@@ -1826,6 +1858,79 @@ function addMsg(role, text) {
 }
 function addSpinner() { return addMsg('agent', 'Thinking... <span class="spinner"></span>'); }
 
+function buildMerchantReplyHtml(d) {
+  const prose = (d.reply || d.message || '').trim();
+  let html = '';
+  if (prose) html += `<div class="agent-reply">${md(prose)}</div>`;
+  const r = (d.reasoning || '').trim();
+  const p = (d.reply || d.message || '').trim();
+  if (r && r !== p) {
+    html += `<details class="reasoning-details"><summary>How I decided</summary><div class="reasoning-body">${md(r)}</div></details>`;
+  }
+  return html || '<p>Done.</p>';
+}
+
+function addAgentMessage(html) {
+  const div = document.createElement('div');
+  div.className = 'msg msg-agent';
+  div.innerHTML = `<div class="msg-avatar"><svg><use href="#i-box"/></svg></div><div class="msg-bubble"><div class="msg-meta"><span class="name">Hermes</span> · ${formatTime()}</div><div class="msg-content">${html}</div></div>`;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+  return div;
+}
+
+function addThinkingMessage(text) {
+  const id = 'think-' + Math.random().toString(36).slice(2, 8);
+  const div = document.createElement('div');
+  div.className = 'msg msg-agent thinking-msg';
+  div.id = id;
+  div.innerHTML = `<div class="msg-avatar"><svg><use href="#i-box"/></svg></div><div class="msg-bubble"><div class="msg-meta"><span class="name">Hermes</span> · ${formatTime()}</div><div class="msg-content thinking-content"><span class="thinking-dot"></span><span class="thinking-text">${escapeHtml(text)}</span></div></div>`;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+  return id;
+}
+
+function updateThinking(id, text) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const t = el.querySelector('.thinking-text');
+  if (t) t.textContent = text;
+}
+
+function removeThinking(id) {
+  const el = document.getElementById(id);
+  if (el && el.parentNode) el.parentNode.removeChild(el);
+}
+
+function addMerchantToolTrace(toolCalls) {
+  if (!toolCalls || !toolCalls.length) return;
+  const labels = {
+    list_products: 'Listed catalog',
+    get_product: 'Looked up product',
+    sales_summary: 'Pulled sales summary',
+    top_products: 'Checked top sellers',
+    recent_orders: 'Loaded recent orders',
+    update_product_price: 'Updated price',
+    set_availability: 'Changed stock',
+    update_product_text: 'Updated listing text',
+  };
+  let stepsHtml = '';
+  toolCalls.forEach((tc, i) => {
+    const label = labels[tc.tool] || tc.tool;
+    const summary = tc.result_summary || {};
+    let detail = '';
+    if (summary.order_count != null) detail = summary.order_count + ' orders';
+    else if (summary.product_count != null) detail = summary.product_count + ' products';
+    else if (summary.top_titles && summary.top_titles.length) detail = summary.top_titles.slice(0, 3).join(', ');
+    else if (summary.error) detail = String(summary.error);
+    else if (summary.success) detail = 'Applied';
+    stepsHtml += `<div class="tool-trace-step"><div class="tool-trace-step-num">${i + 1}</div><div><strong>${escapeHtml(label)}</strong>${detail ? `<div style="color:var(--text-muted);font-size:10px;margin-top:2px">${escapeHtml(detail)}</div>` : ''}</div></div>`;
+  });
+  const traceHtml = `<div class="tool-trace" onclick="this.classList.toggle('open')"><div class="tool-trace-header"><span class="arrow">▶</span> How Hermes worked (${toolCalls.length} step${toolCalls.length > 1 ? 's' : ''})</div><div class="tool-trace-body">${stepsHtml}</div></div>`;
+  const last = chat.querySelector('.msg-agent:last-child .msg-content');
+  if (last) last.insertAdjacentHTML('beforeend', traceHtml);
+}
+
 async function loadStats() {
   try {
     const r = await fetch('/api/status?merchant=' + currentMerchant + '&port=' + currentPort);
@@ -1935,6 +2040,7 @@ async function loadRecentOrders() {
       const product = o.product_title || '—';
       const total = o.total_display || (o.total_cents != null ? 'RM' + (o.total_cents/100).toFixed(2) : '—');
       const status = (o.status || 'pending').toLowerCase();
+      const qtySuffix = product.includes('×') ? '' : ` · qty ${escapeHtml(String(o.quantity || 1))}`;
       return `<div class="ro-card" data-order="${escapeHtml(o.order_id || '')}">
         <div class="ro-row1">
           <span class="ro-id">${escapeHtml(o.order_id || '—')}</span>
@@ -1942,7 +2048,7 @@ async function loadRecentOrders() {
         </div>
         <div class="ro-product">${escapeHtml(product)}</div>
         <div class="ro-meta">
-          <span>${escapeHtml(t)} · qty ${escapeHtml(String(o.quantity || 1))}</span>
+          <span>${escapeHtml(t)}${qtySuffix}</span>
           <span class="ro-total">${escapeHtml(total)}</span>
         </div>
       </div>`;
@@ -2159,17 +2265,31 @@ async function send(confirmed=false) {
   }
   isRunning = true;
   sendBtn.disabled = true;
-  const spinner = addSpinner();
+  const thinking = addThinkingMessage('Reading your question…');
+  const thinkStages = confirmed
+    ? ['Applying the confirmed change…', 'Updating catalog…']
+    : ['Checking sales and catalog data…', 'Choosing the right shop tools…', 'Drafting your answer…'];
+  let thinkIdx = 0;
+  const thinkTimer = setInterval(() => {
+    if (thinkIdx < thinkStages.length) updateThinking(thinking, thinkStages[thinkIdx++]);
+  }, 2200);
   try {
     const r = await fetch('/api/chat', {
       method: 'POST', headers: {'Content-Type':'application/json'},
       body: JSON.stringify({ query: lastQuery, merchant_id: currentMerchant, confirmed })
     });
     const d = await r.json();
-    if (spinner.parentNode) chat.removeChild(spinner);
-    if (d.success && d.message) {
-      addMsg('agent', md(d.message));
-      const mutations = (d.trace && d.trace.tool_calls || []).filter(tc =>
+    clearInterval(thinkTimer);
+    if (d.reasoning) {
+      updateThinking(thinking, String(d.reasoning).slice(0, 280));
+      await new Promise(res => setTimeout(res, 450));
+    }
+    removeThinking(thinking);
+    if (d.success && (d.message || d.reply)) {
+      addAgentMessage(buildMerchantReplyHtml(d));
+      const toolCalls = (d.trace && d.trace.tool_calls) || [];
+      addMerchantToolTrace(toolCalls);
+      const mutations = toolCalls.filter(tc =>
         (tc.tool === 'update_product_price' || tc.tool === 'set_availability' || tc.tool === 'update_product_text') &&
         !(tc.result_summary && tc.result_summary.success)
       );
@@ -2184,19 +2304,20 @@ async function send(confirmed=false) {
         const cancel = document.createElement('button');
         cancel.className = 'btn-cancel';
         cancel.textContent = '✗ Cancel';
-        cancel.onclick = () => { bar.remove(); addMsg('agent', 'Cancelled. No change made.'); };
+        cancel.onclick = () => { bar.remove(); addAgentMessage(md('Cancelled. No change made.')); };
         bar.appendChild(ok); bar.appendChild(cancel);
-        chat.lastChild.appendChild(bar);
+        chat.lastChild.querySelector('.msg-content').appendChild(bar);
       } else {
-        const succeeded = (d.trace && d.trace.tool_calls || []).some(tc => tc.result_summary && tc.result_summary.success);
+        const succeeded = toolCalls.some(tc => tc.result_summary && tc.result_summary.success);
         if (succeeded) { loadStats(); loadTopProducts(); }
       }
     } else {
-      addMsg('agent', '<b style="color:var(--red)">Error:</b> ' + md(d.error || 'unknown'));
+      addAgentMessage('<b style="color:var(--red)">Error:</b> ' + md(d.error || 'unknown'));
     }
   } catch (e) {
-    if (spinner.parentNode) chat.removeChild(spinner);
-    addMsg('agent', '<b style="color:var(--red)">Error:</b> ' + escapeHtml(e.message || String(e)));
+    clearInterval(thinkTimer);
+    removeThinking(thinking);
+    addAgentMessage('<b style="color:var(--red)">Error:</b> ' + escapeHtml(e.message || String(e)));
   } finally {
     isRunning = false;
     sendBtn.disabled = false;
@@ -2650,18 +2771,25 @@ async function renderInventoryDrawer(bodyEl) {
   let totalStock = 0, lowCount = 0, outCount = 0;
   const rows = products.map(p => {
     const variants = p.variants || [];
-    const stock = variants.reduce((s, v) => s + (v.available !== false ? (v.stock || 99) : 0), 0);
+    const stock = variants.reduce((s, v) => {
+      const av = v.availability || {};
+      if (av.available === false) return s;
+      if (typeof av.stock === 'number') return s + av.stock;
+      if (typeof v.stock === 'number') return s + v.stock;
+      return s;
+    }, 0);
     totalStock += stock;
-    const price = variants[0]?.price_display || '—';
-    const status = stock === 0 ? 'out' : stock < 5 ? 'low' : 'in';
+    const price = variantPriceDisplay(variants[0]);
+    const cat = (p.category || p.warehouse || '—').replace(/-/g, ' ');
+    const status = stock === 0 ? 'out' : stock < 20 ? 'low' : 'in';
     if (status === 'low') lowCount++;
     if (status === 'out') outCount++;
     return `<tr class="row-clickable" data-product="${escapeHtml(p.id || '')}">
       <td>${escapeHtml(p.title || '—')}</td>
-      <td><span style="font-size:10px;color:var(--text-muted)">${escapeHtml(p.category || '—')}</span></td>
+      <td><span style="font-size:10px;color:var(--text-muted)">${escapeHtml(cat)}</span></td>
       <td class="num">${escapeHtml(price)}</td>
       <td class="num ${status === 'low' ? 'inv-low' : status === 'out' ? 'inv-out' : ''}">${stock === 0 ? 'Out of stock' : stock + ' in stock'}</td>
-      <td>${(p.variants || []).length} variants</td>
+      <td>${variants.length} variant${variants.length === 1 ? '' : 's'}</td>
     </tr>`;
   }).join('');
   bodyEl.innerHTML = `
