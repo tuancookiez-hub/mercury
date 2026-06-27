@@ -37,9 +37,16 @@ Write-Host "Using container: $ContainerName"
 
 $acpSrc = Join-Path $Root "src\hermes-skills\merchant\scripts\acp_server.py"
 $shSrc  = Join-Path $Root "scripts\restart_merchant_acp_in_sandbox.sh"
+$envSrc = Join-Path $Root ".env"
 
 docker cp $acpSrc "${ContainerName}:/sandbox/project/src/hermes-skills/merchant/scripts/acp_server.py"
 docker cp $shSrc  "${ContainerName}:/sandbox/project/scripts/restart_merchant_acp_in_sandbox.sh"
+if (Test-Path $envSrc) {
+    Write-Host "Syncing .env into sandbox (STRIPE_SECRET_KEY_BOB must match Tuan Merchant sk_test)..."
+    docker cp $envSrc "${ContainerName}:/sandbox/project/.env"
+} else {
+    Write-Warning "No .env at repo root; container keeps its existing /sandbox/project/.env"
+}
 
 $bridgeSrc = Join-Path $Root "src\hermes-skills\merchant\scripts\merchant_agent_bridge.py"
 $buyerNames = docker ps --format "{{.Names}}" 2>$null | Where-Object { $_ -match "openshell-nous-hackathon-hermes" }
@@ -54,6 +61,18 @@ $bashCmd = "sed -i 's/\r$//' /sandbox/project/scripts/restart_merchant_acp_in_sa
 docker exec $ContainerName bash -c $bashCmd
 if ($LASTEXITCODE -ne 0) {
     Write-Warning "Restart script returned exit code $LASTEXITCODE - check: docker exec $ContainerName tail -30 /tmp/bob.log"
+}
+
+try {
+    $health = Invoke-RestMethod -Uri "http://127.0.0.1:8081/health" -TimeoutSec 8
+    Write-Host "ACP health stripe_account_id: $($health.stripe_account_id)"
+    if ($health.stripe_account_id -match "E7lKmUZpe") {
+        Write-Warning "Still on TuanDev account. Set STRIPE_SECRET_KEY_BOB to Tuan Merchant sk_test (51TK...) in .env, then run this script again."
+    } elseif ($health.stripe_account_id -match "VhbE1HUG") {
+        Write-Host "Stripe routed to Tuan Merchant account." -ForegroundColor Green
+    }
+} catch {
+    Write-Warning "Could not read http://127.0.0.1:8081/health"
 }
 
 Write-Host ""

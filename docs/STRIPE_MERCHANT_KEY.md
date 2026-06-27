@@ -20,12 +20,17 @@ PaymentIntent IDs embed the account (e.g. `pi_…E7lKmUZpe…` → TuanDev).
 2. In `F:\HermesVision\NousHackathon\.env` set:
    ```env
    STRIPE_SECRET_KEY_BOB=sk_test_51TK...your_merchant_secret
-   ```
-3. Sync + restart ACP:
-   ```powershell
-   .\scripts\sync_merchant_acp.ps1
-   docker exec merchant bash /sandbox/project/scripts/restart_merchant_acp_in_sandbox.sh
-   ```
+   3. Sync + restart ACP (copies `.env` into the merchant sandbox — **do not** use container name `merchant`):
+
+      ```powershell
+      .\scripts\sync_merchant_acp.ps1
+      ```
+
+      Or manually (replace with your container name from `docker ps`):
+
+      ```powershell
+      docker exec openshell-nous-hackathon-merchant-.... bash /sandbox/project/scripts/restart_merchant_acp_in_sandbox.sh
+      ```
 4. Verify:
    ```powershell
    curl http://127.0.0.1:8081/health
