@@ -39,9 +39,19 @@ MERCHANT_NAME = os.environ.get("MERCHANT_NAME", "Nous Market")
 MERCHANT_PORT = int(os.environ.get("MERCHANT_PORT", "8081"))
 MERCHANT_PRODUCTS = os.environ.get("MERCHANT_PRODUCTS", "")
 
-# --- Stripe key: try MERCHANT_ID-specific key first, then generic ---
+# --- Stripe key: MERCHANT_ID-specific, Bob alias, then generic ---
 _key_env_name = f"STRIPE_SECRET_KEY_{MERCHANT_ID.upper().replace('-', '_')}"
-STRIPE_SECRET_KEY = os.environ.get(_key_env_name) or os.environ.get("STRIPE_SECRET_KEY") or ""
+_key_bob_alias = "STRIPE_SECRET_KEY_BOB" if MERCHANT_ID == "bobs-pc-parts" else ""
+STRIPE_SECRET_KEY = (
+    os.environ.get(_key_env_name)
+    or (os.environ.get(_key_bob_alias) if _key_bob_alias else None)
+    or os.environ.get("STRIPE_SECRET_KEY")
+    or ""
+)
+STRIPE_KEY_SOURCE = (
+    _key_env_name if os.environ.get(_key_env_name)
+    else (_key_bob_alias if _key_bob_alias and os.environ.get(_key_bob_alias) else "STRIPE_SECRET_KEY")
+)
 if not STRIPE_SECRET_KEY:
     print(f"FATAL: No Stripe key for merchant {MERCHANT_ID}. Set {_key_env_name} or STRIPE_SECRET_KEY.")
     sys.exit(1)
@@ -49,6 +59,20 @@ if not STRIPE_SECRET_KEY.startswith("sk_test_"):
     print(f"FATAL: Stripe key must start with sk_test_ (got: {STRIPE_SECRET_KEY[:10]}...)")
     sys.exit(1)
 stripe.api_key = STRIPE_SECRET_KEY
+
+STRIPE_ACCOUNT_ID = ""
+STRIPE_ACCOUNT_LABEL = ""
+try:
+    _stripe_acct = stripe.Account.retrieve()
+    STRIPE_ACCOUNT_ID = _stripe_acct.id or ""
+    STRIPE_ACCOUNT_LABEL = (
+        (_stripe_acct.get("business_profile") or {}).get("name")
+        or (_stripe_acct.get("settings") or {}).get("dashboard", {}).get("display_name")
+        or ""
+    )
+    print(f"[acp] Stripe account {STRIPE_ACCOUNT_ID} ({STRIPE_ACCOUNT_LABEL or 'unnamed'}) via {STRIPE_KEY_SOURCE}")
+except Exception as _e:
+    print(f"[acp] WARN: could not resolve Stripe account: {_e}")
 
 # --- Input validation (Sentinel audit 2026-06-21) ---
 MAX_QUANTITY = 10_000
@@ -192,8 +216,113 @@ def init_db():
                 )
 
 
+        conn.executescript("""
+            CREATE TABLE IF NOT EXISTS exchange_events (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                ts INTEGER NOT NULL,
+                trace_id TEXT NOT NULL,
+                order_id TEXT,
+                session_id TEXT,
+                actor TEXT NOT NULL,
+                direction TEXT,
+                acp_method TEXT,
+                acp_path TEXT,
+                summary TEXT NOT NULL,
+                status TEXT,
+                http_status INTEGER,
+                refs_json TEXT
+            );
+            CREATE INDEX IF NOT EXISTS idx_exchange_trace ON exchange_events(trace_id, id);
+            CREATE INDEX IF NOT EXISTS idx_exchange_ts ON exchange_events(ts);
+        """)
+
+
 def now():
     return int(time.time())
+
+
+def exchange_append(
+    trace_id,
+    actor,
+    summary,
+    *,
+    order_id=None,
+    session_id=None,
+    direction=None,
+    acp_method=None,
+    acp_path=None,
+    status="ok",
+    http_status=None,
+    refs=None,
+):
+    """Append one ACP exchange timeline row (best-effort; never raises)."""
+    if not trace_id or not summary:
+        return
+    try:
+        with db() as conn:
+            conn.execute(
+                """INSERT INTO exchange_events
+                   (ts, trace_id, order_id, session_id, actor, direction, acp_method, acp_path,
+                    summary, status, http_status, refs_json)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                (
+                    now(),
+                    trace_id,
+                    order_id,
+                    session_id,
+                    actor,
+                    direction,
+                    acp_method,
+                    acp_path,
+                    summary[:500],
+                    status,
+                    http_status,
+                    json.dumps(refs) if refs else None,
+                ),
+            )
+    except Exception as e:
+        print(f"[exchange] log failed: {e}", file=sys.stderr)
+
+
+def exchange_log_checkout_success(trace_id, session_id, parent_order_id, total_cents, child_orders, stripe_pi):
+    """Standard post-checkout exchange events for demo theater."""
+    exchange_append(
+        trace_id,
+        "merchant_acp",
+        f"200 OK · parent {parent_order_id} · RM{total_cents / 100:.2f}",
+        order_id=parent_order_id,
+        session_id=session_id,
+        direction="outbound",
+        acp_method="POST",
+        acp_path="/acp/checkout_sessions",
+        status="ok",
+        http_status=201,
+        refs={"order_id": parent_order_id, "session_id": session_id},
+    )
+    pi_short = (stripe_pi or "")[:20] + "…" if stripe_pi and len(stripe_pi) > 20 else stripe_pi
+    exchange_append(
+        trace_id,
+        "stripe",
+        f"PaymentIntent succeeded · {pi_short or 'n/a'}",
+        order_id=parent_order_id,
+        session_id=session_id,
+        direction="outbound",
+        status="ok",
+        refs={"stripe_payment_intent_id": stripe_pi},
+    )
+    for child in child_orders or []:
+        cid = child.get("order_id", "")
+        wh = child.get("warehouse", "default")
+        exchange_append(
+            trace_id,
+            "merchant_acp",
+            f"Warehouse split → {wh} · {cid} · picking",
+            order_id=cid,
+            session_id=session_id,
+            direction="outbound",
+            status="ok",
+            refs={"warehouse": wh, "parent_order_id": parent_order_id, "child_order_id": cid},
+        )
 
 
 class ACPDiscovery:
@@ -253,10 +382,66 @@ class ACPFeed:
         return None
 
 
+_GENERIC_VARIANT_TITLES = frozenset({"1 unit", "default", "standard", "each", "unit"})
+
+
+def product_line_display_name(product, variant):
+    """Human-readable line label for orders and dashboards (not bare variant '1 unit')."""
+    pt = (product.get("title") or "").strip()
+    vt = (variant.get("title") or "").strip()
+    if not pt:
+        return vt or "Item"
+    if not vt or vt.lower() in _GENERIC_VARIANT_TITLES:
+        return pt
+    if vt.lower() in pt.lower():
+        return pt
+    return f"{pt} — {vt}"
+
+
+def line_item_display_name(li):
+    """Resolve display name from a stored order line_item dict."""
+    pid = (li.get("item") or {}).get("id")
+    vid = (li.get("item") or {}).get("variant_id")
+    if pid:
+        product = ACPFeed.get_product(pid)
+        if product:
+            variant = None
+            for v in product.get("variants", []):
+                if v["id"] == vid:
+                    variant = v
+                    break
+            if not variant and product.get("variants"):
+                variant = product["variants"][0]
+            if variant:
+                return product_line_display_name(product, variant)
+    name = (li.get("name") or "").strip()
+    desc = (li.get("description") or "").strip()
+    if name.lower() in _GENERIC_VARIANT_TITLES and desc:
+        return desc[:120]
+    return name or desc or "?"
+
+
+def summarize_order_line_items(items):
+    """Build merchant UI product summary + total unit count."""
+    if not items:
+        return "?", 0
+    parts = []
+    total_qty = 0
+    for item in items:
+        q = int(item.get("quantity", 1) or 1)
+        total_qty += q
+        parts.append(f"{line_item_display_name(item)} ×{q}")
+    title = ", ".join(parts[:2])
+    if len(parts) > 2:
+        title += f" (+{len(parts) - 2} more)"
+    return title, total_qty
+
+
 class ACPCheckout:
     @staticmethod
     def create_session(payload):
         session_id = f"csn_{uuid.uuid4().hex[:16]}"
+        trace_id = payload.get("exchange_trace_id") or f"trace_{uuid.uuid4().hex[:12]}"
 
         line_items = []
         total = 0
@@ -291,11 +476,13 @@ class ACPCheckout:
             line_total = unit_amount * quantity
             total += line_total
 
+            display_name = product_line_display_name(product, variant)
+
             line_items.append({
                 "id": f"line_{uuid.uuid4().hex[:8]}",
                 "item": {"id": product_id, "variant_id": variant["id"]},
                 "quantity": quantity,
-                "name": variant["title"],
+                "name": display_name,
                 "description": product.get("description", ""),
                 "unit_amount": unit_amount,
                 "totals": [
@@ -311,7 +498,7 @@ class ACPCheckout:
                 "price_data": {
                     "currency": "myr",
                     "product_data": {
-                        "name": variant["title"],
+                        "name": display_name,
                         "description": product.get("description", "")[:100],
                     },
                     "unit_amount": unit_amount,
@@ -342,10 +529,20 @@ class ACPCheckout:
             )
 
             if intent.status != "succeeded":
+                exchange_append(
+                    trace_id,
+                    "stripe",
+                    f"Payment failed · status={intent.status}",
+                    session_id=session_id,
+                    direction="outbound",
+                    status="error",
+                    refs={"stripe_id": intent.id, "stripe_status": intent.status},
+                )
                 return {
                     "error": "payment_failed",
                     "stripe_status": intent.status,
                     "stripe_id": intent.id,
+                    "exchange_trace_id": trace_id,
                 }
 
             # Multi-warehouse split: group line items by product warehouse.
@@ -410,6 +607,10 @@ class ACPCheckout:
                         (child["order_id"], session_id, parent_order_id, child["warehouse"], "confirmed", "picking", child["total_amount"], session["currency"], json.dumps(child["line_items"]), json.dumps(session.get("fulfillment_details", {})), json.dumps(payment_blob), ts),
                     )
                     _decrement_inventory(conn, child["line_items"])
+            exchange_log_checkout_success(
+                trace_id, session_id, parent_order_id, total, child_orders, intent.id
+            )
+            session["exchange_trace_id"] = trace_id
             return session
 
         # --- Standard mode: Stripe Checkout Session (requires browser payment) ---
@@ -850,7 +1051,7 @@ class ACPHandler(BaseHTTPRequestHandler):
                 items = json.loads(row["line_items"]) if isinstance(row["line_items"], str) else row["line_items"]
                 for item in (items or []):
                     pid = item.get("item", {}).get("id", "unknown")
-                    title = item.get("name", pid)
+                    title = line_item_display_name(item)
                     qty = item.get("quantity", 1)
                     unit = item.get("unit_amount", 0)
                     if pid not in tally:
@@ -870,10 +1071,8 @@ class ACPHandler(BaseHTTPRequestHandler):
             out = []
             for o in orders:
                 d = self._format_order(o)
-                # Extract first product title for quick reference
                 items = d.get("line_items", [])
-                first_title = items[0].get("name", "?") if items else "?"
-                first_qty = items[0].get("quantity", 1) if items else 1
+                first_title, first_qty = summarize_order_line_items(items)
                 out.append({
                     "order_id": d.get("id"),
                     "status": d.get("status"),
@@ -921,7 +1120,15 @@ class ACPHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/health":
-            self._send_json(200, {"status": "ok", "merchant": MERCHANT_ID, "products": len(get_catalog()), "stripe": "connected"})
+            self._send_json(200, {
+                "status": "ok",
+                "merchant": MERCHANT_ID,
+                "products": len(get_catalog()),
+                "stripe": "connected",
+                "stripe_account_id": STRIPE_ACCOUNT_ID,
+                "stripe_account_label": STRIPE_ACCOUNT_LABEL,
+                "stripe_key_source": STRIPE_KEY_SOURCE,
+            })
             return
 
         if path == "/acp/warehouses":
@@ -949,6 +1156,37 @@ class ACPHandler(BaseHTTPRequestHandler):
             self._send_json(200, {"fulfillment": items})
             return
 
+        if path.startswith("/acp/fulfillment/"):
+            order_id = path.split("/")[-1]
+            with db() as conn:
+                row = conn.execute(
+                    "SELECT id, parent_order_id, warehouse, status, fulfillment_status, total_amount, created_at FROM orders WHERE id = ?",
+                    (order_id,),
+                ).fetchone()
+            if not row:
+                self._send_json(404, {"error": "order_not_found"})
+                return
+            history = []
+            status = row[4] or "picking"
+            for i, s in enumerate(FULFILLMENT_STATUSES):
+                history.append({
+                    "status": s,
+                    "reached": s == status,
+                    "completed": i <= FULFILLMENT_STATUSES.index(status) if status in FULFILLMENT_STATUSES else False,
+                    "at": row[6] if s == status else None,
+                })
+            self._send_json(200, {
+                "id": row[0],
+                "parent_order_id": row[1],
+                "warehouse": row[2],
+                "status": row[3],
+                "fulfillment_status": status,
+                "total_amount": row[5],
+                "created_at": row[6],
+                "history": history,
+            })
+            return
+
         if path.startswith("/acp/audit/"):
             order_id = path.split("/")[-1]
             with db() as conn:
@@ -962,6 +1200,57 @@ class ACPHandler(BaseHTTPRequestHandler):
             self._send_json(200, {"audit": audit, "order_id": order_id})
             return
 
+        if path == "/api/exchange/recent":
+            limit = 50
+            since_id = 0
+            trace_filter = None
+            if "limit" in query:
+                try:
+                    limit = min(200, max(1, int(query["limit"][0])))
+                except (ValueError, IndexError):
+                    pass
+            if "since_id" in query:
+                try:
+                    since_id = int(query["since_id"][0])
+                except (ValueError, IndexError):
+                    pass
+            if "trace_id" in query:
+                trace_filter = query["trace_id"][0]
+            with db() as conn:
+                if "tail" in query:
+                    try:
+                        tail_n = min(200, max(1, int(query["tail"][0])))
+                    except (ValueError, IndexError):
+                        tail_n = 40
+                    rows = conn.execute(
+                        "SELECT * FROM exchange_events ORDER BY id DESC LIMIT ?",
+                        (tail_n,),
+                    ).fetchall()
+                    rows = list(reversed(rows))
+                else:
+                    sql = "SELECT * FROM exchange_events WHERE id > ?"
+                    params = [since_id]
+                    if trace_filter:
+                        sql += " AND trace_id = ?"
+                        params.append(trace_filter)
+                    sql += " ORDER BY id ASC LIMIT ?"
+                    params.append(limit)
+                    rows = conn.execute(sql, params).fetchall()
+            events = []
+            for row in rows:
+                d = dict(row)
+                if d.get("refs_json"):
+                    try:
+                        d["refs"] = json.loads(d["refs_json"])
+                    except Exception:
+                        d["refs"] = {}
+                else:
+                    d["refs"] = {}
+                d.pop("refs_json", None)
+                events.append(d)
+            self._send_json(200, {"events": events, "merchant_id": MERCHANT_ID})
+            return
+
         self._send_json(404, {"error": "not_found", "path": path})
 
     def do_POST(self):
@@ -969,11 +1258,60 @@ class ACPHandler(BaseHTTPRequestHandler):
 
         if path == "/acp/checkout_sessions":
             body = self._read_body()
+            trace_id = body.get("exchange_trace_id") or f"trace_{uuid.uuid4().hex[:12]}"
+            body["exchange_trace_id"] = trace_id
+            n = len(body.get("line_items") or [])
+            exchange_append(
+                trace_id,
+                "merchant_acp",
+                f"Received checkout · {n} line(s) · auto_pay={bool(body.get('auto_pay'))}",
+                session_id=None,
+                direction="inbound",
+                acp_method="POST",
+                acp_path="/acp/checkout_sessions",
+                status="ok",
+                refs={"line_items_count": n, "auto_pay": bool(body.get("auto_pay"))},
+            )
             session = ACPCheckout.create_session(body)
             if "error" in session:
+                exchange_append(
+                    trace_id,
+                    "merchant_acp",
+                    f"Checkout failed · {session.get('error', 'error')}",
+                    direction="outbound",
+                    acp_method="POST",
+                    acp_path="/acp/checkout_sessions",
+                    status="error",
+                    http_status=400,
+                    refs=session,
+                )
                 self._send_json(400, session)
             else:
                 self._send_json(201, session)
+            return
+
+        if path == "/api/exchange/ingest":
+            body = self._read_body()
+            trace_id = body.get("trace_id") or body.get("exchange_trace_id")
+            summary = body.get("summary")
+            actor = body.get("actor") or "shopper_agent"
+            if not trace_id or not summary:
+                self._send_json(400, {"error": "missing_trace_id_or_summary"})
+                return
+            exchange_append(
+                trace_id,
+                actor,
+                summary,
+                order_id=body.get("order_id"),
+                session_id=body.get("session_id"),
+                direction=body.get("direction") or "outbound",
+                acp_method=body.get("acp_method"),
+                acp_path=body.get("acp_path"),
+                status=body.get("status") or "ok",
+                http_status=body.get("http_status"),
+                refs=body.get("refs"),
+            )
+            self._send_json(200, {"ok": True, "trace_id": trace_id})
             return
 
         if path.endswith("/complete") and "/acp/checkout_sessions/" in path:
