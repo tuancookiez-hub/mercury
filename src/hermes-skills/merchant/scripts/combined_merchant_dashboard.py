@@ -1245,6 +1245,14 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
 .ro-product { font-size: 12px; color: var(--text); margin-bottom: 3px; }
 .ro-meta { display: flex; justify-content: space-between; font-size: 10px; color: var(--text-muted); font-family: var(--mono); }
 .ro-total { color: var(--green-bright); font-weight: 600; }
+.ro-stripe { margin-top: 6px; font-size: 10px; color: var(--text-muted); font-family: var(--mono); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ro-stripe .stripe-ok { color: var(--green-bright); font-weight: 600; font-family: var(--sans); }
+.ro-stripe a { color: var(--green-soft); text-decoration: none; border-bottom: 1px dotted var(--green-soft); }
+.ro-stripe a:hover { color: var(--green-bright); }
+.stripe-proof-banner { margin-bottom: 10px; padding: 10px 12px; background: rgba(118,185,0,0.08); border: 1px solid rgba(118,185,0,0.35); border-radius: 8px; font-size: 11px; line-height: 1.5; }
+.stripe-proof-banner strong { color: var(--green-bright); }
+.stripe-proof-banner a { color: var(--green-soft); font-weight: 600; }
+
 
 /* Order detail modal */
 .md-modal { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 32px; }
@@ -1616,6 +1624,7 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
           <div class="fp add" id="fp-add" title="Save current filter as a named view">+</div>
           <button class="fp clear" id="fp-clear" style="display:none" title="Clear filter">× Clear</button>
         </div>
+        <div id="stripe-proof-banner" class="stripe-proof-banner" style="display:none"></div>
         <div id="recent-orders-feed"><div class="ro-empty">No orders yet.</div></div>
       </div>
     </div>
@@ -2016,6 +2025,31 @@ async function loadTopProducts() {
   } catch (e) { console.error(e); }
 }
 
+function stripeDashboardPaymentUrl(pi) {
+  if (!pi || typeof pi !== 'string' || !pi.startsWith('pi_')) return '';
+  return 'https://dashboard.stripe.com/test/payments/' + encodeURIComponent(pi);
+}
+
+function updateStripeProofBanner(orders) {
+  const el = document.getElementById('stripe-proof-banner');
+  if (!el) return;
+  const paid = (orders || []).find(o => o.stripe_payment_intent_id && (o.status || '').toLowerCase() === 'confirmed');
+  if (!paid) {
+    el.style.display = 'none';
+    el.innerHTML = '';
+    return;
+  }
+  const pi = paid.stripe_payment_intent_id;
+  const url = stripeDashboardPaymentUrl(pi);
+  const total = paid.total_display || (paid.total_cents != null ? 'RM' + (paid.total_cents / 100).toFixed(2) : '—');
+  const when = paid.created_at ? new Date(paid.created_at * 1000).toLocaleString() : 'just now';
+  el.style.display = 'block';
+  el.innerHTML = `<strong>Stripe test payment received</strong> — ${escapeHtml(total)} booked on this merchant account (sandbox). `
+    + `<span style="color:var(--text-dim)">${escapeHtml(when)}</span><br>`
+    + `<span style="font-family:var(--mono);font-size:10px">${escapeHtml(pi)}</span> `
+    + (url ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener">Open in Stripe Dashboard</a>` : '');
+}
+
 async function loadRecentOrders() {
   try {
     const r = await fetch('/api/recent_orders?merchant=' + currentMerchant + '&port=' + currentPort);
@@ -2024,6 +2058,7 @@ async function loadRecentOrders() {
     if (!feed) return;
     let orders = d.orders || [];
     _lastOrders = orders.slice();
+    updateStripeProofBanner(orders);
     updateFilterCounts(orders);
     const filt = activeOrderFilter || 'all';
     const filtered = filt === 'all' ? orders : orders.filter(o => (o.status || '').toLowerCase() === filt);
@@ -2041,6 +2076,13 @@ async function loadRecentOrders() {
       const total = o.total_display || (o.total_cents != null ? 'RM' + (o.total_cents/100).toFixed(2) : '—');
       const status = (o.status || 'pending').toLowerCase();
       const qtySuffix = product.includes('×') ? '' : ` · qty ${escapeHtml(String(o.quantity || 1))}`;
+      const pi = o.stripe_payment_intent_id || '';
+      const stripeUrl = stripeDashboardPaymentUrl(pi);
+      const stripeRow = pi
+        ? `<div class="ro-stripe"><span class="stripe-ok">Stripe paid</span><span>${escapeHtml(pi.slice(0, 22))}…</span>`
+          + (stripeUrl ? `<a href="${escapeHtml(stripeUrl)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Dashboard</a>` : '')
+          + `</div>`
+        : '';
       return `<div class="ro-card" data-order="${escapeHtml(o.order_id || '')}">
         <div class="ro-row1">
           <span class="ro-id">${escapeHtml(o.order_id || '—')}</span>
@@ -2051,6 +2093,7 @@ async function loadRecentOrders() {
           <span>${escapeHtml(t)}${qtySuffix}</span>
           <span class="ro-total">${escapeHtml(total)}</span>
         </div>
+        ${stripeRow}
       </div>`;
     }).join('');
     // Wire click handlers on each card.
@@ -2145,7 +2188,14 @@ async function openOrderModal(orderId) {
       ['Status',       escapeHtml(pay.status || '—')],
       ['Environment',  escapeHtml(pay.environment || '—')],
       ['Method',       escapeHtml(pay.payment_method || '—')],
-      ['Stripe PI',    `<span class="v">${escapeHtml(pay.stripe_payment_intent_id || '—')}</span>`],
+      ['Stripe PI',    (() => {
+        const pi = pay.stripe_payment_intent_id || '';
+        const u = stripeDashboardPaymentUrl(pi);
+        if (!pi) return '<span class="v">—</span>';
+        return u
+          ? `<span class="v"><a href="${escapeHtml(u)}" target="_blank" rel="noopener">${escapeHtml(pi)}</a> <span style="color:var(--green-soft)">(succeeded · test)</span></span>`
+          : `<span class="v">${escapeHtml(pi)}</span>`;
+      })()],
     ].map(([k, v]) => `<div class="k">${k}</div><div class="v">${v}</div>`).join('');
   } catch (e) {
     summaryEl.innerHTML = '<span style="color:var(--red)">Error: ' + escapeHtml(e.message || String(e)) + '</span>';
