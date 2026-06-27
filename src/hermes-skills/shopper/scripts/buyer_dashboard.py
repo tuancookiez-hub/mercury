@@ -909,7 +909,16 @@ def _parse_intent(query, sid):
     item_count = len(validated)
     msg = f"I found {item_count} item{item_count != 1 and 's' or ''} totaling RM{total/100:.2f}. You can adjust quantities below before checking out."
     _add_message_to_session(sid, "assistant", f"Intent parsed: {len(validated)} items, total RM{total/100:.2f}")
-    
+
+    # Persist the validated cart into session metadata so session resume
+    # can restore the cart state for the user.
+    sess = _get_session(sid)
+    if sess:
+        meta = dict(sess.get("metadata") or {})
+        meta["cart"] = validated
+        sess["metadata"] = meta
+        _db_update_session_metadata(sid, metadata_patch={"cart": validated})
+
     return {"success": True, "cart": validated, "total_cents": total, "message": msg}
 
 
@@ -977,6 +986,27 @@ def _confirm_cart(cart, sid):
             f"Order confirmed ({parent_id}): RM{total / 100:.2f} from Nous Market.",
             order_id=parent_id,
         )
+        # Clear the active cart from session metadata (order has been placed)
+        # and stash the latest confirmed order summary so session resume can
+        # render the inline OrderConfirmedCard.
+        sess = _get_session(sid)
+        if sess:
+            meta = dict(sess.get("metadata") or {})
+            meta["cart"] = []
+            meta["last_order"] = {
+                "parent_order_id": parent_id,
+                "child_order_ids": child_ids,
+                "total_cents": total,
+                "item_count": sum(i["quantity"] for i in cart),
+                "merchant_name": "Nous Market",
+                "shipments": shipments,
+                "confirmed_at": time.time(),
+            }
+            sess["metadata"] = meta
+            _db_update_session_metadata(
+                sid,
+                metadata_patch={"cart": [], "last_order": meta["last_order"]},
+            )
         return {
             "success": True,
             "parent_order_id": parent_id,

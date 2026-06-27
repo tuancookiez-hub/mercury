@@ -7,3 +7,7 @@ __pycache__/
 docs/audit_*.md
 *.db-shm
 *.db-wal
+node_modules/
+logs/
+nul
+tmp_js_check.js
