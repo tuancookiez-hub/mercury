@@ -509,7 +509,7 @@ def call_merchant_agent_in_sandbox(merchant_id, query, confirmed=False):
     port = 8081 if merchant_id == "bobs-pc-parts" else 8082
     run = subprocess.run(
         ["wsl.exe", "-d", "Ubuntu", "--", "bash", "-c",
-         f"docker exec {container} bash -c \\\"cd /sandbox/project/src/hermes-skills/merchant/scripts && MERCHANT_HOST={MERCHANT_SANDBOX_IP} MERCHANT_PORT={port} python3 merchant_agent_bridge.py {sandbox_req} > {sandbox_resp} 2> {sandbox_err}\\\""],
+         f"docker exec {container} bash -c "cd /sandbox/project/src/hermes-skills/merchant/scripts && MERCHANT_HOST={MERCHANT_SANDBOX_IP} MERCHANT_PORT={port} python3 merchant_agent_bridge.py {sandbox_req} > {sandbox_resp} 2> {sandbox_err}""],
         capture_output=True, text=True, timeout=120
     )
 
