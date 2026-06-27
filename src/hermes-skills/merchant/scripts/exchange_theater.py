@@ -83,10 +83,18 @@ THEATER_HTML = r"""<!DOCTYPE html>
   #feed {
     flex: 1;
     overflow-y: auto;
+    overflow-x: hidden;
     padding: 12px 14px 24px;
     font-family: "Cascadia Code", "Consolas", monospace;
     font-size: 12px;
     line-height: 1.45;
+    display: flex;
+    flex-direction: column;
+  }
+  #feedStack {
+    margin-top: auto;
+    width: 100%;
+    min-height: min-content;
   }
   .row {
     padding: 10px 12px;
@@ -94,11 +102,12 @@ THEATER_HTML = r"""<!DOCTYPE html>
     border: 1px solid var(--border);
     border-radius: 8px;
     background: rgba(17, 24, 39, 0.85);
-    animation: fadeIn 0.35s ease;
+    animation: riseIn 0.4s ease;
   }
   .row.new { border-color: var(--green); box-shadow: 0 0 12px rgba(118, 185, 0, 0.15); }
   .row.err { border-color: rgba(240, 113, 120, 0.5); }
-  @keyframes fadeIn { from { opacity: 0; transform: translateY(-6px); } }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(14px); } }
+  @keyframes riseIn { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
   .meta { color: var(--muted); font-size: 10px; margin-bottom: 4px; }
   .actor {
     display: inline-block;
@@ -134,12 +143,19 @@ THEATER_HTML = r"""<!DOCTYPE html>
   <div class="sub">Shopper agent ↔ Merchant ACP · live protocol trace</div>
   <div class="live" id="status">LIVE · polling</div>
 </header>
-<div id="feed"><div class="empty">Waiting for exchange events… Place an order on the buyer dashboard (:8095).</div></div>
+<div id="feed"><div id="feedStack"><div class="empty">Waiting for exchange events… Place an order on the buyer dashboard (:8095).</div></div></div>
 <footer>Nous Market · <span id="traceHint">—</span></footer>
 <script>
 let lastId = 0;
 let seen = new Set();
 const feed = document.getElementById('feed');
+const stack = document.getElementById('feedStack');
+
+function scrollTail(smooth) {
+  requestAnimationFrame(() => {
+    feed.scrollTo({ top: feed.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
+  });
+}
 
 function actorClass(a) {
   if (a === 'shopper_agent') return 'shopper_agent';
@@ -173,15 +189,16 @@ function escapeHtml(s) {
 
 const MAX_ROWS = 120;
 
-function prependRow(ev, isNew) {
-  const empty = feed.querySelector('.empty');
+function appendRow(ev, isNew) {
+  const empty = stack.querySelector('.empty');
   if (empty) empty.remove();
   const row = renderRow(ev, isNew);
-  feed.insertBefore(row, feed.firstChild);
-  while (feed.querySelectorAll('.row').length > MAX_ROWS) {
-    const rows = feed.querySelectorAll('.row');
-    if (rows.length) rows[rows.length - 1].remove();
+  stack.appendChild(row);
+  while (stack.querySelectorAll('.row').length > MAX_ROWS) {
+    const first = stack.querySelector('.row');
+    if (first) first.remove();
   }
+  scrollTail(isNew);
 }
 
 async function poll() {
@@ -194,7 +211,7 @@ async function poll() {
       return;
     }
     let latestTrace = '';
-    const incoming = d.events.filter(ev => !seen.has(ev.id)).sort((a, b) => b.id - a.id);
+    const incoming = d.events.filter(ev => !seen.has(ev.id)).sort((a, b) => a.id - b.id);
     if (incoming.length === 0) {
       document.getElementById('status').textContent = 'LIVE · polling (no new events)';
       return;
@@ -203,12 +220,11 @@ async function poll() {
       seen.add(ev.id);
       lastId = Math.max(lastId, ev.id);
       latestTrace = ev.trace_id || latestTrace;
-      prependRow(ev, true);
+      appendRow(ev, true);
     }
     if (latestTrace) document.getElementById('traceHint').textContent = 'trace ' + latestTrace;
     document.getElementById('status').textContent = 'LIVE · ' + seen.size + ' event(s)';
-    feed.scrollTop = 0;
-    setTimeout(() => feed.querySelectorAll('.row.new').forEach(el => el.classList.remove('new')), 800);
+    setTimeout(() => stack.querySelectorAll('.row.new').forEach(el => el.classList.remove('new')), 800);
   } catch (e) {
     document.getElementById('status').textContent = 'OFFLINE · ' + e.message;
   }
@@ -219,14 +235,14 @@ async function bootstrap() {
     const r = await fetch('/api/events?tail=30');
     const d = await r.json();
     if (d.events && d.events.length) {
-      feed.innerHTML = '';
-      const sorted = [...d.events].sort((a, b) => b.id - a.id);
+      stack.innerHTML = '';
+      const sorted = [...d.events].sort((a, b) => a.id - b.id);
       for (const ev of sorted) {
         seen.add(ev.id);
         lastId = Math.max(lastId, ev.id);
-        prependRow(ev, false);
+        appendRow(ev, false);
       }
-      feed.scrollTop = 0;
+      scrollTail(false);
     }
   } catch (_) {}
   poll();
