@@ -1715,8 +1715,10 @@ function md(s) {
   src = src.split(String.fromCharCode(92,110)).join(String.fromCharCode(10)).split(String.fromCharCode(92,116)).join(String.fromCharCode(9)).split(String.fromCharCode(13)).join('');
   const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');  function inline(t) {
     t = esc(t);
-    t = t.replace(/`([^`\\n]+)`/g, '<code>$1</code>');\n    t = t.replace(/\*\*([^*\\n]+?)\*\*/g, '<strong>$1</strong>');
-    t = t.replace(/(^|[^*])\*([^*\\n]+?)\*(?!\*)/g, '$1<em>$2</em>');\n    t = t.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+    t = t.replace(/`([^`\\n]+)`/g, '<code>$1</code>');
+    t = t.replace(/\*\*([^*\\n]+?)\*\*/g, '<strong>$1</strong>');
+    t = t.replace(/(^|[^*])\*([^*\\n]+?)\*(?!\*)/g, '$1<em>$2</em>');
+    t = t.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
     return t;
   }
   const lines = src.split(String.fromCharCode(10));
