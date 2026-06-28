@@ -49,6 +49,12 @@ from uuid import uuid4
 
 # --- Load .env from project root ---
 BASE_DIR = Path(__file__).resolve().parent.parent.parent.parent.parent
+sys.path.insert(0, str(BASE_DIR / "scripts"))
+try:
+    from demo_zones import probe_demo_zones
+except Exception:
+    def probe_demo_zones(role="host"):
+        return {"error": "demo_zones_unavailable"}
 _env = BASE_DIR / ".env"
 if _env.exists():
     for _line in _env.read_text().splitlines():
@@ -2491,6 +2497,9 @@ class BuyerDashboardHandler(BaseHTTPRequestHandler):
                 "sandbox": SANDBOX_NAME,
                 "merchants": self._merchant_health(),
             })
+            return
+        if path == "/api/runtime":
+            self._send_json(200, probe_demo_zones("buyer_ui"))
             return
         if path == "/api/catalog/summary":
             try:

@@ -103,6 +103,9 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
 .sb-activity-meta a.sb-activity-stripe:hover { color: var(--green); }
 .sb-activity-empty { padding: 8px 10px; font-size: 12px; color: var(--text-muted); }
 .sb-version { margin-top: 10px; font-size: 10px; color: var(--text-muted); opacity: 0.7; line-height: 1.5; }
+.zone-strip { font-size: 10px; line-height: 1.45; color: var(--text-muted); margin-top: 8px; padding: 8px 10px; border: 1px solid var(--border-soft); border-radius: 4px; background: rgba(10,22,40,0.35); }
+.zone-strip .z-head { font-weight: 600; color: #c4b5fd; margin-bottom: 4px; }
+.zone-strip code { font-size: 9px; color: var(--green-soft); }
 
 .sb-wallet-card {
   margin: 0 12px 14px;
@@ -678,6 +681,7 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
     <div class="sb-env">
       <div class="env-row"><span class="env-dot"></span> Production</div>
       <div class="env-row"><span class="env-dot"></span> Online · ACP v2026-04-17</div>
+      <div id="demoZoneStrip" class="zone-strip" style="display:none"></div>
       <div class="sb-version">© 2025 NemoClaw Network<br>v2.4.1</div>
     </div>
   </div>
@@ -892,6 +896,23 @@ function isOrderToday(ts) {
 let pendingCart = null;     // cart from a demo scenario, awaiting confirmation
 
 function escapeHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+async function loadDemoRuntime() {
+  const el = document.getElementById('demoZoneStrip');
+  if (!el) return;
+  try {
+    const r = await fetch('/api/runtime');
+    const z = await r.json();
+    if (!r.ok || z.error) return;
+    const b = z.buyer_sandbox || {};
+    const m = z.merchant_sandbox || {};
+    el.style.display = 'block';
+    el.innerHTML = `<div class="z-head">Trust zones (demo)</div>
+      <div>UI · <code>${escapeHtml(z.ui && z.ui.label || 'host :8095')}</code></div>
+      <div>NemoHermes agent · <code>${escapeHtml(b.name || 'hermes sandbox')}</code></div>
+      <div>Nous Market ACP · <code>${escapeHtml(m.name || 'merchant sandbox')}</code></div>
+      <div style="margin-top:4px;opacity:.85">Record: <code>${escapeHtml(z.terminal_hint || '')}</code></div>`;
+  } catch (e) { console.error('loadDemoRuntime', e); }
+}
 function formatTime() { return new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}); }
 
 // Proper Markdown renderer. Handles: headings, bold/italic, inline + block code,
@@ -3588,6 +3609,7 @@ refreshNotifications();
 setInterval(refreshNotifications, 30000);
 const _welcomeTime = document.getElementById('welcomeTime');
 if (_welcomeTime) _welcomeTime.textContent = formatTime();
+loadDemoRuntime();
 (async function resumeLastSessionOnLoad() {
   const last = localStorage.getItem(SESSION_STORAGE_KEY);
   if (!last || currentSessionId) return;

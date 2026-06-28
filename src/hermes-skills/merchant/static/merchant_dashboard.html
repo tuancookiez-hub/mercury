@@ -386,6 +386,12 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
 .act-row .act-action.a-mut { background: rgba(232,90,90,.15); color: #E85A5A; }
 .act-row .act-action.a-view { background: rgba(155,168,255,.15); color: #9BA8FF; }
 .act-row .act-action.a-ref { background: rgba(245,195,107,.15); color: #F5C36B; }
+.zone-strip { font-size: 10px; line-height: 1.45; color: var(--text-muted); margin-top: 8px; padding: 8px 10px; border: 1px solid var(--border-soft); border-radius: 4px; background: rgba(10,22,40,0.35); }
+.zone-strip .z-head { font-weight: 600; color: #c4b5fd; margin-bottom: 4px; letter-spacing: .3px; }
+.zone-strip code { font-size: 9px; color: var(--green-soft); }
+.inv-search-row { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; align-items:center; }
+.inv-search-row input, .inv-search-row select { font-size:12px; padding:6px 10px; border-radius:4px; border:1px solid var(--border-soft); background:var(--bg-card); color:var(--text); min-width:140px; }
+.ship-stage-pill { font-size:10px; font-weight:700; text-transform:uppercase; padding:2px 8px; border-radius:99px; background:rgba(123,169,140,0.2); color:var(--green-soft); margin-left:6px; }
 .act-row .act-order { font-family: var(--mono); font-size: 10px; color: var(--green-bright); cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
 
 /* === Product rows (top products) clickable === */
@@ -516,6 +522,7 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
     <div class="sb-env">
       <div class="env-row"><span class="env-dot"></span> Production</div>
       <div class="env-row"><span class="env-dot"></span> Online · ACP v2026-04-17</div>
+      <div id="demoZoneStrip" class="zone-strip" style="display:none"></div>
       <div class="sb-tier">tier: <span id="tierBadge">…</span></div>
       <div class="sb-version">© 2025 Nous Hermes Networks<br>v2.4.1</div>
     </div>
@@ -803,6 +810,35 @@ function variantPriceDisplay(v) {
   return '—';
 }
 function formatTime() { return new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}); }
+function formatOrderDate(ts) {
+  if (!ts) return '—';
+  try { return new Date(ts * 1000).toLocaleString([], { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }); }
+  catch (e) { return '—'; }
+}
+function orderLineSummary(o) {
+  const items = Array.isArray(o.line_items) ? o.line_items : [];
+  if (!items.length) return '—';
+  if (items.length === 1) return escapeHtml(items[0].name || '—');
+  const names = items.slice(0, 2).map(i => i.name).filter(Boolean);
+  return escapeHtml(items.length + ' items · ' + names.join(', ') + (items.length > 2 ? '…' : ''));
+}
+async function loadDemoRuntime() {
+  const el = document.getElementById('demoZoneStrip');
+  if (!el) return;
+  try {
+    const r = await fetch('/api/runtime');
+    const z = await r.json();
+    if (!r.ok || z.error) return;
+    const b = z.buyer_sandbox || {};
+    const m = z.merchant_sandbox || {};
+    el.style.display = 'block';
+    el.innerHTML = `<div class="z-head">Trust zones (demo)</div>
+      <div>UI · <code>${escapeHtml(z.ui && z.ui.label || 'host :8096')}</code></div>
+      <div>Buyer agent · <code>${escapeHtml(b.name || 'hermes sandbox')}</code></div>
+      <div>Merchant ACP · <code>${escapeHtml(m.name || 'merchant sandbox')}</code></div>
+      <div style="margin-top:4px;opacity:.85">Record: <code>${escapeHtml(z.terminal_hint || '')}</code></div>`;
+  } catch (e) { console.error('loadDemoRuntime', e); }
+}
 function md(s) {
   if (s == null) return '';
   let src = String(s);
@@ -1870,6 +1906,7 @@ async function loadAudit() {
 
 // === Initial hydration + periodic refresh ===
 try { loadAudit(); } catch(e) { console.error('init loadAudit', e); }
+try { loadDemoRuntime(); } catch(e) { console.error('init loadDemoRuntime', e); }
 try { pollShopperMessages(); setInterval(pollShopperMessages, 8000); } catch(e) { console.error('init pollShopperMessages', e); }
 try { renderSavedViews(); } catch(e) { console.error('init renderSavedViews', e); }
 try { setInterval(loadAudit, 5000); } catch(e) { console.error('init setInterval', e); }
@@ -1952,22 +1989,23 @@ async function renderOrdersDrawer(bodyEl) {
   // Bulk action toolbar (hidden until at least one row is selected).
   const parentOrders = orders.filter(o => !o.parent_order_id);
   const rows = parentOrders.map(o => {
-    const item = (o.line_items && o.line_items[0]) || {};
     const total = o.total_amount != null ? 'RM' + (o.total_amount/100).toFixed(2) : '—';
     const status = (o.status || 'pending').toLowerCase();
-    const dt = o.created_at ? new Date(o.created_at * 1000).toLocaleString([], { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
+    const dt = formatOrderDate(o.created_at);
     const childCount = (o.child_orders && o.child_orders.length) ? o.child_orders.length : 0;
     const warehouseCell = childCount > 1
       ? `<span style="color:var(--green);font-weight:700">${childCount} warehouses</span>`
-      : escapeHtml(o.warehouse || '—');
-    return `<tr class="row-clickable" data-order="${escapeHtml(o.id || '')}">
-      <td style="width:24px"><input type="checkbox" class="bulk-check" data-order="${escapeHtml(o.id || '')}" onclick="event.stopPropagation()" /></td>
-      <td class="mono">${escapeHtml(o.id || '—')}</td>
-      <td>${escapeHtml(item.name || '—')}</td>
+      : escapeHtml(o.warehouse || (childCount ? '1 warehouse' : '—'));
+    const oid = o.id || '—';
+    const oidShort = oid.length > 14 ? oid.slice(0, 10) + '…' : oid;
+    return `<tr class="row-clickable" data-order="${escapeHtml(oid)}">
+      <td style="width:24px"><input type="checkbox" class="bulk-check" data-order="${escapeHtml(oid)}" onclick="event.stopPropagation()" /></td>
+      <td class="mono" style="white-space:nowrap">${escapeHtml(dt)}</td>
+      <td><div class="mono" title="${escapeHtml(oid)}">${escapeHtml(oidShort)}</div></td>
+      <td>${orderLineSummary(o)}</td>
       <td>${warehouseCell}</td>
       <td class="num">${escapeHtml(total)}</td>
       <td><span class="st s-${escapeHtml(status)}">${escapeHtml(status)}</span></td>
-      <td>${escapeHtml(dt)}</td>
     </tr>`;
   }).join('');
   bodyEl.innerHTML = `
@@ -1982,7 +2020,7 @@ async function renderOrdersDrawer(bodyEl) {
     <table class="nd-table">
       <thead><tr>
         <th style="width:24px"><input type="checkbox" id="bulkAllCheck" onclick="toggleBulkAll(this)" /></th>
-        <th>Order ID</th><th>Product</th><th>Warehouse</th><th>Total</th><th>Status</th><th>Date</th>
+        <th>Date</th><th>Order</th><th>Items</th><th>Ship from</th><th>Total</th><th>Status</th>
       </tr></thead>
       <tbody>${rows}</tbody>
     </table>
@@ -2130,6 +2168,7 @@ async function renderShippingDrawer(bodyEl) {
       else if (sortKey === 'warehouse') { va = a.warehouse || ''; vb = b.warehouse || ''; }
       else if (sortKey === 'status') { va = a.fulfillment_status || 'picking'; vb = b.fulfillment_status || 'picking'; }
       else if (sortKey === 'total') { va = a.total_amount || 0; vb = b.total_amount || 0; }
+      else if (sortKey === 'date') { va = a.created_at || 0; vb = b.created_at || 0; }
       else return 0;
       const cmp = va < vb ? -1 : va > vb ? 1 : 0;
       return _shipSortAsc ? cmp : -cmp;
@@ -2140,6 +2179,9 @@ async function renderShippingDrawer(bodyEl) {
     const total = it.total_amount != null ? 'RM' + (it.total_amount / 100).toFixed(2) : '—';
     const wh = (it.warehouse || 'default').replace(/-/g, ' ');
     const fs = (it.fulfillment_status || 'picking').toLowerCase();
+    const dt = formatOrderDate(it.created_at);
+    const parent = it.parent_order_id || '—';
+    const parentShort = parent.length > 14 ? parent.slice(0, 10) + '…' : parent;
     const stepHtml = steps.map(s => {
       const idx = steps.indexOf(fs);
       const si = steps.indexOf(s);
@@ -2148,22 +2190,27 @@ async function renderShippingDrawer(bodyEl) {
       return `<span class="${cls}">${s}</span>`;
     }).join('');
     const canAdvance = fs !== 'delivered';
-    return `<tr>
-      <td class="mono">${escapeHtml(it.id || '—')}</td>
-      <td>${escapeHtml(wh)}</td>
+    const oid = it.id || '—';
+    return `<tr class="row-clickable" data-order="${escapeHtml(oid)}">
+      <td class="mono" style="white-space:nowrap;font-size:11px">${escapeHtml(dt)}</td>
+      <td class="mono" title="${escapeHtml(oid)}">${escapeHtml(oid.length > 12 ? oid.slice(0, 10) + '…' : oid)}</td>
+      <td class="mono" title="${escapeHtml(parent)}" style="font-size:10px;color:var(--text-muted)">${escapeHtml(parentShort)}</td>
+      <td>${escapeHtml(wh)}<span class="ship-stage-pill">${escapeHtml(fs)}</span></td>
       <td><div class="ship-pipeline">${stepHtml}</div></td>
       <td class="num">${escapeHtml(total)}</td>
-      <td>${canAdvance ? `<button type="button" class="nd-btn ship-advance" data-order="${escapeHtml(it.id)}">Advance</button>` : '<span style="color:var(--green-soft)">Done</span>'}</td>
+      <td>${canAdvance ? `<button type="button" class="nd-btn ship-advance" data-order="${escapeHtml(oid)}" onclick="event.stopPropagation()">Advance</button>` : '<span style="color:var(--green-soft)">Done</span>'}</td>
     </tr>`;
   }).join('');
   bodyEl.innerHTML = `
-    <div style="font-size:11px;color:var(--text-muted);margin-bottom:12px">Child orders split by warehouse after checkout. Click column headers to sort.</div>
+    <div style="font-size:11px;color:var(--text-muted);margin-bottom:12px">Warehouse shipments (child orders). Click a row for order details · sort via column headers.</div>
     <table class="nd-table">
       <thead><tr>
-        <th style="cursor:pointer" data-sort="order">Order${sortArrow('order')}</th>
-        <th style="cursor:pointer" data-sort="warehouse">Warehouse${sortArrow('warehouse')}</th>
-        <th style="cursor:pointer" data-sort="status">Pipeline${sortArrow('status')}</th>
-        <th style="cursor:pointer" data-sort="total">Total${sortArrow('total')}</th>
+        <th style="cursor:pointer" data-sort="date">Date</th>
+        <th style="cursor:pointer" data-sort="order">Shipment</th>
+        <th>Parent</th>
+        <th style="cursor:pointer" data-sort="warehouse">Warehouse</th>
+        <th style="cursor:pointer" data-sort="status">Pipeline</th>
+        <th style="cursor:pointer" data-sort="total">Total</th>
         <th></th>
       </tr></thead>
       <tbody>${rows}</tbody>
@@ -2179,6 +2226,23 @@ async function renderShippingDrawer(bodyEl) {
   bodyEl.querySelectorAll('.ship-advance').forEach(btn => {
     btn.addEventListener('click', () => advanceFulfillment(btn.dataset.order, btn));
   });
+  bodyEl.querySelectorAll('tr.row-clickable[data-order]').forEach(tr => {
+    tr.addEventListener('click', (e) => {
+      if (e.target.closest('button')) return;
+      const oid = tr.dataset.order;
+      if (oid) { closeNavDrawer(); openOrderModal(oid); }
+    });
+  });
+}
+
+let _invSearch = '';
+let _invWarehouse = 'all';
+function _invPriority(it) {
+  const stock = it.stock ?? 0;
+  const th = it.reorder_threshold ?? 20;
+  if (stock === 0) return 0;
+  if (stock <= th) return 1;
+  return 2;
 }
 
 async function renderInventoryDrawer(bodyEl) {
@@ -2186,19 +2250,36 @@ async function renderInventoryDrawer(bodyEl) {
     fetch(`/api/inventory?merchant=${currentMerchant}&port=${currentPort}`).then(r => r.json()),
     fetch(`/api/inventory/reorder?port=${currentPort}`).then(r => r.json()),
   ]);
-  const items = invR.inventory || [];
+  let items = invR.inventory || [];
   const low = invR.low_stock || [];
   if (items.length === 0) {
     bodyEl.innerHTML = '<div class="empty-cta">No inventory rows yet.<div class="empty-btn" onclick="sendChatPrompt(&quot;list low stock&quot;)">Ask agent</div></div>';
     return;
+  }
+  items = items.slice().sort((a, b) => {
+    const pa = _invPriority(a), pb = _invPriority(b);
+    if (pa !== pb) return pa - pb;
+    return (a.stock ?? 0) - (b.stock ?? 0);
+  });
+  const warehouses = ['all', ...Array.from(new Set(items.map(i => i.warehouse || 'default'))).sort()];
+  const q = (_invSearch || '').trim().toLowerCase();
+  if (_invWarehouse && _invWarehouse !== 'all') {
+    items = items.filter(it => (it.warehouse || 'default') === _invWarehouse);
+  }
+  if (q) {
+    items = items.filter(it => {
+      const blob = [it.product_title, it.variant_id, it.warehouse, it.product_id].join(' ').toLowerCase();
+      return blob.includes(q);
+    });
   }
   const rows = items.map(it => {
     const stock = it.stock ?? 0;
     const th = it.reorder_threshold ?? 20;
     const status = stock === 0 ? 'out' : stock <= th ? 'low' : 'ok';
     const wh = (it.warehouse || 'default').replace(/-/g, ' ');
+    const flag = status === 'low' ? ' <span style="color:var(--amber);font-size:9px">LOW</span>' : (status === 'out' ? ' <span style="color:var(--red);font-size:9px">OUT</span>' : '');
     return `<tr>
-      <td>${escapeHtml(it.product_title || '—')}</td>
+      <td>${escapeHtml(it.product_title || '—')}${flag}</td>
       <td><span style="font-size:10px;color:var(--text-muted)">${escapeHtml(wh)}</span></td>
       <td class="mono" style="font-size:10px">${escapeHtml(it.variant_id || '')}</td>
       <td class="num ${status === 'low' ? 'inv-low' : status === 'out' ? 'inv-out' : ''}">${stock}</td>
@@ -2207,15 +2288,26 @@ async function renderInventoryDrawer(bodyEl) {
     </tr>`;
   }).join('');
   const lowCount = low.length;
+  const whOpts = warehouses.map(w => `<option value="${escapeHtml(w)}"${w === _invWarehouse ? ' selected' : ''}>${w === 'all' ? 'All warehouses' : escapeHtml(w.replace(/-/g, ' '))}</option>`).join('');
   bodyEl.innerHTML = `
-    <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap">
-      <span style="font-size:11px;color:var(--text-muted)">${items.length} SKUs · <strong style="color:${lowCount ? 'var(--amber)' : 'var(--green-soft)'}">${lowCount} below threshold</strong></span>
+    <div class="inv-search-row">
+      <input type="search" id="invSearchInput" placeholder="Search product or SKU…" value="${escapeHtml(_invSearch)}" />
+      <select id="invWarehouseFilter">${whOpts}</select>
+      <span style="font-size:11px;color:var(--text-muted)">${items.length} shown · <strong style="color:${lowCount ? 'var(--amber)' : 'var(--green-soft)'}">${lowCount} below threshold</strong> (low/out sorted first)</span>
       ${lowCount ? `<button type="button" class="nd-btn" id="restockAllLowBtn">Restock all low (+50 each)</button>` : ''}
     </div>
     <table class="nd-table">
       <thead><tr><th>Product</th><th>Warehouse</th><th>SKU</th><th>Stock</th><th>Reorder at</th><th></th></tr></thead>
       <tbody>${rows}</tbody>
     </table>`;
+  const searchIn = document.getElementById('invSearchInput');
+  const whSel = document.getElementById('invWarehouseFilter');
+  if (searchIn) {
+    searchIn.addEventListener('input', () => { _invSearch = searchIn.value; renderInventoryDrawer(bodyEl); });
+  }
+  if (whSel) {
+    whSel.addEventListener('change', () => { _invWarehouse = whSel.value; renderInventoryDrawer(bodyEl); });
+  }
   bodyEl.querySelectorAll('.restock-btn').forEach(btn => {
     btn.addEventListener('click', () => restockVariant(btn.dataset.variant, btn.dataset.qty, btn));
   });

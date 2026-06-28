@@ -30,8 +30,15 @@ from urllib.parse import urlparse, parse_qs
 # --- Paths ---
 SCRIPT_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = SCRIPT_DIR.parent
+REPO_ROOT = SCRIPT_DIR.parent.parent.parent.parent
 TMP_DIR = PROJECT_ROOT / ".tmp"
 TMP_DIR.mkdir(exist_ok=True)
+sys.path.insert(0, str(REPO_ROOT / "scripts"))
+try:
+    from demo_zones import probe_demo_zones
+except Exception:
+    def probe_demo_zones(role="host"):
+        return {"error": "demo_zones_unavailable"}
 
 # --------------------------------------------------------------------------
 # Trust layer — minimal HMAC-SHA256 signed-offer protocol.
@@ -1481,6 +1488,9 @@ class Handler(BaseHTTPRequestHandler):
             port = int(qs.get("port", ["8081"])[0])
             status = fetch_merchant_status(qs.get("merchant", ["bobs-pc-parts"])[0], port)
             self._send(200, json.dumps(status))
+            return
+        if path == "/api/runtime":
+            self._send(200, json.dumps(probe_demo_zones("merchant_ui")))
             return
         if path == "/api/top_products":
             qs = parse_qs(parsed.query)

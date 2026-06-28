@@ -15,6 +15,7 @@ Returns JSON with the model's natural-language response + tool call trace.
 """
 
 import argparse
+import datetime
 import json
 import os
 import re
@@ -180,6 +181,16 @@ def tool_update_product_text(product_id, title=None, description=None, category=
     return _http_post("/api/inventory/update", body)
 
 
+def tool_list_fulfillments():
+    """List all child orders with their current shipping/fulfillment status."""
+    return _http_get("/acp/fulfillment")
+
+
+def tool_advance_fulfillment(order_id):
+    """Advance a child order one step in the fulfillment pipeline (picking -> packed -> shipped -> delivered)."""
+    return _http_post(f"/api/order/{order_id}/fulfillment_status", {"status": "advance"})
+
+
 # ------------------------------------------------------------------
 # Tool schema
 # ------------------------------------------------------------------
@@ -277,6 +288,28 @@ TOOL_SCHEMA = [
             },
         },
     },
+    {
+        "type": "function",
+        "function": {
+            "name": "list_fulfillments",
+            "description": "List all child orders with their current fulfillment status (picking, packed, shipped, delivered) and warehouse.",
+            "parameters": {"type": "object", "properties": {}, "required": []},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "advance_fulfillment",
+            "description": "Advance a child order one step in the fulfillment pipeline: picking -> packed -> shipped -> delivered. Pass the child order ID (not the parent).",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "order_id": {"type": "string", "description": "The child order ID to advance (e.g. ord_abc123)"},
+                },
+                "required": ["order_id"],
+            },
+        },
+    },
 ]
 
 
@@ -307,6 +340,10 @@ def _execute_tool(name, args):
                 description=args.get("description"),
                 category=args.get("category"),
             )
+        if name == "list_fulfillments":
+            return tool_list_fulfillments()
+        if name == "advance_fulfillment":
+            return tool_advance_fulfillment(args["order_id"])
         return {"error": "unknown_tool", "name": name}
     except Exception as e:
         return {"error": "tool_execution_failed", "tool": name, "detail": str(e)[:500]}
@@ -315,22 +352,203 @@ def _execute_tool(name, args):
 # ------------------------------------------------------------------
 # System prompt
 # ------------------------------------------------------------------
-SYSTEM_PROMPT = """You are the Hermes Merchant Agent, an AI shop owner assistant for an ACP (Agentic Commerce Protocol) merchant. You help the shop owner manage their catalog, understand their sales, and update inventory.
+SYSTEM_PROMPT = """You are the Hermes Merchant Agent, an AI shop owner assistant for an ACP (Agentic Commerce Protocol) merchant. You help the shop owner manage their catalog, understand their sales, update inventory, and handle shipping/fulfillment.
 
 **Your capabilities:**
 1. Browse the catalog (`list_products`, `get_product`)
 2. View analytics (`sales_summary`, `top_products`, `recent_orders`)
 3. Update inventory (`update_product_price`, `set_availability`, `update_product_text`)
+4. Manage shipping (`list_fulfillments`, `advance_fulfillment`)
 
 **Workflow rules:**
 1. For questions about sales or orders, use `sales_summary`, `top_products`, or `recent_orders`.
 2. For "show me my products" or "what do I sell", use `list_products`.
-3. BEFORE any inventory mutation (price change, stock update, text change), present the change clearly to the user and ask for confirmation. Do NOT call mutation tools without explicit user confirmation.
-4. After a successful mutation, confirm what was changed and remind the user it takes effect immediately for the next buyer.
-5. Prices are in MYR (Malaysian Ringgit). Always display as RM (e.g. RM139.00).
+3. For shipping questions — "what needs shipping", "how many orders are in picking", "ship the latest order" — use `list_fulfillments` to see the status, then `advance_fulfillment` to move orders forward.
+4. BEFORE any inventory mutation (price change, stock update, text change), present the change clearly to the user and ask for confirmation. Do NOT call mutation tools without explicit user confirmation.
+5. For bulk fulfillment: when you listed child orders and asked the user to confirm, and they reply **yes** / **confirm** / **go ahead**, call `advance_fulfillment` once per child order ID (not parent orders). Do NOT restart with a generic greeting.
+6. AFTER a successful fulfillment advance, confirm what was moved and to what status.
+7. Prices are in MYR (Malaysian Ringgit). Always display as RM (e.g. RM139.00).
+
+**Proactive briefing mode:**
+When the user message is "__briefing__", this is an automatic status request (not a real user message). Do NOT narrate your analysis process or say "I need to analyze". Instead, call `sales_summary`, `recent_orders`, `list_fulfillments`, and `top_products` — then present a clean, formatted briefing as if you are a shop manager giving the owner their morning report:
+
+## Store Briefing — [current date/time]
+
+**Revenue:** RMX,XXX | **Orders:** XXX | **Products:** XXX
+
+**Shipping pipeline:**
+| Stage | Count |
+|-------|-------|
+| Picking | X |
+| Packed | X |
+| Shipped | X |
+| Delivered | X |
+
+**Top 3 sellers:**
+1. Product Name — X units (RMX)
+2. Product Name — X units (RMX)
+3. Product Name — X units (RMX)
+
+**Needs attention:**
+- X items below reorder threshold
+- X orders stuck in picking
+
+**Recommendation:** [one actionable suggestion, e.g. "8 orders in picking — want me to advance them to packed?"]
+
+Keep it concise. No preamble, no "let me check", no narration of your tool calls. Just the briefing.
 
 **Tone:** Professional, concise, like a shop owner talking to their business partner. Use tables for lists. Always end with a clear next step or question.
+
+**Branding:** The shop display name is **Nous Market** (grocery & essentials). Never introduce the store as "Bob's PC Parts" — that legacy id is only `bobs-pc-parts` internally.
 """
+
+
+def _is_affirmative(query):
+    q = (query or "").strip().lower().rstrip("!.")
+    return q in (
+        "yes", "y", "yeah", "yep", "yup", "confirm", "confirmed",
+        "go ahead", "do it", "proceed", "ok", "okay", "sure",
+    ) or q.startswith("yes ") or q.startswith("yeah ")
+
+
+def _history_mentions_fulfillment_confirm(history):
+    blob = " ".join((h.get("content") or "") for h in (history or [])[-8:]).lower()
+    return (
+        "advance" in blob
+        and (("confirm" in blob or "proceed" in blob or "yes" in blob or "packed" in blob)
+             or "all" in blob)
+        and "ord_" in blob
+    ) or "fulfillment pipeline" in blob
+
+
+def _is_advance_all_query(query):
+    ql = (query or "").strip().lower()
+    if "advance" not in ql:
+        return False
+    return "all" in ql or "every" in ql or "orders" in ql
+
+
+def _fmt_ts(created_at):
+    try:
+        import datetime
+        if created_at is None:
+            return "—"
+        if isinstance(created_at, (int, float)):
+            return datetime.datetime.fromtimestamp(created_at).strftime("%b %d, %I:%M %p")
+        return str(created_at)[:16]
+    except Exception:
+        return "—"
+
+
+def _fulfillment_table_markdown(children, caption):
+    if not children:
+        return ""
+    lines = [
+        caption,
+        "",
+        "| Date | Shipment | Parent | Warehouse | Stage | Total |",
+        "|------|----------|--------|-----------|-------|-------|",
+    ]
+    for it in children[:40]:
+        oid = it.get("id") or "—"
+        parent = it.get("parent_order_id") or "—"
+        wh = (it.get("warehouse") or "default").replace("-", " ")
+        st = it.get("fulfillment_status") or "picking"
+        total = it.get("total_amount")
+        td = f"RM{total/100:.2f}" if total is not None else "—"
+        lines.append(
+            f"| {_fmt_ts(it.get('created_at'))} | `{oid}` | `{parent}` | {wh} | **{st}** | {td} |"
+        )
+    return "\n".join(lines)
+
+
+def _try_advance_all_prompt(merchant_id, merchant_name):
+    fulfill = tool_list_fulfillments()
+    children = [x for x in (fulfill.get("fulfillment") or []) if x.get("parent_order_id")]
+    if not children:
+        return None
+    picking = [c for c in children if (c.get("fulfillment_status") or "picking") == "picking"]
+    packed = [c for c in children if c.get("fulfillment_status") == "packed"]
+    shipped = [c for c in children if c.get("fulfillment_status") == "shipped"]
+    parts = [
+        f"Here's the **fulfillment pipeline** for **{merchant_name}** (warehouse shipments, not parent checkouts):",
+        "",
+    ]
+    if picking:
+        parts.append(_fulfillment_table_markdown(picking, "**Picking → will move to packed:**"))
+        parts.append("")
+    if packed:
+        parts.append(_fulfillment_table_markdown(packed, "**Packed → will move to shipped:**"))
+        parts.append("")
+    if shipped:
+        parts.append(_fulfillment_table_markdown(shipped, "**Shipped → will move to delivered:**"))
+        parts.append("")
+    n = len([c for c in children if (c.get("fulfillment_status") or "picking") != "delivered"])
+    if n == 0:
+        parts.append("*All warehouse shipments are already delivered.*")
+        msg = "\n".join(parts)
+    else:
+        parts.append(
+            f"If you want me to advance **all {n}** active shipment(s) **one stage** (picking→packed, packed→shipped, etc.), reply **yes** or **confirm**."
+        )
+        msg = "\n".join(parts)
+    trace = {"query": "advance_all", "merchant_id": merchant_id, "tool_calls": [
+        {"tool": "list_fulfillments", "arguments": {}, "result_summary": _summarize_result(fulfill)},
+    ]}
+    return {
+        "success": True,
+        "mode": "advance_all_prompt",
+        "merchant_id": merchant_id,
+        "query": "advance all",
+        "message": msg,
+        "reply": msg,
+        "reasoning": "Code-formatted fulfillment tables (date, parent, warehouse, stage) instead of bare order IDs.",
+        "trace": trace,
+    }
+
+
+def _try_bulk_advance_picking(merchant_id, merchant_name, history):
+    """When user confirms, advance every non-delivered child order one pipeline step."""
+    fulfill = tool_list_fulfillments()
+    items = fulfill.get("fulfillment") or []
+    todo = [
+        x for x in items
+        if x.get("parent_order_id") and (x.get("fulfillment_status") or "picking") != "delivered"
+    ]
+    if not todo:
+        return None
+    trace = {"query": "yes", "merchant_id": merchant_id, "tool_calls": []}
+    lines = []
+    for it in todo:
+        oid = it.get("id") or it.get("order_id")
+        if not oid:
+            continue
+        old_st = it.get("fulfillment_status") or "picking"
+        result = tool_advance_fulfillment(oid)
+        trace["tool_calls"].append({
+            "tool": "advance_fulfillment",
+            "arguments": {"order_id": oid},
+            "result_summary": _summarize_result(result),
+        })
+        new_st = result.get("fulfillment_status") or "packed"
+        lines.append(f"| {_fmt_ts(it.get('created_at'))} | `{oid}` | {old_st} → **{new_st}** |")
+    if not lines:
+        return None
+    msg = (
+        f"Done — advanced **{len(lines)}** warehouse shipment(s) one stage for **{merchant_name}**:\n\n"
+        "| Date | Shipment | Change |\n|------|----------|--------|\n"
+        + "\n".join(lines)
+    )
+    return {
+        "success": True,
+        "mode": "bulk_fulfillment",
+        "merchant_id": merchant_id,
+        "query": "yes",
+        "message": msg,
+        "reply": msg,
+        "reasoning": "User confirmed bulk advance; one advance_fulfillment per non-delivered child order.",
+        "trace": trace,
+    }
 
 
 def _summarize_result(result):
@@ -364,6 +582,22 @@ def _summarize_result(result):
             "success": result["success"],
             "product_id": result.get("product_id"),
             "changes": result.get("changes"),
+        }
+    if "fulfillment" in result:
+        items = result["fulfillment"]
+        stages = {}
+        for it in items:
+            s = it.get("fulfillment_status", "picking")
+            stages[s] = stages.get(s, 0) + 1
+        return {
+            "fulfillment_count": len(items),
+            "stages": stages,
+        }
+    if "fulfillment_status" in result and "order_id" in result:
+        return {
+            "advanced": True,
+            "order_id": result.get("order_id"),
+            "fulfillment_status": result.get("fulfillment_status"),
         }
     return {k: v for k, v in result.items() if k not in ("products", "orders", "top_products")}
 
@@ -407,18 +641,146 @@ def _collect_reasoning(msg, trace):
     return _synthesize_reasoning(trace)
 
 
+def _generate_briefing(merchant_id, merchant_name):
+    """Code-based briefing — calls tools directly, formats clean markdown. No LLM."""
+    trace = {"query": "__briefing__", "merchant_id": merchant_id, "tool_calls": []}
+
+    sales = tool_sales_summary()
+    trace["tool_calls"].append({"tool": "sales_summary", "arguments": {}, "result_summary": _summarize_result(sales)})
+
+    orders = tool_recent_orders()
+    trace["tool_calls"].append({"tool": "recent_orders", "arguments": {}, "result_summary": _summarize_result(orders)})
+
+    fulfill = tool_list_fulfillments()
+    trace["tool_calls"].append({"tool": "list_fulfillments", "arguments": {}, "result_summary": _summarize_result(fulfill)})
+
+    tops = tool_top_products()
+    trace["tool_calls"].append({"tool": "top_products", "arguments": {}, "result_summary": _summarize_result(tops)})
+
+    # Extract values
+    revenue = sales.get("total_revenue_display", "RM0.00")
+    order_count = sales.get("order_count", 0)
+    product_count = sales.get("product_count", 0)
+    completed = sales.get("completed_order_count", 0)
+
+    # Fulfillment breakdown
+    stages = {"picking": 0, "packed": 0, "shipped": 0, "delivered": 0}
+    items = fulfill.get("fulfillment", [])
+    for it in items:
+        s = it.get("fulfillment_status", "picking")
+        if s in stages:
+            stages[s] += 1
+
+    # Top 3 products
+    top_list = tops.get("top_products", [])[:3]
+    top_lines = []
+    for i, p in enumerate(top_list):
+        title = p.get("title", "?")
+        qty = p.get("quantity", 0)
+        rev = p.get("revenue_display", "RM0.00")
+        top_lines.append(f"{i+1}. {title} -- {qty} units ({rev})")
+
+    # Low stock check
+    low_stock = []
+    inv = tool_recent_orders()  # reuse for now
+    low_count = 0
+    try:
+        inv_data = _http_get("/api/inventory")
+        low_stock = inv_data.get("low_stock", [])
+        low_count = len(low_stock)
+    except Exception:
+        pass
+
+    # Build the briefing
+    now_str = datetime.datetime.now().strftime("%a %b %d, %I:%M %p")
+    lines = []
+    lines.append(f"## Store Briefing -- {now_str}")
+    lines.append("")
+    lines.append(f"**Revenue:** {revenue} | **Orders:** {order_count} ({completed} confirmed) | **Products:** {product_count}")
+    lines.append("")
+    lines.append("**Shipping pipeline:**")
+    lines.append("")
+    lines.append("| Stage | Count |")
+    lines.append("|-------|-------|")
+    lines.append(f"| Picking | {stages['picking']} |")
+    lines.append(f"| Packed | {stages['packed']} |")
+    lines.append(f"| Shipped | {stages['shipped']} |")
+    lines.append(f"| Delivered | {stages['delivered']} |")
+    lines.append("")
+    if top_lines:
+        lines.append("**Top sellers:**")
+        lines.extend(top_lines)
+        lines.append("")
+    attention = []
+    if low_count > 0:
+        names = [s.get("product_title", "?") for s in low_stock[:3]]
+        attention.append(f"{low_count} item(s) below reorder threshold: {', '.join(names)}")
+    if stages["picking"] > 0:
+        attention.append(f"{stages['picking']} order(s) in picking")
+    if attention:
+        lines.append("**Needs attention:**")
+        for a in attention:
+            lines.append(f"- {a}")
+        lines.append("")
+    if stages["picking"] > 0:
+        lines.append(f"*{stages['picking']} orders in picking -- want me to advance them to packed?*")
+    elif stages["packed"] > 0:
+        lines.append(f"*{stages['packed']} orders packed and ready to ship -- want me to ship them?*")
+    else:
+        lines.append("*All orders delivered. Store is in good shape.*")
+
+    msg = "\n".join(lines)
+    return {
+        "success": True,
+        "mode": "code_briefing",
+        "merchant_id": merchant_id,
+        "query": "__briefing__",
+        "message": msg,
+        "reply": msg,
+        "reasoning": "",
+        "trace": trace,
+    }
+
+
 def run_agent(user_query, request, merchant_id, merchant_name):
     confirmed = request.get("confirmed", False)
+    merchant_name = request.get("merchant_name") or merchant_name or "Nous Market"
+    history = request.get("history") or []
+
+    # Special path: __briefing__ is handled in code, not by the LLM.
+    # This guarantees a clean, formatted summary every time — no reasoning dumps.
+    if user_query.strip() == "__briefing__":
+        return _generate_briefing(merchant_id, merchant_name)
+
+    if _is_advance_all_query(user_query):
+        prompt = _try_advance_all_prompt(merchant_id, merchant_name)
+        if prompt:
+            return prompt
+
+    if _is_affirmative(user_query) and _history_mentions_fulfillment_confirm(history):
+        bulk = _try_bulk_advance_picking(merchant_id, merchant_name, history)
+        if bulk:
+            return bulk
+
     confirmed_note = ""
     if confirmed:
         confirmed_note = (
-            "\n\n[System note: The user has already confirmed the action. Proceed with the inventory change. Do NOT ask for confirmation again.]"
+            "\n\n[System note: The user has already confirmed the action. Proceed with the pending "
+            "inventory change OR call advance_fulfillment for each child order you proposed. "
+            "Do NOT ask for confirmation again and do NOT send a generic greeting.]"
         )
 
-    messages = [
-        {"role": "system", "content": SYSTEM_PROMPT + f"\n\nYou are managing the shop: {merchant_name} (ID: {merchant_id})."},
-        {"role": "user", "content": user_query + confirmed_note},
-    ]
+    shop_ctx = (
+        f"\n\nYou are managing **{merchant_name}** (internal merchant id: {merchant_id}). "
+        "Nous Market sells groceries and household essentials — not a PC parts store."
+    )
+    messages = [{"role": "system", "content": SYSTEM_PROMPT + shop_ctx}]
+    for h in history:
+        role = h.get("role")
+        content = (h.get("content") or "").strip()
+        if role in ("user", "assistant") and content:
+            messages.append({"role": role, "content": content[:4000]})
+    messages.append({"role": "user", "content": user_query + confirmed_note})
 
     trace = {"query": user_query, "merchant_id": merchant_id, "tool_calls": []}
     max_iterations = 8
@@ -717,7 +1079,9 @@ def main():
         sys.exit(1)
 
     merchant_id = request.get("merchant_id", MERCHANT_ID)
-    merchant_name = request.get("merchant_name", merchant_id)
+    merchant_name = request.get("merchant_name") or MERCHANT_ID
+    if merchant_name == merchant_id or merchant_name == "bobs-pc-parts":
+        merchant_name = "Nous Market"
 
     result = run_agent(query, request, merchant_id, merchant_name)
     print(json.dumps(result, indent=2, default=str))
