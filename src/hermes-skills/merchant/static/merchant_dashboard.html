@@ -3,7 +3,7 @@
 <meta charset="utf-8"><title>NemoClaw ACP Exchange — Enterprise Console</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root {
   --bg-deep: #08111F;
@@ -18,11 +18,21 @@
   --green-soft: #9FD356;
   --green-dim: #4A7A00;
   --green-glow: rgba(118,185,0,0.12);
+  /* Temple palette — Mercury with NemoHermes */
+  --gold: #C9A961;
+  --gold-soft: #E0C98A;
+  --gold-dim: #8B7238;
+  --gold-glow: rgba(201,169,97,0.14);
+  --cream: #E8DCC4;
+  --sage: #7BA98C;
+  --sage-soft: #A6C9B1;
+  --temple: #0A1628;
   --text: #EAF1FF;
   --text-dim: #9FB0C8;
   --text-muted: #6B7C95;
   --red: #E85A5A;
   --serif: 'Playfair Display', 'Times New Roman', serif;
+  --serif-caps: 'Cinzel', 'Trajan Pro', var(--serif);
   --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
   --mono: 'IBM Plex Mono', 'JetBrains Mono', 'Fira Code', monospace;
 }
@@ -386,6 +396,103 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
 .act-row .act-action.a-mut { background: rgba(232,90,90,.15); color: #E85A5A; }
 .act-row .act-action.a-view { background: rgba(155,168,255,.15); color: #9BA8FF; }
 .act-row .act-action.a-ref { background: rgba(245,195,107,.15); color: #F5C36B; }
+
+/* === Drawer UX: Temple of Transactions === */
+/* Section heading in Roman caps */
+.nd-title::before { content: ""; display:inline-block; width:22px; height:1px; background:linear-gradient(90deg,transparent,var(--gold)); vertical-align:middle; margin-right:10px; }
+
+/* KPI row — classical stat cards */
+.kpi-row { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:22px; }
+.kpi { padding:16px 18px; border-radius:6px; background:linear-gradient(160deg,rgba(201,169,97,0.06),rgba(10,22,40,0.45)); border:1px solid var(--border); border-top:2px solid var(--gold); position:relative; overflow:hidden; }
+.kpi::after { content: ""; position:absolute; right:-30px; top:-30px; width:80px; height:80px; border:1px solid rgba(201,169,97,0.08); border-radius:50%; pointer-events:none; }
+.kpi.warn { border-top-color:#F5C36B; background:linear-gradient(160deg,rgba(245,195,107,0.10),rgba(10,22,40,0.5)); }
+.kpi.bad { border-top-color:#E85A5A; background:linear-gradient(160deg,rgba(232,90,90,0.10),rgba(10,22,40,0.5)); }
+.kpi-label { font-family: var(--serif-caps); font-size:10px; text-transform:uppercase; letter-spacing:2.5px; color:var(--gold-soft); font-weight:500; }
+.kpi-value { font-family: var(--serif); font-size:28px; font-weight:600; color:var(--cream); margin-top:6px; font-variant-numeric:tabular-nums; line-height:1.1; }
+.kpi-sub { font-size:10.5px; color:var(--text-muted); margin-top:6px; font-style:italic; }
+
+/* Order list — elegant cards */
+.order-list { display:flex; flex-direction:column; gap:10px; }
+.order-card { padding:16px 18px; border-radius:6px; background:linear-gradient(160deg,rgba(18,36,59,0.9),rgba(10,22,40,0.7)); border:1px solid var(--border); border-left:3px solid var(--gold-dim); cursor:pointer; transition:all .18s ease; display:grid; grid-template-columns:1fr auto; gap:6px 20px; align-items:center; position:relative; }
+.order-card:hover { border-color:var(--gold); border-left-color:var(--gold); background:linear-gradient(160deg,rgba(201,169,97,0.08),rgba(10,22,40,0.85)); transform:translateX(2px); }
+.order-card::before { content: ""; position:absolute; left:-3px; top:14px; width:3px; height:18px; background:var(--gold); opacity:0; transition:opacity .18s; }
+.order-card:hover::before { opacity:1; }
+.order-row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+.order-date { font-size:11px; color:var(--gold-soft); font-family:var(--mono); letter-spacing:.5px; }
+.order-id { font-family:var(--mono); font-size:10px; color:var(--text-muted); opacity:.75; }
+.order-items { font-family:var(--serif); font-size:15px; color:var(--cream); font-weight:500; margin-top:3px; line-height:1.3; }
+.order-meta { font-size:11px; color:var(--text-muted); display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-top:4px; }
+.order-meta .pill { font-family:var(--serif-caps); font-size:9px; padding:3px 9px; border-radius:2px; background:var(--gold-glow); color:var(--gold-soft); font-weight:600; text-transform:uppercase; letter-spacing:1.8px; border:1px solid rgba(201,169,97,0.3); }
+.order-total { font-family:var(--serif); font-size:22px; font-weight:600; color:var(--gold); text-align:right; letter-spacing:.5px; }
+.order-total-sub { font-size:10px; color:var(--text-muted); text-align:right; font-style:italic; }
+
+/* Shipping — Kanban of columns */
+.ship-kanban { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-top:16px; }
+.ship-col { border-radius:6px; background:rgba(10,22,40,0.5); border:1px solid var(--border); padding:12px; min-height:140px; border-top:2px solid var(--border-light); position:relative; }
+.ship-col-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; padding-bottom:10px; border-bottom:1px solid rgba(201,169,97,0.15); }
+.ship-col-title { font-family:var(--serif-caps); font-size:10px; text-transform:uppercase; letter-spacing:2.5px; font-weight:600; color:var(--cream); }
+.ship-col-count { font-family:var(--serif); font-size:20px; font-weight:600; color:var(--text-dim); }
+.ship-col.c-picking { border-top-color:#F5C36B; }
+.ship-col.c-picking .ship-col-count { color:#F5C36B; }
+.ship-col.c-packed { border-top-color:var(--sage); }
+.ship-col.c-packed .ship-col-count { color:var(--sage); }
+.ship-col.c-shipped { border-top-color:var(--gold); }
+.ship-col.c-shipped .ship-col-count { color:var(--gold); }
+.ship-col.c-delivered { border-top-color:var(--border-light); }
+.ship-col.c-delivered .ship-col-count { color:var(--text-muted); }
+.ship-card { padding:10px 12px; border-radius:4px; background:linear-gradient(160deg,var(--bg-card),rgba(10,22,40,0.6)); border:1px solid var(--border); font-size:11px; margin-bottom:7px; cursor:pointer; transition:all .12s; border-left:2px solid transparent; }
+.ship-card:hover { border-color:var(--gold); border-left-color:var(--gold); background:linear-gradient(160deg,rgba(201,169,97,0.08),rgba(10,22,40,0.85)); }
+.ship-card-id { font-family:var(--mono); font-size:10px; color:var(--gold-soft); opacity:.9; }
+.ship-card-row { display:flex; justify-content:space-between; align-items:center; margin-top:3px; gap:6px; }
+.ship-card-wh { font-size:10px; color:var(--cream); text-transform:capitalize; font-family:var(--serif); font-style:italic; }
+.ship-card-total { font-family:var(--mono); font-size:11px; color:var(--text); font-weight:600; }
+.ship-card-empty { font-size:10px; color:var(--text-muted); font-style:italic; padding:8px 4px; font-family:var(--serif); }
+
+/* Inventory — product cards with gauge */
+.inv-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:12px; margin-top:14px; }
+.inv-card { padding:14px 16px; border-radius:6px; background:linear-gradient(160deg,rgba(18,36,59,0.9),rgba(10,22,40,0.7)); border:1px solid var(--border); border-left:3px solid var(--sage); position:relative; transition:all .15s; }
+.inv-card:hover { border-color:var(--gold-soft); background:linear-gradient(160deg,rgba(201,169,97,0.06),rgba(10,22,40,0.85)); }
+.inv-card.status-out { border-left-color:#E85A5A; }
+.inv-card.status-low { border-left-color:#F5C36B; }
+.inv-card.status-ok { border-left-color:var(--sage); }
+.inv-title { font-family:var(--serif); font-size:13.5px; font-weight:600; color:var(--cream); line-height:1.3; margin-bottom:5px; }
+.inv-meta { font-size:10px; color:var(--gold-soft); font-family:var(--mono); display:flex; justify-content:space-between; gap:8px; letter-spacing:.4px; }
+.inv-stock-row { display:flex; justify-content:space-between; align-items:center; margin-top:12px; gap:10px; }
+.inv-gauge { flex:1; height:5px; background:rgba(232,220,196,0.08); border-radius:3px; overflow:hidden; position:relative; }
+.inv-gauge-fill { height:100%; border-radius:3px; transition:width .35s ease; }
+.inv-gauge-fill.level-out { background:linear-gradient(90deg,#E85A5A,#8B2A2A); }
+.inv-gauge-fill.level-low { background:linear-gradient(90deg,#F5C36B,#8B6F1F); }
+.inv-gauge-fill.level-ok { background:linear-gradient(90deg,var(--sage),var(--gold)); }
+.inv-stock-num { font-family:var(--serif); font-size:15px; font-weight:600; min-width:32px; text-align:right; letter-spacing:.5px; }
+.inv-stock-num.out { color:#E85A5A; }
+.inv-stock-num.low { color:#F5C36B; }
+.inv-stock-num.ok { color:var(--sage); }
+.inv-badge { position:absolute; top:10px; right:12px; font-family:var(--serif-caps); font-size:8px; padding:3px 7px; border-radius:2px; font-weight:700; text-transform:uppercase; letter-spacing:1.8px; }
+.inv-badge.out { background:rgba(232,90,90,0.18); color:#E85A5A; border:1px solid rgba(232,90,90,0.4); }
+.inv-badge.low { background:rgba(245,195,107,0.18); color:#F5C36B; border:1px solid rgba(245,195,107,0.4); }
+.inv-card .restock-btn { margin-top:10px; width:100%; border-color:rgba(201,169,97,0.4); color:var(--gold-soft); background:var(--gold-glow); }
+.inv-card .restock-btn:hover { border-color:var(--gold); color:var(--gold); }
+
+/* Filter buttons — Roman caps pills */
+.inv-filter-btn, .nd-btn { font-family:var(--serif-caps) !important; font-size:9.5px !important; text-transform:uppercase; letter-spacing:1.8px !important; padding:7px 13px !important; border-radius:2px !important; border:1px solid var(--border) !important; background:rgba(10,22,40,0.5) !important; color:var(--text-dim) !important; cursor:pointer; transition:all .15s; font-weight:600; }
+.inv-filter-btn:hover, .nd-btn:hover, .ship-advance:hover { border-color:var(--gold) !important; color:var(--gold-soft) !important; }
+.inv-filter-btn[style*="font-weight"] { background:var(--gold-glow) !important; color:var(--gold) !important; border-color:var(--gold) !important; }
+
+/* Search + filter inputs */
+.inv-search-row input[type="search"], .inv-search-row select { font-family:var(--sans); font-size:12px; padding:8px 12px; border-radius:3px; border:1px solid var(--border); background:rgba(10,22,40,0.75); color:var(--cream); }
+.inv-search-row input[type="search"]:focus, .inv-search-row select:focus { border-color:var(--gold); outline:none; box-shadow:0 0 0 2px rgba(201,169,97,0.15); }
+.inv-search-row select option { background:var(--bg-panel); color:var(--cream); }
+
+/* Drawer headers — engraved marble feel */
+.nd-title { font-family: var(--serif-caps) !important; letter-spacing: 4px !important; font-weight: 600 !important; }
+.nd-sub { font-family: var(--serif) !important; font-style: italic !important; color: var(--cream) !important; opacity: 0.7 !important; font-size: 12.5px !important; letter-spacing: 0.3px !important; }
+
+/* Classical explanatory text */
+.sub-head { font-family: var(--serif); font-style: italic; font-size: 12px; color: var(--cream); opacity: 0.62; letter-spacing: 0.3px; }
+
+/* Drawer body wrapper — subtle marble vignette */
+.nd-body { font-family: var(--sans); }
+.nd-panel { border-top: 1px solid rgba(201,169,97,0.12); }
 .zone-strip { font-size: 10px; line-height: 1.45; color: var(--text-muted); margin-top: 8px; padding: 8px 10px; border: 1px solid var(--border-soft); border-radius: 4px; background: rgba(10,22,40,0.35); }
 .zone-strip .z-head { font-weight: 600; color: #c4b5fd; margin-bottom: 4px; letter-spacing: .3px; }
 .zone-strip code { font-size: 9px; color: var(--green-soft); }
@@ -1979,87 +2086,77 @@ async function openNavDrawer(view) {
 function closeNavDrawer() { document.getElementById('navDrawer').style.display = 'none'; }
 
 async function renderOrdersDrawer(bodyEl) {
-  const r = await fetch(`/api/orders?merchant=${currentMerchant}&port=${currentPort}`);
-  const d = await r.json();
-  const orders = d.orders || [];
-  if (orders.length === 0) {
-    bodyEl.innerHTML = '<div class="empty-cta">No orders yet.<div class="empty-btn" onclick="openNavDrawer(&#39;overview&#39;)">View overview</div></div>';
+  const [ordersR, statsR] = await Promise.all([
+    fetch(`/api/orders?merchant=${currentMerchant}&port=${currentPort}`).then(r => r.json()),
+    fetch('/api/status').then(r => r.json()).catch(() => ({})),
+  ]);
+  const orders = ordersR.orders || [];
+  const parentOrders = orders.filter(o => !o.parent_order_id);
+
+  const kpis = (() => {
+    const today = new Date(); today.setHours(0,0,0,0);
+    const todayTs = Math.floor(today.getTime() / 1000);
+    const todaysOrders = parentOrders.filter(o => (o.created_at || 0) >= todayTs);
+    const todaysRev = todaysOrders.reduce((s, o) => s + (o.total_amount || 0), 0);
+    const totalRev = parentOrders.reduce((s, o) => s + (o.total_amount || 0), 0);
+    const confirmed = parentOrders.filter(o => (o.status || '').toLowerCase() === 'confirmed').length;
+    return { todayOrders: todaysOrders.length, todayRevenue: todaysRev, totalOrders: parentOrders.length, totalRevenue: totalRev, confirmed };
+  })();
+
+  bodyEl.innerHTML = `
+    <div class="kpi-row">
+      <div class="kpi"><div class="kpi-label">Today</div><div class="kpi-value">${kpis.todayOrders}</div><div class="kpi-sub">RM${(kpis.todayRevenue/100).toFixed(2)}</div></div>
+      <div class="kpi"><div class="kpi-label">Total orders</div><div class="kpi-value">${kpis.totalOrders}</div><div class="kpi-sub">${kpis.confirmed} confirmed</div></div>
+      <div class="kpi"><div class="kpi-label">All-time revenue</div><div class="kpi-value">RM${(kpis.totalRevenue/100).toFixed(2)}</div><div class="kpi-sub">${parentOrders.length} orders</div></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <div style="font-size:12px;color:var(--text-muted)">All orders · newest first</div>
+      <div style="display:flex;gap:6px" id="orderBulkBar" style="display:none">
+        <button class="nd-btn" id="bulkExportBtn" style="display:none">Export</button>
+        <button class="nd-btn" id="bulkCancelBtn" style="display:none">Cancel</button>
+      </div>
+    </div>
+    <div id="orderList" class="order-list"></div>
+  `;
+
+  const list = document.getElementById('orderList');
+  if (parentOrders.length === 0) {
+    list.innerHTML = '<div class="empty-cta">No orders yet.<div class="empty-btn" onclick="openNavDrawer(\'overview\')">View overview</div></div>';
     return;
   }
-  // Bulk action toolbar (hidden until at least one row is selected).
-  const parentOrders = orders.filter(o => !o.parent_order_id);
-  const rows = parentOrders.map(o => {
+  parentOrders.forEach(o => {
+    const oid = o.id || '';
     const total = o.total_amount != null ? 'RM' + (o.total_amount/100).toFixed(2) : '—';
     const status = (o.status || 'pending').toLowerCase();
     const dt = formatOrderDate(o.created_at);
-    const childCount = (o.child_orders && o.child_orders.length) ? o.child_orders.length : 0;
-    const warehouseCell = childCount > 1
-      ? `<span style="color:var(--green);font-weight:700">${childCount} warehouses</span>`
-      : escapeHtml(o.warehouse || (childCount ? '1 warehouse' : '—'));
-    const oid = o.id || '—';
-    const oidShort = oid.length > 14 ? oid.slice(0, 10) + '…' : oid;
-    return `<tr class="row-clickable" data-order="${escapeHtml(oid)}">
-      <td style="width:24px"><input type="checkbox" class="bulk-check" data-order="${escapeHtml(oid)}" onclick="event.stopPropagation()" /></td>
-      <td class="mono" style="white-space:nowrap">${escapeHtml(dt)}</td>
-      <td><div class="mono" title="${escapeHtml(oid)}">${escapeHtml(oidShort)}</div></td>
-      <td>${orderLineSummary(o)}</td>
-      <td>${warehouseCell}</td>
-      <td class="num">${escapeHtml(total)}</td>
-      <td><span class="st s-${escapeHtml(status)}">${escapeHtml(status)}</span></td>
-    </tr>`;
-  }).join('');
-  bodyEl.innerHTML = `
-    <div id="bulkToolbar" class="bulk-toolbar" style="display:none">
-      <span class="bulk-count"><span id="bulkCount">0</span> selected</span>
-      <div class="bulk-actions">
-        <button class="nd-btn" id="bulkExportBtn">Export selected</button>
-        <button class="nd-btn" id="bulkCancelBtn">Cancel selected</button>
-        <button class="nd-btn" id="bulkClearBtn">Clear</button>
+    const items = Array.isArray(o.line_items) ? o.line_items : [];
+    const count = items.length;
+    const names = items.slice(0, 3).map(i => i.name || i.title || i.item?.name).filter(Boolean);
+    const itemsText = names.join(', ') + (count > 3 ? `, +${count - 3} more` : '');
+    const card = document.createElement('div');
+    card.className = 'order-card';
+    card.dataset.order = oid;
+    card.innerHTML = `
+      <div>
+        <div class="order-row"><span class="order-date">${escapeHtml(dt)}</span><span class="order-id">${escapeHtml(oid)}</span></div>
+        <div class="order-items">${escapeHtml(itemsText || 'No items')}</div>
+        <div class="order-meta">
+          <span class="pill">${escapeHtml(status)}</span>
+          <span>${count} item${count !== 1 ? 's' : ''}</span>
+        </div>
       </div>
-    </div>
-    <table class="nd-table">
-      <thead><tr>
-        <th style="width:24px"><input type="checkbox" id="bulkAllCheck" onclick="toggleBulkAll(this)" /></th>
-        <th>Date</th><th>Order</th><th>Items</th><th>Ship from</th><th>Total</th><th>Status</th>
-      </tr></thead>
-      <tbody>${rows}</tbody>
-    </table>
-    <div style="margin-top:12px;font-size:11px;color:var(--text-muted)">${parentOrders.length} parent orders · click any row for details · select rows for bulk actions</div>`;
-  bodyEl.querySelectorAll('tr.row-clickable').forEach(tr => {
-    tr.addEventListener('click', (e) => {
-      if (e.target.classList.contains('bulk-check')) return;
-      const oid = tr.dataset.order;
-      if (oid) { closeNavDrawer(); openOrderModal(oid); }
-    });
+      <div>
+        <div class="order-total">${escapeHtml(total)}</div>
+      </div>`;
+    card.addEventListener('click', () => { closeNavDrawer(); openOrderModal(oid); });
+    list.appendChild(card);
   });
-  // Bulk-action wiring
-  bodyEl.querySelectorAll('.bulk-check').forEach(cb => {
-    cb.addEventListener('change', updateBulkToolbar);
-  });
-  document.getElementById('bulkExportBtn')?.addEventListener('click', bulkExportSelected);
-  document.getElementById('bulkCancelBtn')?.addEventListener('click', bulkCancelSelected);
-  document.getElementById('bulkClearBtn')?.addEventListener('click', clearBulkSelection);
 }
 
-function updateBulkToolbar() {
-  const checks = document.querySelectorAll('.bulk-check:checked');
-  const toolbar = document.getElementById('bulkToolbar');
-  const counter = document.getElementById('bulkCount');
-  if (counter) counter.textContent = checks.length;
-  if (toolbar) toolbar.style.display = checks.length > 0 ? 'flex' : 'none';
-}
-function toggleBulkAll(checkbox) {
-  document.querySelectorAll('.bulk-check').forEach(cb => { cb.checked = checkbox.checked; });
-  updateBulkToolbar();
-}
-function getSelectedOrders() {
-  return Array.from(document.querySelectorAll('.bulk-check:checked')).map(cb => cb.dataset.order);
-}
-function clearBulkSelection() {
-  document.querySelectorAll('.bulk-check').forEach(cb => { cb.checked = false; });
-  const all = document.getElementById('bulkAllCheck'); if (all) all.checked = false;
-  updateBulkToolbar();
-}
+function updateBulkToolbar() { return; }
+function toggleBulkAll() { return; }
+function getSelectedOrders() { return []; }
+function clearBulkSelection() { return; }
 async function bulkExportSelected() {
   const ids = getSelectedOrders();
   if (ids.length === 0) return;
@@ -2154,89 +2251,76 @@ let _shipSortAsc = true;
 async function renderShippingDrawer(bodyEl) {
   const r = await fetch(`/api/fulfillment?port=${currentPort}`);
   const d = await r.json();
-  let items = (d.fulfillment || []).filter(x => x.parent_order_id);
+  const items = (d.fulfillment || []).filter(x => x.parent_order_id);
+
   if (items.length === 0) {
     bodyEl.innerHTML = '<div class="empty-cta">No warehouse shipments yet.<div class="empty-btn" onclick="sendChatPrompt(&quot;show recent orders&quot;)">Check orders</div></div>';
     return;
   }
-  const steps = ['picking', 'packed', 'shipped', 'delivered'];
-  const sortKey = _shipSortCol;
-  if (sortKey) {
-    items.sort((a, b) => {
-      let va, vb;
-      if (sortKey === 'order') { va = a.id || ''; vb = b.id || ''; }
-      else if (sortKey === 'warehouse') { va = a.warehouse || ''; vb = b.warehouse || ''; }
-      else if (sortKey === 'status') { va = a.fulfillment_status || 'picking'; vb = b.fulfillment_status || 'picking'; }
-      else if (sortKey === 'total') { va = a.total_amount || 0; vb = b.total_amount || 0; }
-      else if (sortKey === 'date') { va = a.created_at || 0; vb = b.created_at || 0; }
-      else return 0;
-      const cmp = va < vb ? -1 : va > vb ? 1 : 0;
-      return _shipSortAsc ? cmp : -cmp;
-    });
-  }
-  const sortArrow = (key) => _shipSortCol === key ? (_shipSortAsc ? ' ↑' : ' ↓') : '';
-  const rows = items.map(it => {
-    const total = it.total_amount != null ? 'RM' + (it.total_amount / 100).toFixed(2) : '—';
-    const wh = (it.warehouse || 'default').replace(/-/g, ' ');
+
+  const groups = { picking: [], packed: [], shipped: [], delivered: [] };
+  items.forEach(it => {
     const fs = (it.fulfillment_status || 'picking').toLowerCase();
-    const dt = formatOrderDate(it.created_at);
-    const parent = it.parent_order_id || '—';
-    const parentShort = parent.length > 14 ? parent.slice(0, 10) + '…' : parent;
-    const stepHtml = steps.map(s => {
-      const idx = steps.indexOf(fs);
-      const si = steps.indexOf(s);
-      const done = si <= idx;
-      const cls = done ? 'ship-step done' : 'ship-step';
-      return `<span class="${cls}">${s}</span>`;
-    }).join('');
-    const canAdvance = fs !== 'delivered';
-    const oid = it.id || '—';
-    return `<tr class="row-clickable" data-order="${escapeHtml(oid)}">
-      <td class="mono" style="white-space:nowrap;font-size:11px">${escapeHtml(dt)}</td>
-      <td class="mono" title="${escapeHtml(oid)}">${escapeHtml(oid.length > 12 ? oid.slice(0, 10) + '…' : oid)}</td>
-      <td class="mono" title="${escapeHtml(parent)}" style="font-size:10px;color:var(--text-muted)">${escapeHtml(parentShort)}</td>
-      <td>${escapeHtml(wh)}<span class="ship-stage-pill">${escapeHtml(fs)}</span></td>
-      <td><div class="ship-pipeline">${stepHtml}</div></td>
-      <td class="num">${escapeHtml(total)}</td>
-      <td>${canAdvance ? `<button type="button" class="nd-btn ship-advance" data-order="${escapeHtml(oid)}" onclick="event.stopPropagation()">Advance</button>` : '<span style="color:var(--green-soft)">Done</span>'}</td>
-    </tr>`;
-  }).join('');
+    if (groups[fs]) groups[fs].push(it);
+    else groups.picking.push(it);
+  });
+  const totalActive = groups.picking.length + groups.packed.length + groups.shipped.length;
+
+  const totalValue = items.reduce((s, it) => s + (it.total_amount || 0), 0);
+  const pendingValue = (groups.picking.concat(groups.packed)).reduce((s, it) => s + (it.total_amount || 0), 0);
+
+  const kanbanCol = (stage, label, list) => {
+    const cards = list.length === 0
+      ? `<div class="ship-card-empty">Empty</div>`
+      : list.slice(0, 8).map(it => {
+          const oid = it.id || '';
+          const wh = (it.warehouse || 'default').replace(/-/g, ' ');
+          const total = it.total_amount != null ? 'RM' + (it.total_amount / 100).toFixed(2) : '—';
+          const canAdvance = stage !== 'delivered';
+          return `<div class="ship-card" data-order="${escapeHtml(oid)}">
+            <div class="ship-card-id">${escapeHtml(oid)}</div>
+            <div class="ship-card-row">
+              <span class="ship-card-wh">${escapeHtml(wh)}</span>
+              <span class="ship-card-total">${total}</span>
+            </div>
+            ${canAdvance ? `<button type="button" class="nd-btn ship-advance" data-order="${escapeHtml(oid)}" onclick="event.stopPropagation();advanceFulfillment('${escapeHtml(oid)}', this)" style="margin-top:6px;width:100%">Advance →</button>` : ''}
+          </div>`;
+        }).join('') + (list.length > 8 ? `<div class="ship-card-empty">+${list.length - 8} more</div>` : '');
+    return `<div class="ship-col c-${stage}">
+      <div class="ship-col-head">
+        <span class="ship-col-title">${label}</span>
+        <span class="ship-col-count">${list.length}</span>
+      </div>
+      ${cards}
+    </div>`;
+  };
+
   bodyEl.innerHTML = `
-    <div style="font-size:11px;color:var(--text-muted);margin-bottom:12px">Warehouse shipments (child orders). Click a row for order details · sort via column headers.</div>
-    <table class="nd-table">
-      <thead><tr>
-        <th style="cursor:pointer" data-sort="date">Date</th>
-        <th style="cursor:pointer" data-sort="order">Shipment</th>
-        <th>Parent</th>
-        <th style="cursor:pointer" data-sort="warehouse">Warehouse</th>
-        <th style="cursor:pointer" data-sort="status">Pipeline</th>
-        <th style="cursor:pointer" data-sort="total">Total</th>
-        <th></th>
-      </tr></thead>
-      <tbody>${rows}</tbody>
-    </table>`;
-  bodyEl.querySelectorAll('th[data-sort]').forEach(th => {
-    th.addEventListener('click', () => {
-      const key = th.dataset.sort;
-      if (_shipSortCol === key) { _shipSortAsc = !_shipSortAsc; }
-      else { _shipSortCol = key; _shipSortAsc = true; }
-      renderShippingDrawer(bodyEl);
-    });
-  });
-  bodyEl.querySelectorAll('.ship-advance').forEach(btn => {
-    btn.addEventListener('click', () => advanceFulfillment(btn.dataset.order, btn));
-  });
-  bodyEl.querySelectorAll('tr.row-clickable[data-order]').forEach(tr => {
-    tr.addEventListener('click', (e) => {
+    <div class="kpi-row">
+      <div class="kpi${groups.picking.length ? ' warn' : ''}"><div class="kpi-label">Needs picking</div><div class="kpi-value">${groups.picking.length}</div></div>
+      <div class="kpi"><div class="kpi-label">Total shipments</div><div class="kpi-value">${items.length}</div><div class="kpi-sub">${totalActive} active</div></div>
+      <div class="kpi"><div class="kpi-label">Pending value</div><div class="kpi-value">RM${(pendingValue/100).toFixed(2)}</div><div class="kpi-sub">of RM${(totalValue/100).toFixed(2)}</div></div>
+    </div>
+    <div style="font-size:12px;color:var(--text-muted);margin-bottom:6px">Click any card to view order details. Advance pushes one step in the pipeline.</div>
+    <div class="ship-kanban">
+      ${kanbanCol('picking', 'Picking', groups.picking)}
+      ${kanbanCol('packed', 'Packed', groups.packed)}
+      ${kanbanCol('shipped', 'Shipped', groups.shipped)}
+      ${kanbanCol('delivered', 'Delivered', groups.delivered)}
+    </div>
+  `;
+  bodyEl.querySelectorAll('.ship-card[data-order]').forEach(card => {
+    card.addEventListener('click', (e) => {
       if (e.target.closest('button')) return;
-      const oid = tr.dataset.order;
-      if (oid) { closeNavDrawer(); openOrderModal(oid); }
+      closeNavDrawer(); openOrderModal(card.dataset.order);
     });
   });
 }
 
 let _invSearch = '';
 let _invWarehouse = 'all';
+let _invCategory = 'all';
+let _invFilter = 'low';
 function _invPriority(it) {
   const stock = it.stock ?? 0;
   const th = it.reorder_threshold ?? 20;
@@ -2245,74 +2329,118 @@ function _invPriority(it) {
   return 2;
 }
 
+function _invFilterItem(it) {
+  const stock = it.stock ?? 0;
+  const th = it.reorder_threshold ?? 20;
+  if (_invFilter === 'low') return stock <= th && stock > 0;
+  if (_invFilter === 'out') return stock === 0;
+  if (_invFilter === 'ok') return stock > th;
+  return true;
+}
+
 async function renderInventoryDrawer(bodyEl) {
-  const [invR, reorderR] = await Promise.all([
-    fetch(`/api/inventory?merchant=${currentMerchant}&port=${currentPort}`).then(r => r.json()),
-    fetch(`/api/inventory/reorder?port=${currentPort}`).then(r => r.json()),
-  ]);
-  let items = invR.inventory || [];
+  const invR = await fetch(`/api/inventory?merchant=${currentMerchant}&port=${currentPort}`).then(r => r.json());
+  const items = invR.inventory || [];
   const low = invR.low_stock || [];
+
   if (items.length === 0) {
     bodyEl.innerHTML = '<div class="empty-cta">No inventory rows yet.<div class="empty-btn" onclick="sendChatPrompt(&quot;list low stock&quot;)">Ask agent</div></div>';
     return;
   }
-  items = items.slice().sort((a, b) => {
+
+  const categories = ['all', ...Array.from(new Set(items.map(i => i.category || 'uncategorized'))).sort()];
+  const warehouses = ['all', ...Array.from(new Set(items.map(i => i.warehouse || 'default'))).sort()];
+
+  const counts = { all: items.length, low: 0, out: 0, ok: 0 };
+  items.forEach(it => {
+    const stock = it.stock ?? 0;
+    const th = it.reorder_threshold ?? 20;
+    if (stock === 0) counts.out++;
+    else if (stock <= th) counts.low++;
+    else counts.ok++;
+  });
+
+  let filtered = items.slice();
+  if (_invWarehouse && _invWarehouse !== 'all') filtered = filtered.filter(it => (it.warehouse || 'default') === _invWarehouse);
+  if (_invCategory && _invCategory !== 'all') filtered = filtered.filter(it => (it.category || 'uncategorized') === _invCategory);
+  filtered = filtered.filter(_invFilterItem);
+  filtered.sort((a, b) => {
     const pa = _invPriority(a), pb = _invPriority(b);
     if (pa !== pb) return pa - pb;
-    return (a.stock ?? 0) - (b.stock ?? 0);
+    return (a.product_title || '').localeCompare(b.product_title || '');
   });
-  const warehouses = ['all', ...Array.from(new Set(items.map(i => i.warehouse || 'default'))).sort()];
   const q = (_invSearch || '').trim().toLowerCase();
-  if (_invWarehouse && _invWarehouse !== 'all') {
-    items = items.filter(it => (it.warehouse || 'default') === _invWarehouse);
-  }
   if (q) {
-    items = items.filter(it => {
-      const blob = [it.product_title, it.variant_id, it.warehouse, it.product_id].join(' ').toLowerCase();
+    filtered = filtered.filter(it => {
+      const blob = [it.product_title, it.variant_id, it.product_id, it.category, it.warehouse].join(' ').toLowerCase();
       return blob.includes(q);
     });
   }
-  const rows = items.map(it => {
-    const stock = it.stock ?? 0;
-    const th = it.reorder_threshold ?? 20;
-    const status = stock === 0 ? 'out' : stock <= th ? 'low' : 'ok';
-    const wh = (it.warehouse || 'default').replace(/-/g, ' ');
-    const flag = status === 'low' ? ' <span style="color:var(--amber);font-size:9px">LOW</span>' : (status === 'out' ? ' <span style="color:var(--red);font-size:9px">OUT</span>' : '');
-    return `<tr>
-      <td>${escapeHtml(it.product_title || '—')}${flag}</td>
-      <td><span style="font-size:10px;color:var(--text-muted)">${escapeHtml(wh)}</span></td>
-      <td class="mono" style="font-size:10px">${escapeHtml(it.variant_id || '')}</td>
-      <td class="num ${status === 'low' ? 'inv-low' : status === 'out' ? 'inv-out' : ''}">${stock}</td>
-      <td class="num">${th}</td>
-      <td><button type="button" class="nd-btn restock-btn" data-variant="${escapeHtml(it.variant_id || '')}" data-qty="${Math.max(50, th * 2)}">+Restock</button></td>
-    </tr>`;
-  }).join('');
-  const lowCount = low.length;
+
+  const catOpts = categories.map(c => `<option value="${escapeHtml(c)}"${c === _invCategory ? ' selected' : ''}>${c === 'all' ? 'All categories' : escapeHtml(c)}</option>`).join('');
   const whOpts = warehouses.map(w => `<option value="${escapeHtml(w)}"${w === _invWarehouse ? ' selected' : ''}>${w === 'all' ? 'All warehouses' : escapeHtml(w.replace(/-/g, ' '))}</option>`).join('');
+
   bodyEl.innerHTML = `
-    <div class="inv-search-row">
-      <input type="search" id="invSearchInput" placeholder="Search product or SKU…" value="${escapeHtml(_invSearch)}" />
-      <select id="invWarehouseFilter">${whOpts}</select>
-      <span style="font-size:11px;color:var(--text-muted)">${items.length} shown · <strong style="color:${lowCount ? 'var(--amber)' : 'var(--green-soft)'}">${lowCount} below threshold</strong> (low/out sorted first)</span>
-      ${lowCount ? `<button type="button" class="nd-btn" id="restockAllLowBtn">Restock all low (+50 each)</button>` : ''}
+    <div class="kpi-row">
+      <div class="kpi${counts.out ? ' bad' : ''}"><div class="kpi-label">Out of stock</div><div class="kpi-value">${counts.out}</div><div class="kpi-sub">needs attention</div></div>
+      <div class="kpi${counts.low ? ' warn' : ''}"><div class="kpi-label">Low stock</div><div class="kpi-value">${counts.low}</div><div class="kpi-sub">below threshold</div></div>
+      <div class="kpi"><div class="kpi-label">Healthy</div><div class="kpi-value">${counts.ok}</div><div class="kpi-sub">${(counts.ok / items.length * 100).toFixed(0)}% of ${items.length}</div></div>
     </div>
-    <table class="nd-table">
-      <thead><tr><th>Product</th><th>Warehouse</th><th>SKU</th><th>Stock</th><th>Reorder at</th><th></th></tr></thead>
-      <tbody>${rows}</tbody>
-    </table>`;
-  const searchIn = document.getElementById('invSearchInput');
-  const whSel = document.getElementById('invWarehouseFilter');
-  if (searchIn) {
-    searchIn.addEventListener('input', () => { _invSearch = searchIn.value; renderInventoryDrawer(bodyEl); });
+    <div class="inv-search-row">
+      <input type="search" id="invSearchInput" placeholder="Search product, SKU, category…" value="${escapeHtml(_invSearch)}" style="flex:1;min-width:180px" />
+      <select id="invCategoryFilter">${catOpts}</select>
+      <select id="invWarehouseFilter">${whOpts}</select>
+    </div>
+    <div style="display:flex;gap:6px;margin-bottom:12px">
+      <button class="nd-btn inv-filter-btn" data-filter="all" ${_invFilter==='all' ? 'style="font-weight:700"' : ''}>All (${counts.all})</button>
+      <button class="nd-btn inv-filter-btn" data-filter="out" ${_invFilter==='out' ? 'style="font-weight:700"' : ''}>Out (${counts.out})</button>
+      <button class="nd-btn inv-filter-btn" data-filter="low" ${_invFilter==='low' ? 'style="font-weight:700"' : ''}>Low (${counts.low})</button>
+      <button class="nd-btn inv-filter-btn" data-filter="ok" ${_invFilter==='ok' ? 'style="font-weight:700"' : ''}>OK (${counts.ok})</button>
+      ${low.length ? `<button type="button" class="nd-btn" id="restockAllLowBtn" style="margin-left:auto">Restock all low (+50)</button>` : ''}
+    </div>
+    <div class="inv-grid" id="invGrid"></div>
+    <div style="margin-top:14px;font-size:11px;color:var(--text-muted)">${filtered.length} of ${items.length} shown</div>
+  `;
+
+  const grid = document.getElementById('invGrid');
+  if (filtered.length === 0) {
+    grid.innerHTML = '<div class="empty-cta">No products match your filters.</div>';
+  } else {
+    filtered.forEach(it => {
+      const stock = it.stock ?? 0;
+      const th = it.reorder_threshold ?? 20;
+      const maxView = Math.max(th * 3, 100);
+      const pct = Math.min(100, (stock / maxView) * 100);
+      const status = stock === 0 ? 'out' : stock <= th ? 'low' : 'ok';
+      const card = document.createElement('div');
+      card.className = `inv-card status-${status}`;
+      card.innerHTML = `
+        ${status !== 'ok' ? `<span class="inv-badge ${status}">${status === 'out' ? 'OUT' : 'LOW'}</span>` : ''}
+        <div class="inv-title">${escapeHtml(it.product_title || '—')}</div>
+        <div class="inv-meta">
+          <span>${escapeHtml((it.category || 'uncategorized').replace(/-/g, ' '))}</span>
+          <span>${escapeHtml((it.warehouse || 'default').replace(/-/g, ' '))}</span>
+        </div>
+        <div class="inv-stock-row">
+          <div class="inv-gauge"><div class="inv-gauge-fill level-${status}" style="width:${pct}%"></div></div>
+          <span class="inv-stock-num ${status}">${stock}</span>
+        </div>
+        <button type="button" class="nd-btn restock-btn" data-variant="${escapeHtml(it.variant_id || '')}" data-qty="${Math.max(50, th * 2)}">+Restock</button>
+      `;
+      grid.appendChild(card);
+    });
   }
-  if (whSel) {
-    whSel.addEventListener('change', () => { _invWarehouse = whSel.value; renderInventoryDrawer(bodyEl); });
-  }
+
+  document.getElementById('invSearchInput')?.addEventListener('input', (e) => { _invSearch = e.target.value; renderInventoryDrawer(bodyEl); });
+  document.getElementById('invCategoryFilter')?.addEventListener('change', (e) => { _invCategory = e.target.value; renderInventoryDrawer(bodyEl); });
+  document.getElementById('invWarehouseFilter')?.addEventListener('change', (e) => { _invWarehouse = e.target.value; renderInventoryDrawer(bodyEl); });
+  bodyEl.querySelectorAll('.inv-filter-btn').forEach(b => b.addEventListener('click', () => { _invFilter = b.dataset.filter; renderInventoryDrawer(bodyEl); }));
   bodyEl.querySelectorAll('.restock-btn').forEach(btn => {
     btn.addEventListener('click', () => restockVariant(btn.dataset.variant, btn.dataset.qty, btn));
   });
   const allBtn = document.getElementById('restockAllLowBtn');
   if (allBtn) {
+    const reorderR = await fetch(`/api/inventory/reorder?port=${currentPort}`).then(r => r.json()).catch(() => ({ reorder_items: [] }));
     allBtn.addEventListener('click', async () => {
       allBtn.disabled = true;
       const list = reorderR.reorder_items || low;
