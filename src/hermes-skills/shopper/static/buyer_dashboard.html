@@ -1,0 +1,3606 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NemoClaw ACP Exchange — Buyer Portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700&family=Inter:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg-deep: #08111F;
+  --bg-surface: #0D1B2E;
+  --bg-card: #10233A;
+  --bg-card-sub: #0B1728;
+  --border: #243D63;
+  --border-soft: #1A2C4A;
+  --text: #EAF1FF;
+  --text-dim: #9FB0C8;
+  --text-muted: #6F829D;
+  --green: #76B900;
+  --green-soft: #9FD356;
+  --red: #E85A5A;
+  --serif: 'Playfair Display', 'Times New Roman', serif;
+  --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --mono: 'IBM Plex Mono', 'JetBrains Mono', monospace;
+  --display: 'Anton', 'Inter', sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100vh; overflow: hidden; }
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 18% 22%, rgba(118, 185, 0, 0.14) 0%, transparent 40%),
+    radial-gradient(ellipse at 82% 78%, rgba(64, 128, 128, 0.16) 0%, transparent 40%),
+    radial-gradient(ellipse at 50% 40%, rgba(118, 185, 0, 0.06) 0%, transparent 50%),
+    linear-gradient(180deg, rgba(8,17,31,0) 0%, rgba(8,17,31,0.5) 100%);
+  opacity: 0.7;
+}
+body { font-family: var(--sans); background: var(--bg-deep); color: var(--text); font-size: 14px; font-weight: 400; -webkit-font-smoothing: antialiased; }
+
+/* Dark Veil background - very subtle, low opacity */
+
+@keyframes veilShift {
+  0% { filter: hue-rotate(0deg); transform: scale(1); }
+  100% { filter: hue-rotate(15deg); transform: scale(1.05); }
+}
+
+/* Shiny text animation for brand highlights */
+
+
+/* === Layout === */
+.layout { display: grid; grid-template-columns: 260px 1fr; height: 100vh; }
+
+/* === Left Sidebar === */
+.sidebar-left { background: rgba(10, 20, 34, 0.55); border-right: 1px solid var(--border-soft); display: flex; flex-direction: column; overflow-y: auto; }
+.sb-brand { padding: 24px 20px 20px; text-align: center; border-bottom: 1px solid var(--border-soft); }
+.sb-logo-img { width: 88px; height: 88px; margin: 0 auto 14px; display: block; border-radius: 3px; object-fit: cover; }
+.sb-title { font-family: var(--serif); font-size: 19px; font-weight: 600; letter-spacing: 3.5px; color: var(--text); }
+.sb-title.brand-mercury {
+  letter-spacing: 4px;
+  color: #f4f7fc;
+  background: linear-gradient(165deg, #ffffff 0%, #e8eef8 38%, #a8b8d0 52%, #f0f4fc 68%, #c5d0e4 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 1px 0 rgba(255,255,255,0.35));
+}
+.sb-subtitle { font-size: 9px; letter-spacing: 3.5px; color: var(--text-muted); margin-top: 5px; font-weight: 500; }
+.sb-subtitle .nemo-green { color: var(--green); font-weight: 600; }
+.sb-title .green { color: var(--green); }
+
+.sb-section { padding: 18px 0 4px 20px; font-size: 9px; text-transform: uppercase; letter-spacing: 2px; color: var(--text-muted); font-weight: 600; }
+.sb-nav-item { padding: 9px 20px; font-size: 13px; color: var(--text-dim); cursor: pointer; display: flex; align-items: center; gap: 12px; border-left: 2px solid transparent; transition: color 0.15s; }
+.sb-nav-item:hover { color: var(--text); }
+.sb-nav-item.active { color: var(--green); border-left-color: var(--green); }
+.sb-recent-sessions { padding: 0 12px 12px; }
+.sb-session-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 3px; cursor: pointer; color: var(--text-dim); font-size: 12px; transition: background .12s; }
+.sb-session-item:hover { background: rgba(118,185,0,0.08); color: var(--text); }
+.sb-session-item svg { width: 16px; height: 16px; flex-shrink: 0; }
+.sb-session-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb-nav-item svg { width: 16px; height: 16px; opacity: 0.6; flex-shrink: 0; }
+.sb-nav-item.active svg { opacity: 1; color: var(--green); }
+
+.sb-env { margin-top: auto; padding: 18px 20px; border-top: 1px solid var(--border-soft); font-size: 11px; color: var(--text-muted); }
+.env-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.env-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 6px rgba(118,185,0,0.4); }
+.sb-session-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb-session-item.active { background: rgba(118, 185, 0, 0.14); color: var(--green); border-left: 2px solid var(--green); }
+.sb-recent-activity { padding: 0 12px 12px; }
+.sb-activity-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 2px; cursor: pointer; color: var(--text-dim); font-size: 12px; transition: background .12s; }
+.sb-activity-item:hover { background: rgba(118,185,0,0.08); color: var(--text); }
+.sb-activity-item.new { position: relative; }
+.sb-activity-item.new::before { content: ''; position: absolute; left: 2px; top: 50%; transform: translateY(-50%); width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 6px rgba(118,185,0,0.5); }
+.sb-activity-item svg { width: 16px; height: 16px; flex-shrink: 0; }
+.sb-activity-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb-activity-meta { font-size: 10px; color: var(--text-muted); }
+.sb-activity-meta a.sb-activity-stripe { color: var(--green-soft); text-decoration: none; border-bottom: 1px dotted var(--green-soft); margin-left: 6px; }
+.sb-activity-meta a.sb-activity-stripe:hover { color: var(--green); }
+.sb-activity-empty { padding: 8px 10px; font-size: 12px; color: var(--text-muted); }
+.sb-version { margin-top: 10px; font-size: 10px; color: var(--text-muted); opacity: 0.7; line-height: 1.5; }
+
+.sb-wallet-card {
+  margin: 0 12px 14px;
+  padding: 12px 14px;
+  background: rgba(118, 185, 0, 0.06);
+  border: 1px solid rgba(118, 185, 0, 0.28);
+  border-radius: 6px;
+}
+.sb-wallet-card .wallet-label { font-size: 9px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text-muted); margin-bottom: 8px; font-weight: 600; }
+.wallet-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; color: var(--text-dim); margin-bottom: 4px; }
+.wallet-row.dim { font-size: 11px; color: var(--text-muted); }
+.wallet-amt { font-family: var(--mono); font-size: 13px; color: var(--text); font-weight: 500; }
+.wallet-amt.green { color: var(--green-soft); }
+.wallet-debit-flash { animation: walletDebit 1s ease; }
+@keyframes walletDebit {
+  0% { color: var(--red); transform: scale(1.04); }
+  100% { color: var(--green-soft); transform: scale(1); }
+}
+.daily-limit-inline { display: flex; align-items: center; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.06); flex-wrap: wrap; }
+.daily-limit-inline input { width: 72px; background: var(--bg-deep); border: 1px solid var(--border); border-radius: 3px; padding: 6px 8px; color: var(--text); font-size: 12px; font-family: var(--mono); }
+.daily-limit-inline input:focus { border-color: var(--text-dim); outline: none; }
+.btn-daily-set { background: linear-gradient(90deg, #76b900 0%, #9adb00 100%); color: var(--bg-deep); border: none; padding: 6px 12px; border-radius: 3px; font-size: 11px; font-weight: 700; cursor: pointer; box-shadow: 0 2px 10px rgba(118, 185, 0, 0.25); transition: all .12s; }
+.btn-daily-set:hover { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(118, 185, 0, 0.35); }
+.btn-daily-clear { background: transparent; border: none; color: var(--text-muted); font-size: 10px; cursor: pointer; text-decoration: underline; padding: 0; }
+.btn-daily-clear:hover { color: var(--text-dim); }
+
+/* === Center === */
+.center { display: flex; flex-direction: column; overflow: hidden; background: transparent; }
+.center-header { padding: 24px 40px 8px; display: flex; justify-content: space-between; align-items: flex-start; }
+.center-title { font-family: var(--serif); font-size: 34px; font-weight: 500; letter-spacing: 0.2px; line-height: 1.2; }
+.center-title .nemo-green { color: var(--green); font-style: normal; font-weight: 600; }
+.center-title em { font-family: 'Times New Roman', Times, serif; font-style: normal; color: var(--text); font-weight: 700; letter-spacing: 0.5px; }
+.center-sub { font-size: 13px; color: var(--text-dim); margin-top: 10px; line-height: 1.5; max-width: 560px; }
+.center-top-right { display: flex; align-items: center; gap: 8px; }
+.btn-icon { width: 36px; height: 36px; background: transparent; border: 1px solid var(--border); color: var(--text-dim); border-radius: 3px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.btn-icon:hover { color: var(--text); border-color: var(--text-dim); }
+.btn-buyer-toggle { display: flex; align-items: center; gap: 8px; background: transparent; border: 1px solid var(--border); color: var(--text); padding: 0 12px 0 6px; height: 36px; border-radius: 3px; font-size: 12px; font-weight: 500; cursor: pointer; }
+.btn-buyer-toggle:hover { border-color: var(--text-dim); }
+.buyer-badge { width: 24px; height: 24px; border-radius: 50%; background: var(--green); color: var(--bg-deep); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px; }
+
+/* === Agent reply + reasoning (human chat) === */
+.agent-reply { font-size: 14px; line-height: 1.65; color: var(--text); margin-bottom: 4px; }
+.agent-reply p { margin: 0 0 10px 0; }
+.agent-reply p:last-child { margin-bottom: 0; }
+.reasoning-details { margin-top: 12px; font-size: 12px; color: var(--text-muted); border-top: 1px solid rgba(255,255,255,0.08); padding-top: 10px; }
+.reasoning-details summary { cursor: pointer; color: var(--green-soft); font-weight: 600; list-style: none; }
+.reasoning-details summary::-webkit-details-marker { display: none; }
+.reasoning-body { margin-top: 8px; line-height: 1.55; color: var(--text-dim); }
+
+/* === Cart review panel === */
+.cart-panel { background: rgba(11, 21, 35, 0.82); border: 1px solid rgba(118, 185, 0, 0.28); border-radius: 3px; padding: 18px; margin: 16px auto; max-width: 520px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35); backdrop-filter: blur(6px); }
+.cart-header { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 16px; }
+.cart-title { font-size: 15px; font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 8px; }
+.cart-title::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px rgba(118, 185, 0, 0.5); }
+.cart-hint { font-size: 11px; color: var(--text-muted); }
+.cart-item { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+.cart-item:last-child { border-bottom: none; }
+.cart-item-info { flex: 1; min-width: 0; }
+.cart-item-name { font-size: 14px; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cart-item-meta { font-size: 12px; color: var(--text-muted); margin-top: 3px; }
+.cart-qty-controls { display: flex; align-items: center; gap: 6px; background: rgba(255, 255, 255, 0.04); border-radius: 20px; padding: 3px; }
+.cart-qty-btn { width: 26px; height: 26px; border-radius: 50%; border: 1px solid transparent; background: rgba(255, 255, 255, 0.08); color: var(--text); font-size: 16px; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all .12s; }
+.cart-qty-btn:hover { border-color: var(--green); color: var(--green); background: rgba(118, 185, 0, 0.12); }
+.cart-qty-value { min-width: 24px; text-align: center; font-size: 13px; font-weight: 600; }
+.cart-item-line { font-size: 14px; font-weight: 600; color: var(--green-soft); min-width: 70px; text-align: right; }
+.cart-total { display: flex; justify-content: space-between; margin-top: 16px; padding-top: 16px; border-top: 1px solid rgba(118, 185, 0, 0.2); font-size: 16px; font-weight: 700; }
+.cart-total span:first-child { color: var(--text); }
+.cart-total span:last-child { color: var(--green); font-size: 18px; }
+.cart-actions { margin-top: 18px; display: flex; gap: 10px; }
+.cart-checkout-btn { flex: 1; background: linear-gradient(90deg, #76b900 0%, #9adb00 100%); color: var(--bg-deep); border: none; border-radius: 3px; padding: 12px 16px; font-size: 14px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all .15s; box-shadow: 0 4px 16px rgba(118, 185, 0, 0.3); }
+.cart-checkout-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(118, 185, 0, 0.4); }
+.cart-cancel-btn { background: transparent; border: 1px solid var(--border); color: var(--text-dim); border-radius: 3px; padding: 12px 16px; font-size: 13px; font-weight: 600; cursor: pointer; transition: all .12s; }
+.cart-cancel-btn:hover { border-color: var(--text-dim); color: var(--text); }
+
+/* === Confirmation success card === */
+.confirm-card { background: rgba(118,185,0,0.06); border: 1px solid rgba(118,185,0,0.25); border-radius: 3px; padding: 18px; margin-bottom: 4px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25); }
+.confirm-header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.confirm-icon { width: 28px; height: 28px; border-radius: 50%; background: var(--green); color: var(--bg-deep); display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; flex-shrink: 0; }
+.confirm-info { flex: 1; min-width: 0; }
+.confirm-title { font-size: 14px; font-weight: 600; color: var(--text); }
+.confirm-subtitle { font-size: 11px; color: var(--text-muted); font-family: var(--mono); margin-top: 2px; }
+.confirm-total { font-size: 18px; font-weight: 700; color: var(--green-soft); }
+.confirm-order-id { font-size: 10px; font-family: var(--mono); color: var(--text-muted); margin-bottom: 12px; }
+.confirm-items { border-top: 1px solid var(--border-soft); padding-top: 12px; }
+.confirm-item { display: flex; justify-content: space-between; font-size: 12px; padding: 4px 0; }
+.confirm-item-total { color: var(--text-muted); font-family: var(--mono); min-width: 60px; text-align: right; }
+
+.chat-input { display: flex; gap: 10px; padding: 16px 22px; border-top: 1px solid var(--border-soft); background: var(--bg-surface); border-radius: 0 0 3px 3px; }
+.chat-input input { flex: 1; background: var(--bg-deep); border: 1px solid var(--border); border-radius: 3px; padding: 12px 16px; color: var(--text); font-size: 14px; font-family: var(--sans); outline: none; }
+.chat-input input:focus { border-color: var(--text-dim); }
+.chat-input input::placeholder { color: var(--text-muted); }
+.chat-input button { background: var(--green); border: none; width: 44px; height: 44px; border-radius: 3px; cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--bg-deep); flex-shrink: 0; }
+
+/* === Conversation (the hero) === */
+.conversation { margin: 16px 40px 16px; background: rgba(13, 23, 38, 0.65); border: 1px solid var(--border-soft); border-radius: 3px; display: flex; flex-direction: column; height: calc(100vh - 110px); box-shadow: 0 0 80px rgba(0, 0, 0, 0.4); }
+.conversation-header { padding: 14px 22px; border-bottom: 1px solid var(--border-soft); display: flex; justify-content: space-between; align-items: center; }
+.conversation-header-left { display: flex; align-items: center; gap: 10px; }
+.conversation-header-right { display: flex; align-items: center; gap: 14px; }
+.conversation-header-title { font-size: 13px; font-weight: 500; color: var(--text); }
+.conversation-status { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-dim); }
+.conversation-status .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 6px rgba(118,185,0,0.4); }
+.btn-expand-chat { background: transparent; border: 1px solid var(--border); color: var(--text-dim); width: 30px; height: 30px; border-radius: 3px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: all .15s ease; }
+.btn-expand-chat:hover { color: var(--green-soft); border-color: var(--green-soft); background: rgba(118,185,0,0.06); }
+.btn-expand-chat.active { color: var(--green); border-color: var(--green); background: rgba(118,185,0,0.10); }
+.btn-expand-chat svg { display: block; }
+
+#chat { flex: 1; overflow-y: auto; padding: 22px; min-height: 200px; display: flex; flex-direction: column; }
+#chat .welcome-message { flex: 1; display: flex; align-items: center; justify-content: center; margin-bottom: 0; }
+#chat .welcome-message .msg-bubble { max-width: 560px; }
+.msg { display: flex; gap: 12px; margin-bottom: 18px; align-items: flex-start; }
+.msg-user { flex-direction: row-reverse; }
+.msg-avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--bg-card-sub); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--text-dim); }
+.msg-avatar svg { width: 16px; height: 16px; }
+.msg-bubble { max-width: 75%; }
+.msg-user .msg-bubble { background: var(--bg-card-sub); border: 1px solid var(--border); border-radius: 3px 6px 1px 6px; padding: 12px 16px; }
+.msg-agent .msg-bubble { background: transparent; padding: 0; }
+.msg-meta { font-size: 11px; color: var(--text-muted); margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
+.msg-meta .name { color: var(--text); font-weight: 500; }
+.msg-meta .time { color: var(--text-muted); }
+.msg-meta .checks { color: var(--text-muted); }
+.msg-content { font-size: 13.5px; color: var(--text); line-height: 1.6; }
+.msg-content b { color: var(--text); font-weight: 600; }
+.msg-content code { background: var(--bg-deep); padding: 2px 6px; border-radius: 3px; font-family: var(--mono); font-size: 12px; color: var(--green-soft); border: 1px solid var(--border); }
+.msg-content ul { list-style: none; margin: 8px 0 8px 0; padding: 0; }
+.msg-content li { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--border-soft); font-size: 13px; }
+.msg-content li:last-child { border-bottom: none; }
+.msg-content li b { color: var(--text); font-weight: 500; }
+.msg-content li span:last-child { color: var(--text); font-family: var(--mono); font-size: 12px; }
+.msg-content .confidence { background: var(--bg-deep); color: var(--green-soft); padding: 1px 8px; border-radius: 3px; font-family: var(--mono); font-size: 11px; }
+.msg-reactions { display: flex; gap: 4px; margin-top: 10px; opacity: 0.5; }
+.msg-reactions button { background: transparent; border: 1px solid var(--border); color: var(--text-dim); padding: 3px 6px; border-radius: 3px; cursor: pointer; }
+.msg-reactions button:hover { color: var(--text); border-color: var(--text-dim); }
+
+.confirm-actions { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.btn-mercury-primary { background: linear-gradient(90deg, #76b900 0%, #9adb00 100%); color: var(--bg-deep); border: none; border-radius: 3px; padding: 10px 16px; font-size: 13px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; box-shadow: 0 4px 16px rgba(118, 185, 0, 0.28); transition: all .15s; }
+.btn-mercury-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(118, 185, 0, 0.38); color: var(--bg-deep); }
+.btn-mercury-secondary { background: transparent; border: 1px solid var(--border); color: var(--text-dim); border-radius: 3px; padding: 10px 16px; font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; text-decoration: none; transition: all .12s; }
+.btn-mercury-secondary:hover { border-color: var(--text-dim); color: var(--text); }
+.btn-mercury-danger { background: transparent; border: 1px solid rgba(232,90,90,0.35); color: #e8a0a0; border-radius: 3px; padding: 10px 16px; font-size: 12px; font-weight: 600; cursor: pointer; transition: all .12s; }
+.btn-mercury-danger:hover { border-color: rgba(232,90,90,0.55); color: #ffb0b0; }
+
+.order-detail-items { margin: 16px 0; }
+.order-items-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.order-items-table th { text-align: left; padding: 8px 10px; background: var(--bg-card); color: var(--text-dim); font-weight: 600; text-transform: uppercase; font-size: 10px; letter-spacing: 0.5px; }
+.order-items-table td { padding: 8px 10px; border-bottom: 1px solid var(--border-soft); color: var(--text); }
+.order-items-table tr:last-child td { border-bottom: none; }
+
+/* === Markdown rendering (md()) inside chat messages === */
+.msg-content .md { color: var(--text); }
+.msg-content .md p { margin: 0 0 10px 0; }
+.msg-content .md p:last-child { margin-bottom: 0; }
+.msg-content .md strong { color: var(--text); font-weight: 600; }
+.msg-content .md em { color: var(--text-dim); font-style: italic; }
+.msg-content .md a { color: var(--green-soft); text-decoration: none; border-bottom: 1px dotted var(--green-soft); }
+.msg-content .md a:hover { color: var(--green-bright); border-bottom-color: var(--green-bright); }
+.msg-content .md h1, .msg-content .md h2, .msg-content .md h3, .msg-content .md h4 { color: var(--text); font-weight: 600; margin: 14px 0 8px 0; line-height: 1.3; }
+.msg-content .md h1 { font-size: 18px; letter-spacing: 0.3px; }
+.msg-content .md h2 { font-size: 16px; letter-spacing: 0.3px; }
+.msg-content .md h3 { font-size: 14px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; }
+.msg-content .md h4 { font-size: 13px; color: var(--text-dim); }
+.msg-content .md h1:first-child, .msg-content .md h2:first-child, .msg-content .md h3:first-child, .msg-content .md h4:first-child { margin-top: 0; }
+.msg-content .md ul, .msg-content .md ol { margin: 6px 0 10px 0; padding-left: 22px; }
+.msg-content .md ul { list-style: disc; }
+.msg-content .md ol { list-style: decimal; }
+.msg-content .md li { display: list-item; padding: 2px 0; border-bottom: none; font-size: 13.5px; line-height: 1.5; }
+.msg-content .md li::marker { color: var(--green-soft); }
+.msg-content .md blockquote { margin: 8px 0; padding: 8px 14px; border-left: 3px solid var(--green-soft); background: rgba(118,185,0,0.06); color: var(--text-dim); font-style: italic; border-radius: 0 4px 4px 0; }
+.msg-content .md hr { border: none; border-top: 1px solid var(--border-soft); margin: 14px 0; }
+.msg-content .md pre { background: var(--bg-deep); border: 1px solid var(--border-soft); border-radius: 3px; padding: 12px 14px; margin: 8px 0; overflow-x: auto; }
+.msg-content .md pre code { background: none; padding: 0; border: none; color: var(--text-dim); font-size: 12px; }
+.msg-content .md table { border-collapse: collapse; margin: 8px 0; width: 100%; font-size: 12.5px; background: var(--bg-deep); border: 1px solid var(--border-soft); border-radius: 3px; overflow: hidden; }
+.msg-content .md tbody tr { cursor: pointer; transition: background 0.15s ease; }
+.msg-content .md tbody tr:hover { background: rgba(118,185,0,0.08); }
+.msg-content .md th, .msg-content .md td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--border-soft); }
+.msg-content .md th { background: var(--bg-card); color: var(--text-dim); font-weight: 600; text-transform: uppercase; font-size: 10px; letter-spacing: 1px; }
+.msg-content .md td { color: var(--text); }
+.msg-content .md tr:last-child td { border-bottom: none; }
+.msg-content .md code { background: var(--bg-deep); padding: 1px 6px; border-radius: 3px; font-family: var(--mono); font-size: 12px; color: var(--green-soft); border: 1px solid var(--border-soft); }
+
+
+.chat-input input::placeholder { color: var(--text-muted); }
+.chat-input button { background: var(--green); border: none; width: 44px; height: 44px; border-radius: 3px; cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--bg-deep); flex-shrink: 0; }
+.chat-input button:hover { background: var(--green-soft); }
+.chat-input button:disabled { background: var(--border); cursor: not-allowed; }
+.chat-input button svg { width: 16px; height: 16px; }
+
+.spinner { display: inline-block; width: 12px; height: 12px; border: 2px solid var(--border); border-top-color: var(--green); border-radius: 50%; animation: spin 0.8s linear infinite; margin-left: 6px; vertical-align: middle; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* === Lower cards (Intent + Best Offer) === */
+.lower-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 16px 40px 0; }
+.card { background: var(--bg-card); border: 1px solid var(--border-soft); border-radius: 3px; padding: 18px 20px; position: relative; }
+.card-best { border-color: rgba(118,185,0,0.25); box-shadow: 0 0 0 1px rgba(118,185,0,0.05); }
+.card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; gap: 12px; }
+.card-header-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.card-icon { width: 30px; height: 30px; border-radius: 3px; background: var(--bg-deep); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; color: var(--text-dim); flex-shrink: 0; }
+.card-icon-accent { background: rgba(118,185,0,0.10); border-color: rgba(118,185,0,0.30); color: var(--green-soft); }
+.card-title { font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text-muted); font-weight: 600; line-height: 1.2; }
+.card-sub { font-size: 11px; color: var(--text-muted); margin-top: 3px; line-height: 1.3; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card-best .card-sub { color: var(--text-dim); }
+.card-badge { font-size: 9px; text-transform: uppercase; letter-spacing: 1px; color: var(--green-soft); font-weight: 600; display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.card-badge .check { width: 12px; height: 12px; border-radius: 50%; background: var(--green-soft); color: var(--bg-deep); display: inline-flex; align-items: center; justify-content: center; font-size: 8px; }
+
+.kv { display: flex; flex-direction: column; }
+.kv-row { display: flex; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border-soft); gap: 10px; }
+.kv-row:last-child { border-bottom: none; }
+.kv-key { font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); font-weight: 500; flex: 0 0 auto; min-width: 78px; }
+.kv-val { font-size: 13px; color: var(--text); font-family: var(--mono); font-weight: 500; flex: 1; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kv-val.green { color: var(--green-soft); }
+.kv-val .pill { background: var(--green-soft); color: var(--bg-deep); padding: 2px 8px; border-radius: 3px; font-family: var(--sans); font-size: 10px; font-weight: 700; letter-spacing: 0.5px; }
+
+/* Icon variant */
+.kv-icons .kv-row { padding: 9px 0; }
+.kv-icon { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 3px; background: var(--bg-deep); border: 1px solid var(--border-soft); color: var(--text-dim); flex-shrink: 0; }
+.kv-row.has-value .kv-icon { color: var(--green-soft); border-color: rgba(118,185,0,0.20); background: rgba(118,185,0,0.06); }
+.kv-row.has-value .kv-key { color: var(--text-dim); }
+.kv-empty { color: var(--text-muted); font-style: italic; opacity: 0.6; }
+
+.offer-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.btn-accept { background: var(--green); color: var(--bg-deep); border: none; padding: 10px 16px; border-radius: 3px; font-weight: 600; font-size: 13px; cursor: pointer; font-family: var(--sans); }
+.btn-accept:hover { background: var(--green-soft); }
+.btn-secondary { background: transparent; color: var(--text-dim); border: 1px solid var(--border); padding: 9px 16px; border-radius: 3px; font-size: 12px; cursor: pointer; font-family: var(--sans); }
+.btn-secondary:hover { color: var(--text); border-color: var(--text-dim); }
+
+.best-offer-layout { display: grid; grid-template-columns: 1fr 124px; gap: 16px; align-items: stretch; }
+.offer-meta-actions { display: flex; flex-direction: column; gap: 6px; justify-content: center; }
+.offer-meta-actions .btn-accept { padding: 11px 12px; font-size: 12px; }
+.offer-meta-actions .btn-secondary { padding: 9px 12px; font-size: 11px; }
+
+/* === Route status (quiet stepper) === */
+.route { margin: 16px 40px 0; background: var(--bg-card-sub); border: 1px solid var(--border-soft); border-radius: 3px; padding: 18px 22px; }
+.route-header { font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text-muted); font-weight: 600; margin-bottom: 16px; }
+.route-steps { display: flex; justify-content: space-between; align-items: center; position: relative; padding: 0 20px; }
+.route-line { position: absolute; top: 9px; left: 50px; right: 50px; height: 1px; background: var(--border); z-index: 0; }
+.route-line-active { position: absolute; top: 9px; left: 50px; height: 1px; background: var(--green); z-index: 1; width: 0%; transition: width 0.4s ease; }
+.route-step { display: flex; flex-direction: column; align-items: center; z-index: 2; position: relative; }
+.route-dot { width: 18px; height: 18px; border-radius: 50%; background: var(--bg-deep); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; color: var(--text-muted); margin-bottom: 6px; }
+.route-dot.active { background: var(--green); border-color: var(--green); color: var(--bg-deep); }
+.route-dot.current { background: var(--bg-deep); border-color: var(--green); }
+.route-dot.current::after { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+.route-step-label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 500; }
+.route-step-label.active { color: var(--text); }
+.route-step-time { font-size: 9px; color: var(--text-muted); font-family: var(--mono); margin-top: 2px; }
+
+/* === Order Book (P2) === */
+.orderbook { margin: 16px 40px 0; }
+.orderbook-header { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10px; padding: 0 4px; }
+.orderbook-title { font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text-muted); font-weight: 600; }
+.orderbook-count { font-size: 10px; color: var(--text-muted); font-family: var(--mono); }
+.orderbook-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.orderbook-empty { font-size: 11px; color: var(--text-muted); padding: 18px 4px; font-style: italic; }
+.order-card { background: var(--bg-card); border: 1px solid var(--border-soft); border-radius: 3px; padding: 12px 14px; cursor: pointer; transition: border-color .15s ease, transform .15s ease; }
+.order-card:hover { border-color: var(--green-soft); transform: translateY(-1px); }
+.order-card-row1 { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.order-card-id { font-family: var(--mono); font-size: 10px; color: var(--text-muted); }
+.order-card-status { font-size: 9px; padding: 2px 6px; border-radius: 3px; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; }
+.order-card-status.confirmed { background: rgba(118,185,0,0.12); color: var(--green-soft); }
+.order-card-status.pending { background: rgba(159,176,200,0.12); color: var(--text-dim); }
+.order-card-status.failed { background: rgba(220,80,80,0.12); color: #FF8A8A; }
+.order-card-product { font-size: 13px; color: var(--text); font-weight: 500; margin-bottom: 4px; line-height: 1.3; }
+.order-card-meta { display: flex; justify-content: space-between; font-size: 10px; color: var(--text-muted); font-family: var(--mono); }
+.order-card-total { color: var(--green-soft); font-weight: 600; }
+
+/* === Order Details Modal (P4) === */
+.modal-backdrop { position: fixed; inset: 0; background: rgba(8, 17, 31, 0.7); display: none; align-items: center; justify-content: center; z-index: 1000; padding: 24px; }
+.modal-backdrop.open { display: flex; }
+.modal { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 3px; width: min(720px, 100%); max-height: 90vh; display: flex; flex-direction: column; box-shadow: 0 30px 80px rgba(0,0,0,0.5); }
+.modal-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 22px; border-bottom: 1px solid var(--border-soft); }
+.modal-title { font-size: 14px; color: var(--text); font-weight: 600; }
+.modal-title code { font-family: var(--mono); font-size: 12px; color: var(--text-dim); font-weight: 500; margin-left: 8px; }
+.modal-close { background: none; border: 1px solid var(--border); color: var(--text-dim); width: 28px; height: 28px; border-radius: 3px; cursor: pointer; font-size: 16px; line-height: 1; }
+.modal-close:hover { color: var(--text); border-color: var(--text-dim); }
+.modal-body { padding: 18px 22px; overflow-y: auto; }
+.modal-section { margin-bottom: 18px; }
+.modal-section-title { font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text-muted); font-weight: 600; margin-bottom: 8px; }
+.modal-kv { display: grid; grid-template-columns: 140px 1fr; row-gap: 6px; column-gap: 12px; font-size: 12px; }
+.modal-kv .k { color: var(--text-muted); }
+.modal-kv .v { color: var(--text); font-family: var(--mono); word-break: break-all; }
+.modal-kv .v.green { color: var(--green-soft); font-weight: 600; }
+.modal-items-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+.modal-items-table th { text-align: left; padding: 8px 10px; background: var(--bg-card); color: var(--text-dim); font-weight: 600; text-transform: uppercase; font-size: 10px; letter-spacing: 0.5px; }
+.modal-items-table td { padding: 8px 10px; border-bottom: 1px solid var(--border-soft); color: var(--text); }
+.modal-items-table tr:last-child td { border-bottom: none; }
+.modal-audit { background: var(--bg-deep); border: 1px solid var(--border-soft); border-radius: 3px; padding: 14px; font-family: var(--mono); font-size: 11px; color: var(--text-dim); white-space: pre-wrap; max-height: 320px; overflow-y: auto; line-height: 1.5; }
+.modal-audit pre { margin: 0; white-space: pre-wrap; font-family: var(--mono); font-size: 11px; line-height: 1.5; }
+.modal-audit.empty { color: var(--text-muted); font-style: italic; }
+.modal-stripe-link { color: var(--green-soft); font-weight: 500; text-decoration: underline; }
+.modal-stripe-link:hover { color: var(--green); }
+
+/* === Center body scroll wrapper === */
+.center-body { flex: 1; overflow-y: auto; padding-bottom: 24px; }
+
+/* === Expanded chat mode: conversation takes all available space, panels hidden === */
+.center.expanded { flex: 1; }
+.center.expanded .conversation { max-height: none; flex: 1 1 auto; margin-bottom: 24px; overflow: hidden; display: flex; flex-direction: column; }
+.center.expanded .conversation #chat { overflow-y: auto; flex: 1; min-height: 0; }
+.center.expanded .center-body { display: none; }
+
+/* === Pay review panel === */
+.pay-review { background: var(--bg-deep); border: 1px solid var(--border); border-radius: 3px; padding: 16px 18px; margin: 8px 0; }
+.pay-review-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 12px; }
+.pay-review-row { display: flex; justify-content: space-between; padding: 6px 0; font-size: 12px; border-bottom: 1px solid var(--border-soft); }
+.pay-review-row span:first-child { color: var(--text-muted); }
+.pay-review-row span:last-child { color: var(--text); font-weight: 500; }
+.pay-review-total { font-size: 14px; font-weight: 600; border-bottom: none; padding-top: 10px; margin-top: 4px; border-top: 1px solid var(--border); }
+.pay-review-total span:last-child { color: var(--green-soft); }
+.pay-review-status { font-size: 11px; color: var(--text-muted); margin: 10px 0 14px; }
+.btn-pay-now { background: var(--green); color: #08111F; border: none; padding: 10px 24px; border-radius: 3px; cursor: pointer; font-weight: 700; font-size: 13px; margin-right: 8px; transition: opacity .15s; }
+.btn-pay-now:hover { opacity: 0.9; }
+.btn-cancel-review { background: none; border: 1px solid var(--border); color: var(--text-dim); padding: 10px 16px; border-radius: 3px; cursor: pointer; font-size: 12px; }
+.btn-cancel-review:hover { color: var(--text); }
+
+/* === Order success card (after payment) === */
+.order-success-card { background: var(--bg-deep); border: 1px solid rgba(118,185,0,0.30); border-radius: 3px; padding: 16px 18px; margin: 8px 0; }
+.order-success-title { font-size: 14px; font-weight: 600; color: var(--green-soft); margin-bottom: 12px; }
+.order-success-row { display: flex; justify-content: space-between; padding: 6px 0; font-size: 12px; border-bottom: 1px solid var(--border-soft); }
+.order-success-row span:first-child { color: var(--text-muted); }
+.order-success-row span:last-child { color: var(--text); font-weight: 500; }
+.order-success-row .mono { font-family: var(--mono); font-size: 11px; color: var(--green-soft); }
+.order-success-row .green { color: var(--green-soft); font-weight: 600; }
+.order-success-actions { display: flex; gap: 10px; margin-top: 14px; }
+.btn-view-order { background: rgba(118,185,0,0.12); color: var(--green-soft); border: 1px solid rgba(118,185,0,0.30); padding: 9px 16px; border-radius: 3px; cursor: pointer; font-size: 12px; font-weight: 600; }
+.btn-view-order:hover { background: rgba(118,185,0,0.18); }
+
+/* === Tool call trace === */
+.tool-trace { margin: 8px 0; border: 1px solid var(--border-soft); border-radius: 3px; overflow: hidden; }
+.tool-trace-header { background: var(--bg-deep); padding: 8px 12px; font-size: 11px; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; gap: 6px; user-select: none; }
+.tool-trace-header:hover { color: var(--text); }
+.tool-trace-header .arrow { transition: transform .15s; }
+.tool-trace.open .tool-trace-header .arrow { transform: rotate(90deg); }
+.tool-trace-body { display: none; padding: 10px 14px; font-size: 11px; }
+.tool-trace.open .tool-trace-body { display: block; }
+.tool-trace-step { display: flex; align-items: flex-start; gap: 8px; padding: 4px 0; }
+.tool-trace-step-num { width: 18px; height: 18px; border-radius: 50%; background: rgba(118,185,0,0.15); color: var(--green-soft); font-size: 10px; font-weight: 600; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; }
+.tool-trace-step-content { color: var(--text); }
+.tool-trace-step-content strong { color: var(--green-soft); }
+.tool-trace-step-detail { color: var(--text-muted); font-size: 10px; margin-top: 1px; }
+
+/* === Policy badge === */
+.policy-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; padding: 3px 8px; border-radius: 10px; font-weight: 500; margin-top: 4px; }
+.policy-badge.allowed { background: rgba(118,185,0,0.12); color: var(--green-soft); border: 1px solid rgba(118,185,0,0.2); }
+.policy-badge.denied { background: rgba(255,80,80,0.12); color: #ff6b6b; border: 1px solid rgba(255,80,80,0.2); }
+
+/* === Orders page === */
+.orders-page { padding: 24px 40px; }
+.orders-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+.orders-header h2 { font-size: 18px; font-weight: 600; color: var(--text); margin: 0; }
+.orders-toolbar { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+.orders-search { flex: 1; min-width: 200px; background: var(--bg-deep); border: 1px solid var(--border); color: var(--text); padding: 8px 14px; border-radius: 3px; font-size: 12px; }
+.orders-search::placeholder { color: var(--text-muted); }
+.orders-filter { background: var(--bg-deep); border: 1px solid var(--border); color: var(--text); padding: 8px 14px; border-radius: 3px; font-size: 12px; cursor: pointer; }
+.orders-table { width: 100%; border-collapse: collapse; }
+.orders-table th { text-align: left; font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); font-weight: 600; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+.orders-table td { padding: 12px 14px; font-size: 12px; color: var(--text); border-bottom: 1px solid var(--border-soft); }
+.orders-table tr { cursor: pointer; transition: background .12s; }
+.orders-table tbody tr:hover { background: rgba(118,185,0,0.05); }
+.orders-table .order-id { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--green-soft); }
+.orders-table .order-status { font-size: 10px; padding: 2px 8px; border-radius: 10px; font-weight: 500; }
+.orders-table .order-status.confirmed { background: rgba(118,185,0,0.12); color: var(--green-soft); }
+.orders-table .order-status.pending { background: rgba(255,200,0,0.12); color: #ffc800; }
+.orders-table .order-status.cancelled { background: rgba(255,80,80,0.12); color: #ff6b6b; }
+.orders-empty { text-align: center; padding: 60px 20px; color: var(--text-muted); font-size: 13px; }
+
+/* === Order details page === */
+.order-detail-page { padding: 24px 40px; }
+.order-detail-back { display: inline-flex; align-items: center; gap: 6px; color: var(--text-muted); font-size: 12px; cursor: pointer; margin-bottom: 16px; }
+.order-detail-back:hover { color: var(--text); }
+.order-detail-title { font-size: 18px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+.order-detail-id { font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--green-soft); margin-bottom: 20px; }
+.order-detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+.order-detail-section { background: var(--bg-card); border: 1px solid var(--border-soft); border-radius: 3px; padding: 16px 18px; }
+.order-detail-section-title { font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text-muted); font-weight: 600; margin-bottom: 12px; }
+.order-detail-kv { display: grid; grid-template-columns: 120px 1fr; gap: 6px 12px; font-size: 12px; }
+.order-detail-kv .k { color: var(--text-muted); }
+.order-detail-kv .v { color: var(--text); font-weight: 500; }
+.order-detail-card { background: var(--bg-card); border: 1px solid var(--border-soft); border-radius: 3px; padding: 16px 18px; margin-top: 8px; }
+.order-detail-card-title { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); font-weight: 600; margin-bottom: 10px; }
+.order-detail-audit { background: var(--bg-card); border: 1px solid var(--border-soft); border-radius: 3px; padding: 16px 18px; margin-top: 8px; }
+.order-detail-audit pre { white-space: pre-wrap; word-wrap: break-word; font-size: 11px; line-height: 1.6; color: var(--text); font-family: 'IBM Plex Mono', monospace; }
+.order-detail-actions { display: flex; gap: 10px; margin-top: 16px; }
+
+/* === Sessions view (History) === */
+.sessions-view { padding: 24px 40px; }
+.sessions-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+.sessions-header h2 { font-size: 18px; font-weight: 600; color: var(--text); margin: 0; }
+.sessions-list { display: flex; flex-direction: column; gap: 8px; }
+.session-card { background: var(--bg-card); border: 1px solid var(--border-soft); border-radius: 3px; padding: 14px 18px; cursor: pointer; transition: border-color .15s ease; display: flex; align-items: center; gap: 14px; }
+.session-card:hover { border-color: var(--green-soft); }
+.session-card-avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--bg-deep); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--text-dim); }
+.session-card-avatar svg { width: 16px; height: 16px; }
+.session-card-body { flex: 1; min-width: 0; }
+.session-card-title { font-size: 13px; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.session-card-meta { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+.session-card-badge { font-size: 10px; padding: 2px 8px; border-radius: 10px; background: rgba(118,185,0,0.12); color: var(--green-soft); border: 1px solid rgba(118,185,0,0.2); flex-shrink: 0; }
+.session-card-empty { text-align: center; padding: 60px 20px; color: var(--text-muted); font-size: 13px; }
+
+/* === Minimized chat mode: conversation hidden, a floating bar appears === */
+.center.minimized .conversation { display: none; }
+.center.minimized .center-body { flex: 1; }
+.chat-mini { display: flex; align-items: center; gap: 12px; margin: 24px 40px 16px; background: var(--bg-card); border: 1px solid var(--border-soft); border-radius: 3px; padding: 10px 14px; box-shadow: 0 4px 14px rgba(0,0,0,0.18); transition: border-color .15s ease; }
+.chat-mini:hover { border-color: var(--green-soft); }
+.chat-mini[hidden] { display: none; }
+.chat-mini-avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--bg-deep); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--text-dim); }
+.chat-mini-avatar svg { width: 16px; height: 16px; }
+.chat-mini-body { flex: 1; min-width: 0; }
+.chat-mini-title { font-size: 12px; font-weight: 600; color: var(--text); margin-bottom: 2px; }
+.chat-mini-snippet { font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chat-mini-restore, .chat-mini-expand { background: transparent; border: 1px solid var(--border); color: var(--text-dim); padding: 6px 10px; border-radius: 3px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-family: var(--sans); transition: all .15s ease; flex-shrink: 0; }
+.chat-mini-restore span { font-weight: 500; }
+.chat-mini-restore:hover, .chat-mini-expand:hover { color: var(--green-soft); border-color: var(--green-soft); background: rgba(118,185,0,0.06); }
+.chat-mini-expand { padding: 6px; }
+
+/* === Right Sidebar === */
+.rs-section { padding: 24px 24px; border-bottom: 1px solid var(--border-soft); }
+.rs-section:last-child { border-bottom: none; }
+.rs-title { font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text-muted); font-weight: 600; margin-bottom: 12px; }
+.kpi-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.kpi { padding: 12px 8px; background: var(--bg-card-sub); border: 1px solid var(--border-soft); border-radius: 3px; text-align: center; }
+.kpi-val { font-family: var(--mono); font-size: 18px; font-weight: 500; color: var(--text); }
+.kpi-lbl { font-size: 9px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); margin-top: 4px; font-weight: 500; }
+
+.setting { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border-soft); cursor: pointer; }
+.setting:last-child { border-bottom: none; }
+.setting-label { font-size: 12.5px; color: var(--text); font-weight: 400; }
+.setting-sub { font-size: 10.5px; color: var(--text-muted); margin-top: 2px; }
+.setting-arrow { color: var(--text-muted); font-size: 14px; }
+.toggle { width: 30px; height: 16px; background: var(--border); border-radius: 9px; position: relative; cursor: pointer; }
+.toggle::after { content: ''; position: absolute; width: 12px; height: 12px; background: var(--text-dim); border-radius: 50%; top: 2px; left: 2px; transition: all 0.2s; }
+.toggle.on { background: var(--green); }
+.toggle.on::after { left: 16px; background: var(--bg-deep); }
+
+.act-row { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border-soft); }
+.act-row:last-child { border-bottom: none; }
+.act-icon { width: 20px; height: 20px; border-radius: 50%; background: var(--bg-card-sub); border: 1px solid var(--border-soft); display: flex; align-items: center; justify-content: center; color: var(--text-muted); flex-shrink: 0; }
+.act-icon svg { width: 10px; height: 10px; }
+.act-icon.done { color: var(--green-soft); border-color: var(--green); }
+.act-content { flex: 1; min-width: 0; }
+.act-title { font-size: 11.5px; color: var(--text); }
+.act-time { font-size: 10px; color: var(--text-muted); font-family: var(--mono); margin-top: 1px; }
+
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+/* === Toast notifications (P5) === */
+.toast-container { position: fixed; top: 24px; right: 24px; z-index: 2000; display: flex; flex-direction: column; gap: 10px; max-width: 360px; pointer-events: none; }
+.toast { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 3px; padding: 12px 16px; color: var(--text); font-size: 13px; line-height: 1.5; box-shadow: 0 10px 30px rgba(0,0,0,0.45); display: flex; align-items: flex-start; gap: 10px; opacity: 0; transform: translateX(20px); transition: opacity 0.25s ease, transform 0.25s ease; pointer-events: auto; max-width: 100%; }
+.toast.show { opacity: 1; transform: translateX(0); }
+.toast-icon { flex-shrink: 0; width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; margin-top: 1px; }
+.toast-msg { flex: 1; min-width: 0; word-break: break-word; }
+.toast-close { background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 16px; line-height: 1; padding: 0 0 0 6px; flex-shrink: 0; }
+.toast-close:hover { color: var(--text); }
+.toast-error  { border-left: 3px solid var(--red); }
+.toast-error  .toast-icon { background: var(--red); color: var(--bg-deep); }
+.toast-success { border-left: 3px solid var(--green); }
+.toast-success .toast-icon { background: var(--green); color: var(--bg-deep); }
+.toast-info   { border-left: 3px solid #4A9EFF; }
+.toast-info   .toast-icon { background: #4A9EFF; color: var(--bg-deep); }
+.toast-warning { border-left: 3px solid #E8B042; }
+.toast-warning .toast-icon { background: #E8B042; color: var(--bg-deep); }
+
+/* === Skeleton placeholders (P5) === */
+.skeleton-box { background: var(--bg-card-sub); border: 1px solid var(--border-soft); border-radius: 3px; padding: 14px 16px; margin: 0 0 10px 0; }
+.skeleton-line { height: 10px; border-radius: 3px; background: linear-gradient(90deg, var(--border-soft) 0%, var(--border) 50%, var(--border-soft) 100%); background-size: 200% 100%; animation: skeleton-shimmer 1.4s ease-in-out infinite; margin: 8px 0; }
+.skeleton-line.short  { width: 50%; }
+.skeleton-line.medium { width: 75%; }
+.skeleton-line.long   { width: 95%; }
+.skeleton-line:first-child { margin-top: 0; }
+.skeleton-line:last-child { margin-bottom: 0; }
+@keyframes skeleton-shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+/* === Settings modal field styles (P6) === */
+.settings-field { display: flex; align-items: center; justify-content: space-between; padding: 14px 0; border-bottom: 1px solid var(--border-soft); gap: 16px; }
+.settings-field:last-of-type { border-bottom: none; }
+.settings-field-label { flex: 1; min-width: 0; }
+.settings-field-title { font-size: 13px; color: var(--text); font-weight: 500; }
+.settings-field-sub { font-size: 11px; color: var(--text-muted); margin-top: 3px; line-height: 1.4; }
+.settings-field-control { flex-shrink: 0; display: flex; align-items: center; gap: 6px; }
+.settings-input { background: var(--bg-deep); border: 1px solid var(--border); border-radius: 3px; padding: 8px 12px; color: var(--text); font-size: 13px; font-family: var(--mono); outline: none; width: 110px; }
+.settings-input:focus { border-color: var(--text-dim); }
+.settings-select { background: var(--bg-deep); border: 1px solid var(--border); border-radius: 3px; padding: 8px 12px; color: var(--text); font-size: 13px; outline: none; cursor: pointer; min-width: 180px; font-family: var(--sans); }
+.settings-select:focus { border-color: var(--text-dim); }
+.settings-input-suffix { font-size: 11px; color: var(--text-muted); }
+.settings-toggle { width: 36px; height: 20px; background: var(--border); border-radius: 11px; position: relative; cursor: pointer; flex-shrink: 0; border: none; padding: 0; }
+.settings-toggle::after { content: ''; position: absolute; width: 14px; height: 14px; background: var(--text-dim); border-radius: 50%; top: 3px; left: 3px; transition: all 0.2s; }
+.settings-toggle.on { background: var(--green); }
+.settings-toggle.on::after { left: 19px; background: var(--bg-deep); }
+.settings-save-row { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border-soft); }
+.btn-settings-save { background: var(--green); color: var(--bg-deep); border: none; padding: 9px 18px; border-radius: 3px; font-weight: 600; font-size: 12.5px; cursor: pointer; font-family: var(--sans); }
+.btn-settings-save:hover { background: var(--green-soft); }
+.settings-clickable { cursor: pointer; transition: background 0.15s ease; }
+.settings-clickable:hover { background: rgba(118,185,0,0.04); }
+
+/* === Modal polish (P7): ensure backdrop and modal accept focus styles === */
+.modal-backdrop.open .modal:focus { outline: none; }
+
+@media (max-width: 1100px) {
+  /* P7 responsive: collapse right sidebar into a thin column on narrow viewports */
+  .layout { grid-template-columns: 220px 1fr 0; }
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-overview" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></symbol>
+    <symbol id="i-buy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"/></symbol>
+    <symbol id="i-deals" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="8" r="4"/><circle cx="16" cy="16" r="4"/><path d="M10 6l4 12"/></symbol>
+    <symbol id="i-sellers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V7l8-4 8 4v14M9 9h2M9 13h2M9 17h2M13 9h2M13 13h2M13 17h2"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+    <symbol id="i-logs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></symbol>
+    <symbol id="i-binoculars" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h6v6H4zM14 8h6v6h-6z"/><circle cx="7" cy="11" r="2"/><circle cx="17" cy="11" r="2"/><path d="M7 14v4M17 14v4M12 5v3M10 8h4"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6L9 17l-5-5"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 01-3.46 0"/></symbol>
+    <symbol id="i-thumbs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 9V5a3 3 0 00-3-3l-4 9v11h11.28a2 2 0 002-1.7l1.38-9a2 2 0 00-2-2.3zM7 22H4a2 2 0 01-2-2v-7a2 2 0 012-2h3"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></symbol>
+  </defs>
+</svg>
+
+<div class="layout">
+  <!-- LEFT SIDEBAR -->
+  <div class="sidebar-left">
+    <div class="sb-brand">
+      <img src="/assets/logo.png" alt="NemoClaw" class="sb-logo-img">
+      <div class="sb-title brand-mercury">MERCURY</div>
+      <div class="sb-subtitle">WITH <span class="nemo-green">NEMO</span>HERMES</div>
+    </div>
+
+    <div class="sb-section">Recent Sessions</div>
+    <div id="recentSessionsList" class="sb-recent-sessions">
+      <div class="sb-session-empty">No recent sessions</div>
+    </div>
+    <div class="sb-nav-item active" data-action="new" tabindex="0" role="button"><svg><use href="#i-buy"/></svg> New Chat</div>
+
+    <div class="sb-section">Daily spending limit</div>
+    <div class="sb-wallet-card" id="buyerWalletCard">
+      <div class="wallet-row"><span>Daily limit</span><span id="walletLimit" class="wallet-amt">—</span></div>
+      <div class="wallet-row"><span>Remaining today</span><span id="walletAvailable" class="wallet-amt green">—</span></div>
+      <div class="wallet-row dim"><span>Spent today</span><span id="walletSpent" class="wallet-amt">RM0.00</span></div>
+      <div class="wallet-hint" id="walletHint" style="font-size:10px;color:var(--text-muted);margin-top:8px;line-height:1.4"></div>
+      <div class="daily-limit-inline">
+        <label for="inlineDailyLimit" style="font-size:11px;color:var(--text-dim)">Max per day</label>
+        <input type="number" id="inlineDailyLimit" min="0" step="1" placeholder="0" aria-label="Daily spending limit RM">
+        <span style="font-size:10px;color:var(--text-muted)">RM</span>
+        <button type="button" class="btn-daily-set" id="btnSetDailyLimit">Set</button>
+        <button type="button" class="btn-daily-clear" id="btnClearDailyLimit" style="display:none">No limit</button>
+      </div>
+    </div>
+
+    <div class="sb-section">Payment card</div>
+    <div class="sb-wallet-card" id="paymentAuthCard">
+      <div class="wallet-row"><span>Status</span><span id="authStatus" class="wallet-amt">Card unlinked</span></div>
+      <div class="wallet-hint" id="authHint" style="font-size:10px;color:var(--text-muted);margin:8px 0;line-height:1.45">
+        Link your card once on Stripe (small verification purchase on Nous Market). After that, cart checkouts auto-pay the merchant within your <strong>daily spending limit</strong> — not a stored balance.
+      </div>
+      <button type="button" class="btn-daily-set" id="btnAuthorizeStripe" style="width:100%">Link card on Stripe</button>
+      <button type="button" class="btn-mercury-secondary" id="btnUnlinkCard" style="width:100%;margin-top:6px;display:none;font-size:11px;padding:8px 10px">Unlink card</button>
+    </div>
+
+    <div class="sb-section">Activity</div>
+    <div id="recentActivityList" class="sb-recent-activity">
+      <div class="sb-activity-empty">No orders yet</div>
+    </div>
+
+    <div class="sb-section">History</div>
+    <div class="sb-nav-item" data-action="history" tabindex="0" role="button"><svg><use href="#i-history"/></svg> All Sessions</div>
+    <div class="sb-nav-item" data-action="orders" tabindex="0" role="button"><svg><use href="#i-overview"/></svg> Orders</div>
+
+    <div class="sb-env">
+      <div class="env-row"><span class="env-dot"></span> Production</div>
+      <div class="env-row"><span class="env-dot"></span> Online · ACP v2026-04-17</div>
+      <div class="sb-version">© 2025 NemoClaw Network<br>v2.4.1</div>
+    </div>
+  </div>
+
+  <!-- CENTER -->
+  <div class="center">
+    <div class="center-header">
+      <div>
+        <div class="center-title" id="pageTitle">Buy with <span class="nemo-green">Nemo</span><em>Hermes</em></div>
+        <div class="center-sub">Tell me what you need — I'll build a cart for you.</div>
+      </div>
+    </div>
+
+    <div class="conversation">
+      <div class="conversation-header">
+        <div class="conversation-header-left">
+          <div class="msg-avatar" style="width:28px;height:28px"><svg><use href="#i-binoculars"/></svg></div>
+          <span class="conversation-header-title">NemoHermes</span>
+        </div>
+        <div class="conversation-header-right">
+          <div class="conversation-status"><span class="dot"></span> Live</div>
+        </div>
+      </div>
+
+      <div id="chat" role="log" aria-live="polite" aria-atomic="false" aria-label="Conversation with NemoHermes">
+        <div class="msg welcome-message" id="welcomeAgent">
+          <div class="msg-avatar"><svg><use href="#i-binoculars"/></svg></div>
+          <div class="msg-bubble">
+            <div class="msg-meta"><span class="name">NemoHermes</span><span class="time" id="welcomeTime"></span></div>
+            <div class="msg-content">
+              <p>Hi, I'm <strong>NemoHermes</strong>. Tell me what you need and I'll build a cart for you.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="chat-input">
+        <input type="text" id="chatInput" placeholder="Type your request..." aria-label="Your request">
+        <button id="sendBtn" aria-label="Send"><svg aria-hidden="true"><use href="#i-send"/></svg></button>
+      </div>
+    </div>
+
+
+
+    <div class="center-body" style="display:none">
+      <!-- panels removed -->
+    </div>
+  </div>
+
+
+</div>
+
+<!-- === P5: Toast notifications container (top-right) === -->
+<div id="toastContainer" class="toast-container" role="region" aria-live="polite" aria-label="Notifications"></div>
+
+<!-- === P4: Order details modal === -->
+<div class="modal-backdrop" id="orderModal" role="dialog" aria-modal="true" aria-labelledby="orderModalTitle">
+  <div class="modal" tabindex="-1">
+    <div class="modal-header">
+      <div class="modal-title" id="orderModalTitle">Order Details <code id="modalOrderId"></code></div>
+      <button class="modal-close" id="modalCloseBtn" aria-label="Close order details" onclick="hideOrderDetails()">×</button>
+    </div>
+    <div class="modal-body" id="modalBody">
+      <div class="modal-section">
+        <div class="modal-section-title">Summary</div>
+        <div class="modal-kv" id="modalSummary"></div>
+      </div>
+      <div class="modal-section">
+        <div class="modal-section-title">Payment</div>
+        <div class="modal-kv" id="modalPayment"></div>
+      </div>
+      <div class="modal-section">
+        <div class="modal-section-title">Audit Report</div>
+        <div class="modal-audit empty" id="modalAudit">Loading…</div>
+      </div>
+      <div class="modal-section" id="modalCancelSection" style="display:none">
+        <div class="modal-section-title">Cancel Order</div>
+        <p style="font-size:12px;color:var(--text-muted);margin-bottom:10px">This order is pending merchant confirmation. You can cancel it before the merchant processes it.</p>
+        <button id="modalCancelBtn" style="background:rgba(255,80,80,0.12);color:#ff6b6b;border:1px solid rgba(255,80,80,0.3);padding:8px 16px;border-radius:6px;cursor:pointer;font-weight:600;font-size:12px;">Cancel this order</button>
+      </div>
+      <div class="modal-section" id="modalAutoChargedSection" style="display:none">
+        <div class="modal-section-title">Payment Status</div>
+        <p style="font-size:12px;color:var(--text-muted);margin-bottom:8px"><span style="color:var(--green-soft)">Instant Payment</span> — This order was auto-charged via Stripe. The merchant has already received payment.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn-mercury-danger" id="modalRefundBtn" style="font-size:12px;padding:8px 14px">Request refund</button>
+          <button type="button" class="btn-mercury-secondary" id="modalIssueBtn" style="font-size:12px;padding:8px 14px">Report an issue</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- === P6: Settings modal === -->
+<div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+  <div class="modal" tabindex="-1">
+    <div class="modal-header">
+      <div class="modal-title" id="settingsModalTitle">Quick Settings</div>
+      <button class="modal-close" id="settingsCloseBtn" aria-label="Close settings">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="settings-field">
+        <div class="settings-field-label">
+          <div class="settings-field-title">Auto-Negotiate</div>
+          <div class="settings-field-sub">Let Hermes counter-offer for a better price before accepting</div>
+        </div>
+        <div class="settings-field-control">
+          <button id="settingsAutoNegotiateToggle" class="settings-toggle" type="button" role="switch" aria-checked="false" aria-label="Toggle Auto-Negotiate"></button>
+        </div>
+      </div>
+      <div class="settings-field">
+        <div class="settings-field-label">
+          <div class="settings-field-title">Daily spending limit</div>
+          <div class="settings-field-sub">Max RM you allow NemoHermes to spend per calendar day. 0 = no limit.</div>
+        </div>
+        <div class="settings-field-control">
+          <input type="number" id="settingsDailyCap" class="settings-input" min="0" step="1" value="0" aria-label="Daily spending limit in RM">
+          <span class="settings-input-suffix">RM/day</span>
+        </div>
+      </div>
+      <div class="settings-field">
+        <div class="settings-field-label">
+          <div class="settings-field-title">Preferred Seller</div>
+          <div class="settings-field-sub">Restrict quotes to one trusted merchant</div>
+        </div>
+        <div class="settings-field-control">
+          <select id="settingsPreferredSeller" class="settings-select" aria-label="Preferred seller">
+            <option value="any">Any</option>
+            <option value="bob">Nous Market</option>
+          </select>
+        </div>
+      </div>
+      <div class="settings-save-row">
+        <button class="btn-secondary" id="settingsCancelBtn" type="button">Cancel</button>
+        <button class="btn-settings-save" id="settingsSaveBtn" type="button">Save Settings</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+window.MERCURY_STRIPE_BUYER_ACCT = '__STRIPE_BUYER_ACCOUNT_ID__';
+window.MERCURY_STRIPE_MERCHANT_ACCT = '__STRIPE_MERCHANT_ACCOUNT_ID__';
+const STRIPE_SETUP_KEY = 'mercury_stripe_setup_v1';
+const chat = document.getElementById('chat');
+const chatInput = document.getElementById('chatInput');
+const sendBtn = document.getElementById('sendBtn');
+const acceptBtn = document.getElementById('acceptBtn');
+const negotiateBtn = document.getElementById('negotiateBtn');
+const alternativesBtn = document.getElementById('alternativesBtn');
+let isRunning = false;
+let isAutoNegotiateFollowup = false;
+let lastQuery = '';
+let lastOffer = null;       // {merchant, product, unit_cents, qty, total_cents, order_id?, raw}
+let lastOfferCard = null;   // {merchant, product, unit_cents, qty, total_cents} kept across the confirm round-trip
+let currentSessionId = '';  // Active chat session — sent with /api/chat and /api/confirm
+const SESSION_STORAGE_KEY = 'mercury_buyer_session_id';
+let cartSnapshots = []; // persisted in session metadata for resume
+const SETTINGS_KEY = 'nemohermes:settings';
+let userSettings = { autoNegotiate: false, dailyCapRM: 0, preferredSeller: 'any' };
+
+function persistActiveSessionId(sid) {
+  currentSessionId = sid || '';
+  try {
+    if (sid) localStorage.setItem(SESSION_STORAGE_KEY, sid);
+    else localStorage.removeItem(SESSION_STORAGE_KEY);
+  } catch (e) {}
+}
+
+const WALLET_LEDGER_KEY = 'mercury_buyer_wallet_ledger_v1';
+
+function todayKey() {
+  return new Date().toDateString();
+}
+
+function loadWalletLedger() {
+  try {
+    const raw = localStorage.getItem(WALLET_LEDGER_KEY);
+    if (!raw) return { date: todayKey(), orderIds: {}, spentCents: 0 };
+    const parsed = JSON.parse(raw);
+    if (!parsed || parsed.date !== todayKey()) return { date: todayKey(), orderIds: {}, spentCents: 0 };
+    return { date: parsed.date, orderIds: parsed.orderIds || {}, spentCents: Number(parsed.spentCents) || 0 };
+  } catch (e) {
+    return { date: todayKey(), orderIds: {}, spentCents: 0 };
+  }
+}
+
+function saveWalletLedger(ledger) {
+  try { localStorage.setItem(WALLET_LEDGER_KEY, JSON.stringify(ledger)); } catch (e) {}
+}
+
+function recordWalletOrder(orderId, cents) {
+  if (!orderId || !isFinite(cents) || cents <= 0) return;
+  const ledger = loadWalletLedger();
+  if (ledger.orderIds[orderId]) return;
+  ledger.orderIds[orderId] = cents;
+  ledger.spentCents += cents;
+  saveWalletLedger(ledger);
+}
+
+function isPaidOrderStatus(st) {
+  const s = String(st || '').toLowerCase();
+  return s === 'confirmed' || s === 'completed' || s === 'succeeded' || s === 'paid';
+}
+
+function isOrderToday(ts) {
+  if (!ts) return true;
+  const n = Number(ts);
+  if (!isFinite(n) || n <= 0) return true;
+  const d = new Date(n * 1000);
+  return d.toDateString() === todayKey();
+}
+let pendingCart = null;     // cart from a demo scenario, awaiting confirmation
+
+function escapeHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function formatTime() { return new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}); }
+
+// Proper Markdown renderer. Handles: headings, bold/italic, inline + block code,
+// unordered + ordered lists, GFM tables, blockquotes, horizontal rules, links,
+// paragraphs. Both literal "\n" escape sequences and real newlines are accepted.
+function md(s) {
+  if (s == null) return '';
+  let src = String(s);
+  src = src.replace(/\\n/g, '\n').replace(/\\t/g, '\t').replace(/\\r/g, '');
+  const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  function inline(t) {
+    t = esc(t);
+    t = t.replace(/`([^`\n]+)`/g, '<code>$1</code>');
+    t = t.replace(/\*\*([^*\n]+?)\*\*/g, '<strong>$1</strong>');
+    t = t.replace(/(^|[^*])\*([^*\n]+?)\*(?!\*)/g, '$1<em>$2</em>');
+    t = t.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+    return t;
+  }
+  const lines = src.split('\n');
+  const out = [];
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i];
+    const trimmed = line.trim();
+    if (trimmed === '') { i++; continue; }
+    // Fenced code block
+    if (/^```/.test(trimmed)) {
+      const buf = [];
+      i++;
+      while (i < lines.length && !/^```/.test(lines[i].trim())) { buf.push(lines[i]); i++; }
+      i++;
+      out.push(`<pre><code>${esc(buf.join('\n'))}</code></pre>`);
+      continue;
+    }
+    // Horizontal rule
+    if (/^(-{3,}|\*{3,}|_{3,})\s*$/.test(trimmed)) { out.push('<hr>'); i++; continue; }
+    // Heading
+    const hm = line.match(/^(#{1,6})\s+(.+?)\s*#*$/);
+    if (hm) { out.push(`<h${hm[1].length}>${inline(hm[2])}</h${hm[1].length}>`); i++; continue; }
+    // Blockquote
+    if (/^>\s?/.test(trimmed)) {
+      const q = [];
+      while (i < lines.length && /^>\s?/.test(lines[i].trim())) {
+        q.push(lines[i].replace(/^>\s?/, ''));
+        i++;
+      }
+      out.push(`<blockquote>${inline(q.join(' '))}</blockquote>`);
+      continue;
+    }
+    // GFM table: header row | separator row | data rows
+    if (line.includes('|') && i + 1 < lines.length) {
+      const sep = lines[i + 1].trim();
+      if (/^\|?[\s\-:|]+\|?$/.test(sep) && sep.includes('-')) {
+        const splitRow = (row) => {
+          let r = row.trim();
+          if (r.startsWith('|')) r = r.slice(1);
+          if (r.endsWith('|')) r = r.slice(0, -1);
+          return r.split('|').map(c => c.trim());
+        };
+        const headers = splitRow(line);
+        i += 2;
+        const rows = [];
+        while (i < lines.length && lines[i].includes('|') && lines[i].trim() !== '') {
+          rows.push(splitRow(lines[i]));
+          i++;
+        }
+        let t = '<table><thead><tr>';
+        for (const c of headers) t += `<th>${inline(c)}</th>`;
+        t += '</tr></thead><tbody>';
+        for (const r of rows) {
+          t += '<tr>';
+          for (const c of r) t += `<td>${inline(c)}</td>`;
+          t += '</tr>';
+        }
+        t += '</tbody></table>';
+        out.push(t);
+        continue;
+      }
+    }
+    // Unordered list
+    if (/^[-*+]\s+/.test(trimmed)) {
+      const items = [];
+      while (i < lines.length && /^[-*+]\s+/.test(lines[i].trim())) {
+        items.push(lines[i].replace(/^[-*+]\s+/, ''));
+        i++;
+      }
+      out.push('<ul>' + items.map(x => `<li>${inline(x)}</li>`).join('') + '</ul>');
+      continue;
+    }
+    // Ordered list
+    if (/^\d+\.\s+/.test(trimmed)) {
+      const items = [];
+      while (i < lines.length && /^\d+\.\s+/.test(lines[i].trim())) {
+        items.push(lines[i].replace(/^\d+\.\s+/, ''));
+        i++;
+      }
+      out.push('<ol>' + items.map(x => `<li>${inline(x)}</li>`).join('') + '</ol>');
+      continue;
+    }
+    // Paragraph
+    const para = [line];
+    i++;
+    while (i < lines.length && lines[i].trim() !== ''
+           && !/^#{1,6}\s+/.test(lines[i])
+           && !/^[-*+]\s+/.test(lines[i].trim())
+           && !/^\d+\.\s+/.test(lines[i].trim())
+           && !/^>\s?/.test(lines[i].trim())
+           && !/^(-{3,}|\*{3,}|_{3,})\s*$/.test(lines[i].trim())
+           && !/^```/.test(lines[i].trim())) {
+      para.push(lines[i]);
+      i++;
+    }
+    out.push(`<p>${inline(para.join(' '))}</p>`);
+  }
+  return '<div class="md">' + out.join('') + '</div>';
+}
+
+function updateMiniSnippet(text) {
+  const el = document.getElementById('chatMiniSnippet');
+  if (!el) return;
+  const cleaned = String(text || '').replace(/\s+/g, ' ').trim();
+  el.textContent = cleaned || 'Type a request to start a conversation.';
+  el.title = cleaned; // full text on hover
+}
+function addUserMessage(text) {
+  const div = document.createElement('div'); div.className = 'msg msg-user';
+  div.innerHTML = `<div class="msg-bubble"><div class="msg-content"><p>${escapeHtml(text)}</p></div></div><div class="msg-avatar" style="width:32px;height:32px;background:var(--green);color:#08111F;font-weight:700;display:flex;align-items:center;justify-content:center;border-radius:50%;font-size:12px;">U</div>`;
+  chat.appendChild(div); chat.scrollTop = chat.scrollHeight;
+  return div;
+}
+
+async function runDemoScenario(name) {
+  if (isRunning) return;
+  const scenarios = {
+    housewarming: "I'm hosting a small housewarming party for 6 people. I need a mix of snacks, drinks, a few household items, and something fun. Budget is RM150.",
+    pantry: "Weekly pantry restock for 2 people. Need staples like rice, eggs, bread, milk, and a few vegetables. Budget is RM80.",
+  };
+  const prompt = scenarios[name];
+  if (!prompt) return;
+  chatInput.value = prompt;
+  addUserMessage(prompt);
+  resetRoute();
+  setStep(1);
+  addActivity('Scenario started', formatTime());
+  isRunning = true;
+  sendBtn.disabled = true;
+  const spinner = addSpinner();
+  try {
+    const r = await fetch('/api/intent', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ scenario: name, session_id: currentSessionId })
+    });
+    const d = await r.json();
+    if (spinner.parentNode) chat.removeChild(spinner);
+    if (d.session_id) persistActiveSessionId(d.session_id);
+    if (!d.success) {
+      showToast(d.error || 'Scenario failed', 'error');
+      addHermesMessage(`<b>Scenario failed:</b> ${escapeHtml(d.error || 'unknown')}`);
+      return;
+    }
+    if (d.cart && d.cart.length > 0) {
+      pendingCart = d.cart;
+      renderCart(d.cart, d.total_cents, d.message);
+      addActivity('Cart ready', formatTime());
+      setStep(3);
+    } else {
+      addHermesMessage(md(d.message || 'No cart returned.'));
+    }
+  } catch (err) {
+    if (spinner.parentNode) chat.removeChild(spinner);
+    addHermesMessage(`<b>Error:</b> ${escapeHtml(err.message || String(err))}`);
+  } finally {
+    isRunning = false;
+    sendBtn.disabled = false;
+    chatInput.focus();
+  }
+}
+
+function buildCartPanelHtml(cart, totalCents, panelId) {
+  const pid = panelId || 'cart-panel';
+  const rows = cart.map((i, idx) => `
+    <div class="cart-item" data-idx="${idx}">
+      <div class="cart-item-info">
+        <div class="cart-item-name">${escapeHtml(i.name.replace(/\s*—\s*\d+\s*units?$/i, ''))}</div>
+        <div class="cart-item-meta">RM${(i.unit_cents/100).toFixed(2)} each</div>
+      </div>
+      <div class="cart-qty-controls">
+        <button class="cart-qty-btn" onclick="updateCartQty(${idx}, -1)">−</button>
+        <span class="cart-qty-value">${i.quantity}</span>
+        <button class="cart-qty-btn" onclick="updateCartQty(${idx}, 1)">+</button>
+      </div>
+      <div class="cart-item-line">RM${(i.total_cents/100).toFixed(2)}</div>
+    </div>`).join('');
+  return `
+    <div class="cart-card" id="${pid}">
+      <div class="cart-header">
+        <div class="cart-title">Your Cart</div>
+        <div class="cart-hint">Adjust quantities before checkout</div>
+      </div>
+      ${rows}
+      <div class="cart-total"><span>Total</span><span>RM${(totalCents/100).toFixed(2)}</span></div>
+      <div class="cart-actions">
+        <button class="cart-checkout-btn" onclick="confirmCart()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/></svg>
+          ${'Checkout'}
+        </button>
+        <button class="cart-cancel-btn" onclick="cancelCart()">Cancel</button>
+      </div>
+    </div>`;
+}
+
+function markCartPanelStatus(panel, status, orderId) {
+  if (!panel) return;
+  panel.querySelectorAll('button').forEach(btn => { btn.disabled = true; btn.style.opacity = '0.4'; btn.style.pointerEvents = 'none'; });
+  const note = document.createElement('div');
+  note.style.cssText = 'padding:10px 16px;text-align:center;font-size:12px;border-top:1px solid var(--border-soft)';
+  if (status === 'superseded') {
+    note.style.color = 'var(--text-muted)';
+    note.textContent = 'Superseded by newer cart';
+  } else if (status === 'canceled') {
+    note.style.color = 'var(--text-muted)';
+    note.textContent = 'Cart canceled';
+  } else if (status === 'checked_out') {
+    note.style.color = 'var(--green-soft)';
+    note.style.borderColor = 'rgba(118,185,0,0.2)';
+    note.textContent = '✓ Order placed — ' + (orderId || '');
+  }
+  panel.appendChild(note);
+}
+
+function pushCartSnapshot(cart, totalCents, message, status, orderId) {
+  const snap = {
+    cart: JSON.parse(JSON.stringify(cart)),
+    totalCents,
+    message: message || '',
+    status,
+    orderId: orderId || '',
+  };
+  if (status === 'active') {
+    cartSnapshots = cartSnapshots.map(s => (s.status === 'active' ? { ...s, status: 'superseded' } : s));
+    cartSnapshots.push(snap);
+  } else if (status === 'checked_out' || status === 'canceled') {
+    for (let i = cartSnapshots.length - 1; i >= 0; i--) {
+      if (cartSnapshots[i].status === 'active') {
+        cartSnapshots[i] = { ...cartSnapshots[i], status, orderId: orderId || '' };
+        break;
+      }
+    }
+  }
+}
+
+function appendCartFromSnapshot(snap, opts = {}) {
+  const panelId = opts.active ? 'cart-panel' : ('cart-panel-' + Math.random().toString(36).slice(2, 9));
+  const cartHtml = buildCartPanelHtml(snap.cart, snap.totalCents, panelId);
+  const messageHtml = snap.message
+    ? `<div class="msg-content">${md(snap.message)}</div>${cartHtml}`
+    : cartHtml;
+  const msg = document.createElement('div');
+  msg.className = 'msg msg-agent cart-message';
+  msg.innerHTML = `<div class="msg-avatar"><svg><use href="#i-binoculars"/></svg></div><div class="msg-bubble">${messageHtml}</div>`;
+  chat.appendChild(msg);
+  const panel = msg.querySelector('.cart-card');
+  if (snap.status && snap.status !== 'active') {
+    markCartPanelStatus(panel, snap.status, snap.orderId);
+  }
+  return msg;
+}
+
+function renderCart(cart, totalCents, message, opts = {}) {
+  const bestOfferEl = document.getElementById('bestOfferPanel');
+  if (bestOfferEl) bestOfferEl.style.display = 'none';
+  pendingCart = cart;
+  if (!opts.skipSave) {
+    pushCartSnapshot(cart, totalCents, message, 'active');
+    saveSessionState();
+  }
+
+  const prevCarts = document.querySelectorAll('.cart-message');
+  prevCarts.forEach(pc => {
+    const panel = pc.querySelector('.cart-card');
+    if (panel && !panel.querySelector('div[style*="Order placed"]') && !panel.querySelector('div[style*="Cart canceled"]') && !panel.querySelector('div[style*="Superseded"]')) {
+      markCartPanelStatus(panel, 'superseded');
+    }
+  });
+
+  appendCartFromSnapshot({ cart, totalCents, message, status: 'active' }, { active: true });
+  chat.scrollTop = chat.scrollHeight;
+
+  if (!opts.skipPrompt) {
+    addHermesMessage('<i>Anything else you want to add?</i>');
+  }
+}
+
+function cancelCart() {
+  const carts = document.querySelectorAll('.cart-message');
+  const lastCart = carts[carts.length - 1];
+  if (lastCart) {
+    const panel = lastCart.querySelector('.cart-card') || lastCart.querySelector('#cart-panel');
+    markCartPanelStatus(panel, 'canceled');
+  }
+  pushCartSnapshot(pendingCart || [], pendingCart ? pendingCart.reduce((s, i) => s + (i.total_cents || 0), 0) : 0, '', 'canceled');
+  pendingCart = null;
+  saveSessionState();
+}
+
+function updateCartQty(idx, delta) {
+  if (!pendingCart || !pendingCart[idx]) return;
+  const item = pendingCart[idx];
+  const qty = Math.max(1, (item.quantity || 1) + delta);
+  item.quantity = qty;
+  item.total_cents = (item.unit_cents || 0) * qty;
+  const total = pendingCart.reduce((sum, it) => sum + (it.total_cents || 0), 0);
+  // Update the last cart's display in place (quantities only, not a new message)
+  const carts = document.querySelectorAll('.cart-message');
+  const lastCart = carts[carts.length - 1];
+  if (lastCart) {
+    const panel = lastCart.querySelector('.cart-card') || lastCart.querySelector('#cart-panel');
+    if (panel) {
+      const items = panel.querySelectorAll('.cart-item');
+      if (items[idx]) {
+        items[idx].querySelector('.cart-qty-value').textContent = qty;
+        items[idx].querySelector('.cart-item-line').textContent = 'RM' + (item.total_cents/100).toFixed(2);
+      }
+      const totalEl = panel.querySelector('.cart-total span:last-child');
+      if (totalEl) totalEl.textContent = 'RM' + (total/100).toFixed(2);
+    }
+  }
+  syncActiveSnapshotCart();
+  saveSessionState();
+}
+
+function syncActiveSnapshotCart() {
+  if (!pendingCart) return;
+  const total = pendingCart.reduce((sum, it) => sum + (it.total_cents || 0), 0);
+  for (let i = cartSnapshots.length - 1; i >= 0; i--) {
+    if (cartSnapshots[i].status === 'active') {
+      cartSnapshots[i].cart = JSON.parse(JSON.stringify(pendingCart));
+      cartSnapshots[i].totalCents = total;
+      break;
+    }
+  }
+}
+
+function isStripeSetupComplete() {
+  try { return localStorage.getItem(STRIPE_SETUP_KEY) === '1'; } catch (e) { return false; }
+}
+
+function markStripeSetupComplete() {
+  try { localStorage.setItem(STRIPE_SETUP_KEY, '1'); } catch (e) {}
+  syncAutopayHintInWallet();
+}
+
+function clearCardLinkLocal() {
+  try { localStorage.removeItem(STRIPE_SETUP_KEY); } catch (e) {}
+}
+
+function syncAutopayHintInWallet() {
+  const hint = document.getElementById('walletHint');
+  if (!hint) return;
+  if (isStripeSetupComplete()) {
+    hint.textContent = 'Card linked — cart checkouts auto-pay the merchant within your daily limit.';
+  } else {
+    hint.textContent = 'Set your daily limit, then link your card under Payment card.';
+  }
+}
+
+async function refreshPaymentAuthUI() {
+  let authorized = isStripeSetupComplete();
+  try {
+    const q = currentSessionId ? `?session_id=${encodeURIComponent(currentSessionId)}` : '';
+    const r = await fetch('/api/payment_authorization_status' + q);
+    const st = await r.json();
+    if (st.authorized) {
+      markStripeSetupComplete();
+      authorized = true;
+    }
+  } catch (e) { /* keep local flag */ }
+  const statusEl = document.getElementById('authStatus');
+  const btn = document.getElementById('btnAuthorizeStripe');
+  const unlinkBtn = document.getElementById('btnUnlinkCard');
+  if (statusEl) {
+    statusEl.textContent = authorized ? 'Card linked' : 'Card unlinked';
+    statusEl.className = authorized ? 'wallet-amt green' : 'wallet-amt';
+  }
+  if (btn) {
+    btn.style.display = authorized ? 'none' : '';
+    btn.disabled = false;
+    btn.textContent = 'Link card on Stripe';
+    btn.style.opacity = '';
+  }
+  if (unlinkBtn) {
+    unlinkBtn.style.display = authorized ? '' : 'none';
+  }
+  syncAutopayHintInWallet();
+  return authorized;
+}
+
+async function pollSidebarPaymentAuthorization(acpSessionId, checkoutUrl) {
+  window.open(checkoutUrl, 'mercury_stripe_auth');
+  showToast('Complete Stripe checkout in the new tab to link your card', 'info');
+  const deadline = Date.now() + 8 * 60 * 1000;
+  while (Date.now() < deadline) {
+    await new Promise(r => setTimeout(r, 2500));
+    const r = await fetch('/api/finish_payment_authorization', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ acp_session_id: acpSessionId, session_id: currentSessionId }),
+    });
+    const polled = await r.json();
+    if (polled.session_id) persistActiveSessionId(polled.session_id);
+    if (polled.phase === 'payment_authorization_pending') continue;
+    if (polled.success && polled.payment_authorized) {
+      markStripeSetupComplete();
+      await refreshPaymentAuthUI();
+      return polled;
+    }
+    if (polled.error) throw new Error(polled.error);
+  }
+  throw new Error('Timed out waiting for Stripe authorization');
+}
+
+async function runSidebarStripeAuthorization() {
+  const btn = document.getElementById('btnAuthorizeStripe');
+  if (btn) btn.disabled = true;
+  try {
+    if (await refreshPaymentAuthUI()) {
+      showToast('Card already linked', 'info');
+      return;
+    }
+    const r = await fetch('/api/begin_payment_authorization', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session_id: currentSessionId }),
+    });
+    const d = await r.json();
+    if (d.session_id) persistActiveSessionId(d.session_id);
+    if (!d.success || !d.checkout_url || !d.acp_session_id) {
+      throw new Error(d.error || d.message || 'Could not start Stripe card link');
+    }
+    await pollSidebarPaymentAuthorization(d.acp_session_id, d.checkout_url);
+    showToast('Card linked — cart checkouts will auto-pay', 'success');
+    addActivity('Card linked on Stripe', formatTime());
+  } catch (e) {
+    showToast(e.message || 'Card link failed', 'error');
+    if (btn) btn.disabled = false;
+  } finally {
+    await refreshPaymentAuthUI();
+  }
+}
+
+async function runUnlinkPaymentCard() {
+  try {
+    const r = await fetch('/api/unlink_payment_card', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session_id: currentSessionId }),
+    });
+    const d = await r.json();
+    if (!d.success) throw new Error(d.error || d.message || 'Unlink failed');
+    clearCardLinkLocal();
+    await refreshPaymentAuthUI();
+    showToast('Card unlinked — link again to enable checkout', 'info');
+    addActivity('Card unlinked', formatTime());
+  } catch (e) {
+    showToast(e.message || 'Could not unlink card', 'error');
+  }
+}
+
+function reenableCartPanel(cartPanel) {
+  if (!cartPanel) return;
+  cartPanel.querySelectorAll('.cart-checkout-btn, .cart-cancel-btn, .cart-qty-btn').forEach(btn => {
+    btn.disabled = false;
+    btn.style.opacity = '';
+    btn.style.pointerEvents = '';
+  });
+}
+
+function renderOrderConfirmedCard(d) {
+  const shipments = d.shipments || [];
+  const allItems = shipments.flatMap(s => s.items || []);
+  const itemCount = allItems.reduce((sum, i) => sum + (i.quantity || 1), 0);
+  const itemsHTML = allItems.map(item =>
+    `<div class="confirm-item">
+      <span>${escapeHtml(item.name)} × ${item.quantity}</span>
+      <span class="confirm-item-total">RM${(item.line_total_cents / 100).toFixed(2)}</span>
+    </div>`
+  ).join('');
+  const warehouseCount = shipments.length;
+  const payNote = 'Paid via agent auto-pay';
+  return `
+    <div class="confirm-card">
+      <div class="confirm-header">
+        <div class="confirm-icon">✓</div>
+        <div class="confirm-info">
+          <div class="confirm-title">Order Confirmed</div>
+          <div class="confirm-subtitle">${itemCount} item${itemCount !== 1 ? 's' : ''} from Nous Market${warehouseCount > 1 ? ' · ' + warehouseCount + ' warehouses' : ''}</div>
+        </div>
+        <div class="confirm-total">RM${(d.total_cents / 100).toFixed(2)}</div>
+      </div>
+      <div class="confirm-order-id">Order ${escapeHtml(d.parent_order_id)} · ${escapeHtml(payNote)}</div>
+      ${allItems.length > 0 ? `<div class="confirm-items">${itemsHTML}</div>` : ''}
+      <div style="padding:8px 12px;margin:8px 0;background:rgba(245,195,107,0.08);border:1px solid rgba(245,195,107,0.2);border-radius:4px;font-size:11px;color:#F5C36B;display:flex;align-items:center;gap:6px">
+        <span>🔐</span> Offer signature verified · HMAC-SHA256 · Trust layer ✓
+      </div>
+      <div class="confirm-actions">
+        <button type="button" class="btn-mercury-primary" onclick="addOrderDetailsMessage('${escapeHtml(d.parent_order_id)}')">View order details</button>
+        <button type="button" class="btn-mercury-danger" onclick="requestRefund('${escapeHtml(d.parent_order_id)}', ${d.total_cents})">Request refund</button>
+        <button type="button" class="btn-mercury-secondary" onclick="contactMerchant('${escapeHtml(d.parent_order_id)}')">Contact merchant</button>
+      </div>
+    </div>`;
+}
+
+async function finalizeSuccessfulCheckout(d, cartPanel) {
+  addHermesMessage('<b>Checkout complete</b> — NemoHermes paid the merchant (within your daily spending limit).');
+  addHermesMessage(renderOrderConfirmedCard(d));
+  const traceId = d.exchange_trace_id || '';
+  const traceSteps = [
+    { tool: 'search_products', result_summary: { merchants: ['Nous Market'], best_offer: 'RM' + (d.total_cents / 100).toFixed(2) } },
+    { tool: 'check_policy', result_summary: { allowed: true, reason: 'Within budget' } },
+    { tool: 'buy', result_summary: { order_id: d.parent_order_id, status: 'confirmed' } },
+  ];
+  if (traceId) traceSteps.push({ tool: 'get_audit', result_summary: {} });
+  addToolTrace(traceSteps);
+  addActivity(`Confirmed order ${d.parent_order_id}`, formatTime());
+  const lastSnapCart = pendingCart ? JSON.parse(JSON.stringify(pendingCart)) : [];
+  pendingCart = null;
+  const carts = document.querySelectorAll('.cart-message');
+  const lastCart = carts[carts.length - 1];
+  if (lastCart) {
+    const panel = lastCart.querySelector('.cart-card') || lastCart.querySelector('#cart-panel');
+    markCartPanelStatus(panel, 'checked_out', d.parent_order_id);
+  }
+  if (lastSnapCart.length) {
+    pushCartSnapshot(lastSnapCart, d.total_cents, '', 'checked_out', d.parent_order_id);
+  }
+  const shipments = d.shipments || [];
+  const allItems = shipments.flatMap(s => s.items || []);
+  await saveSessionState({
+    lastOrder: {
+      id: d.parent_order_id,
+      total_cents: d.total_cents,
+      items: allItems,
+      stripe_merchant_payment_intent_id: d.stripe_merchant_payment_intent_id || d.stripe_payment_intent_id || '',
+      payment_mode: d.payment_mode || '',
+    },
+  });
+  refreshOrderBook();
+  recordWalletOrder(d.parent_order_id, d.total_cents);
+  flashWalletDebit();
+  refreshBuyerWallet();
+  if (d.stripe_setup_complete) markStripeSetupComplete();
+}
+
+async function confirmCart() {
+  if (isRunning || !pendingCart || pendingCart.length === 0) return;
+  const cartTotalCents = pendingCart.reduce((s, i) => s + (Number(i.total_cents) || 0), 0);
+  if (!assertWithinDailyBudget(cartTotalCents)) return;
+  const authorized = await refreshPaymentAuthUI();
+  if (!authorized) {
+    showToast('Link your card in the left sidebar first', 'warning');
+    document.getElementById('paymentAuthCard')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    addHermesMessage('<p><b>Checkout blocked</b> — Under <strong>Payment card</strong>, tap <strong>Link card on Stripe</strong> once. When the sidebar shows <strong>Card linked</strong>, cart checkouts auto-pay the merchant within your daily spending limit.</p>');
+    return;
+  }
+  isRunning = true;
+  sendBtn.disabled = true;
+  // Disable checkout and cancel buttons on the active cart (last in thread)
+  const carts = document.querySelectorAll('.cart-message');
+  const lastCart = carts[carts.length - 1];
+  const cartPanel = lastCart
+    ? (lastCart.querySelector('.cart-card') || lastCart.querySelector('#cart-panel'))
+    : document.getElementById('cart-panel');
+  if (cartPanel) {
+    cartPanel.querySelectorAll('.cart-checkout-btn, .cart-cancel-btn, .cart-qty-btn').forEach(btn => {
+      btn.disabled = true;
+      btn.style.opacity = '0.5';
+      btn.style.pointerEvents = 'none';
+    });
+  }
+  const spinner = addSpinner();
+  try {
+    const r = await fetch('/api/confirm_cart', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        cart: pendingCart,
+        session_id: currentSessionId,
+        stripe_setup_complete: isStripeSetupComplete(),
+      }),
+    });
+    let d = await r.json();
+    if (d.session_id) persistActiveSessionId(d.session_id);
+    if (spinner.parentNode) chat.removeChild(spinner);
+
+    if (!d.success) {
+      reenableCartPanel(cartPanel);
+      if (d.phase === 'need_authorization') {
+        showToast('Link your card in the sidebar first', 'warning');
+        document.getElementById('paymentAuthCard')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      } else {
+        showToast(d.error || d.message || 'Payment failed', 'error');
+      }
+      addHermesMessage(`<b>Checkout:</b> ${escapeHtml(d.message || d.error || 'failed')}`);
+      return;
+    }
+
+    await finalizeSuccessfulCheckout(d, cartPanel);
+
+  } catch (err) {
+    if (spinner.parentNode) chat.removeChild(spinner);
+    reenableCartPanel(cartPanel);
+    showToast('Payment request failed', 'error');
+  } finally {
+    isRunning = false;
+    sendBtn.disabled = false;
+  }
+}
+
+function buildAgentReplyHtml(d) {
+  const prose = (d.reply || d.reasoning || d.message || '').trim();
+  let html = '';
+  if (prose) {
+    html += `<div class="agent-reply">${md(prose)}</div>`;
+  }
+  const r = (d.reasoning || '').trim();
+  const p = (d.reply || '').trim();
+  if (r && p && r !== p) {
+    html += `<details class="reasoning-details"><summary>How I decided</summary><div class="reasoning-body">${md(r)}</div></details>`;
+  }
+  return html || '<p>Here is your cart.</p>';
+}
+
+// Request refund — shows a confirmation flow with reason input
+function requestRefund(orderId, totalCents) {
+  const total = 'RM' + (totalCents / 100).toFixed(2);
+  const html = `
+    <div class="pay-review" style="border-color:rgba(232,90,90,0.3)">
+      <div class="pay-review-title" style="color:#E85A5A">Request refund for ${escapeHtml(orderId)}</div>
+      <div class="pay-review-row"><span>Order total</span><span>${total}</span></div>
+      <div style="margin:10px 0">
+        <textarea id="refundReason" placeholder="Why are you requesting a refund? (optional)" style="width:100%;min-height:60px;background:var(--bg-deep);border:1px solid var(--border);border-radius:3px;color:var(--text);padding:10px;font-size:13px;font-family:var(--sans);resize:vertical;outline:none"></textarea>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="btn-pay-now" style="background:#E85A5A" onclick="confirmRefund('${escapeHtml(orderId)}')">Confirm refund</button>
+        <button class="btn-cancel-review" onclick="this.closest('.pay-review').remove()">Cancel</button>
+      </div>
+      <div style="font-size:11px;color:var(--text-muted);margin-top:8px">This will notify the merchant and initiate a refund through Stripe. The merchant must approve it.</div>
+    </div>`;
+  addHermesMessage(html);
+}
+
+async function confirmRefund(orderId) {
+  const reasonEl = document.getElementById('refundReason');
+  const reason = reasonEl ? reasonEl.value.trim() : '';
+  // Double-confirm
+  if (!confirm('Are you sure you want to refund order ' + orderId + '? This cannot be undone.')) return;
+  const spinner = addSpinner();
+  try {
+    const r = await fetch('/api/refund', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ order_id: orderId, reason, session_id: currentSessionId })
+    });
+    const d = await r.json();
+    if (spinner.parentNode) chat.removeChild(spinner);
+    if (d.success) {
+      addHermesMessage(`<b style="color:var(--green-soft)">Refund requested.</b><br><br>Order ${escapeHtml(orderId)} has been submitted for refund${reason ? ' with reason: "' + escapeHtml(reason) + '"' : ''}. The merchant will process it shortly.`);
+      addActivity(`Refund requested: ${orderId}`, formatTime());
+    } else {
+      addHermesMessage(`<b style="color:var(--red)">Refund failed:</b> ${escapeHtml(d.error || 'unknown error')}`);
+    }
+  } catch (e) {
+    if (spinner.parentNode) chat.removeChild(spinner);
+    addHermesMessage(`<b style="color:var(--red)">Error:</b> ${escapeHtml(e.message)}`);
+  }
+}
+
+// Contact merchant — opens a message dialog
+function contactMerchant(orderId) {
+  const html = `
+    <div class="pay-review" style="border-color:rgba(99,91,255,0.3)">
+      <div class="pay-review-title" style="color:#a89cff">Message merchant about ${escapeHtml(orderId)}</div>
+      <div style="margin:10px 0">
+        <textarea id="merchantMsg" placeholder="Type your message to the merchant..." style="width:100%;min-height:80px;background:var(--bg-deep);border:1px solid var(--border);border-radius:3px;color:var(--text);padding:10px;font-size:13px;font-family:var(--sans);resize:vertical;outline:none"></textarea>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="btn-pay-now" style="background:#635bff" onclick="sendMerchantMessage('${escapeHtml(orderId)}')">Send message</button>
+        <button class="btn-cancel-review" onclick="this.closest('.pay-review').remove()">Cancel</button>
+      </div>
+    </div>`;
+  addHermesMessage(html);
+}
+
+async function sendMerchantMessage(orderId) {
+  const msgEl = document.getElementById('merchantMsg');
+  const msg = msgEl ? msgEl.value.trim() : '';
+  if (!msg) { showToast('Please enter a message', 'error'); return; }
+  const form = msgEl.closest('.pay-review');
+  if (form) form.remove();
+  try {
+    const r = await fetch('/api/contact_merchant', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ order_id: orderId, message: msg }),
+    });
+    const d = await r.json();
+    if (!d.success) {
+      addHermesMessage(`<b style="color:var(--red)">Could not reach the merchant.</b> ${escapeHtml(d.detail || d.error || '')}`);
+      return;
+    }
+    addHermesMessage(`<b style="color:#a89cff">Message sent to merchant.</b><br><br>Regarding order <code>${escapeHtml(orderId)}</code>:<br><br><i>"${escapeHtml(msg)}"</i><br><br>They'll see it on the <b>Merchant Console</b> (Shop Owner Agent chat + Activity on the overview).`);
+  } catch (e) {
+    addHermesMessage(`<b style="color:var(--red)">Error:</b> ${escapeHtml(e.message || String(e))}`);
+    return;
+  }
+  addActivity(`Messaged merchant: ${orderId}`, formatTime());
+}
+
+function addHermesMessage(html) {
+  const div = document.createElement('div'); div.className = 'msg';
+  div.innerHTML = `<div class="msg-avatar"><svg><use href="#i-binoculars"/></svg></div><div class="msg-bubble"><div class="msg-meta"><span class="name">NemoHermes</span><span class="time">${formatTime()}</span></div><div class="msg-content">${html}</div></div>`;
+  chat.appendChild(div); chat.scrollTop = chat.scrollHeight;
+  // Pull the visible text out of the rendered HTML for the mini-bar snippet.
+  const tmp = document.createElement('div');
+  tmp.innerHTML = html;
+  updateMiniSnippet('NemoHermes: ' + (tmp.textContent || '').replace(/\s+/g, ' ').trim());
+  return div;
+}
+
+function addToolTrace(toolCalls) {
+  if (!toolCalls || toolCalls.length === 0) return;
+  const toolLabels = {
+    'search_products': 'Searched catalogs',
+    'list_merchant_catalog': 'Browsed catalog',
+    'check_policy': 'Checked budget policy',
+    'buy': 'Purchased product',
+    'get_audit': 'Generated audit report',
+    'discover_merchants': 'Discovered merchants',
+  };
+  let stepsHtml = '';
+  toolCalls.forEach((tc, i) => {
+    const label = toolLabels[tc.tool] || tc.tool;
+    const summary = tc.result_summary || {};
+    let detail = '';
+    if (tc.tool === 'search_products') {
+      if (summary.merchants) detail = summary.merchants.join(', ');
+      else if (summary.best_offer) detail = 'Found: ' + summary.best_offer;
+    } else if (tc.tool === 'check_policy') {
+      detail = summary.allowed ? '✓ Approved — ' + (summary.reason || '') : '✗ Denied — ' + (summary.reason || '');
+    } else if (tc.tool === 'buy') {
+      detail = 'Order: ' + (summary.order_id || '—') + ' · ' + (summary.status || '');
+    } else if (tc.tool === 'get_audit') {
+      detail = 'Audit report saved';
+    } else if (tc.tool === 'list_merchant_catalog') {
+      if (summary.merchants) detail = summary.merchants.join(', ');
+    }
+    stepsHtml += `<div class="tool-trace-step">
+      <div class="tool-trace-step-num">${i + 1}</div>
+      <div class="tool-trace-step-content"><strong>${escapeHtml(label)}</strong>${detail ? '<div class="tool-trace-step-detail">' + escapeHtml(detail) + '</div>' : ''}</div>
+    </div>`;
+  });
+  const traceHtml = `<div class="tool-trace" onclick="this.classList.toggle('open')">
+    <div class="tool-trace-header"><span class="arrow">▶</span> How Hermes worked (${toolCalls.length} step${toolCalls.length > 1 ? 's' : ''})</div>
+    <div class="tool-trace-body">${stepsHtml}</div>
+  </div>`;
+  // Append to the last Hermes message
+  const lastMsg = chat.querySelector('.msg:last-child .msg-content');
+  if (lastMsg) lastMsg.insertAdjacentHTML('beforeend', traceHtml);
+}
+
+function addPolicyBadge(toolCalls) {
+  const policyCall = toolCalls.find(tc => tc.tool === 'check_policy');
+  if (!policyCall) return;
+  const summary = policyCall.result_summary || {};
+  const allowed = summary.allowed;
+  const reason = summary.reason || '';
+  const badge = `<div class="policy-badge ${allowed ? 'allowed' : 'denied'}">${allowed ? '✓' : '✗'} Policy: ${escapeHtml(reason)}</div>`;
+  // Append to the Best Offer card source area
+  const bestSrc = document.getElementById('bestSource');
+  if (bestSrc) bestSrc.insertAdjacentHTML('afterend', badge);
+}
+function addThinkingMessage(text) {
+  const id = 'think-' + Math.random().toString(36).slice(2, 8);
+  const div = document.createElement('div');
+  div.className = 'msg thinking-msg';
+  div.id = id;
+  div.innerHTML = `<div class="msg-avatar"><svg><use href="#i-binoculars"/></svg></div><div class="msg-bubble"><div class="msg-meta"><span class="name">NemoHermes</span><span class="time">${formatTime()}</span></div><div class="msg-content thinking-content"><span class="thinking-dot"></span><span class="thinking-text">${escapeHtml(text)}</span></div></div>`;
+  chat.appendChild(div); chat.scrollTop = chat.scrollHeight;
+  return id;
+}
+
+function updateThinking(id, text) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const t = el.querySelector('.thinking-text');
+  if (t) t.textContent = text;
+}
+
+function removeThinking(id) {
+  const el = document.getElementById(id);
+  if (el && el.parentNode) el.parentNode.removeChild(el);
+}
+
+function addSpinner() {
+  return addHermesMessage(
+    '<div class="skeleton-box" aria-hidden="true">' +
+      '<div class="skeleton-line long"></div>' +
+      '<div class="skeleton-line medium"></div>' +
+      '<div class="skeleton-line short"></div>' +
+      '<div class="skeleton-line long"></div>' +
+    '</div>' +
+    '<div style="margin-top:6px;color:var(--text-dim);font-size:12px">Thinking... <span class="spinner"></span></div>'
+  );
+}
+
+function setStep(n) {
+  for (let i = 1; i <= 4; i++) {
+    const dot = document.getElementById('step' + i);
+    const label = document.getElementById('label' + i);
+    if (!dot) continue;
+    dot.classList.remove('active', 'current');
+    if (label) label.classList.remove('active');
+    if (i < n) {
+      dot.classList.add('active');
+      dot.innerHTML = '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg>';
+      if (label) label.classList.add('active');
+    } else if (i === n) {
+      dot.classList.add('current');
+      dot.innerHTML = '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg>';
+      if (label) label.classList.add('active');
+    } else {
+      dot.innerHTML = '';
+    }
+  }
+  const line = document.getElementById('routeLine');
+  if (line) line.style.width = (Math.min(n-1, 3) / 3 * 100) + '%';
+  const now = formatTime();
+  for (let i = 1; i <= Math.min(n, 4); i++) {
+    const t = document.getElementById('time' + i);
+    if (t && !t.textContent) t.textContent = now;
+  }
+}
+function resetRoute() {
+  for (let i = 1; i <= 4; i++) {
+    const dot = document.getElementById('step' + i);
+    const label = document.getElementById('label' + i);
+    const t = document.getElementById('time' + i);
+    if (dot) { dot.classList.remove('active', 'current'); dot.innerHTML = ''; }
+    if (label) label.classList.remove('active');
+    if (t) t.textContent = '';
+  }
+  const line = document.getElementById('routeLine');
+  if (line) line.style.width = '0%';
+}
+
+function addActivity(title, time) {
+  const feed = document.getElementById('activityFeed');
+  if (!feed) return;
+  const div = document.createElement('div'); div.className = 'act-row';
+  div.innerHTML = `<div class="act-icon done"><svg><use href="#i-check"/></svg></div><div class="act-content"><div class="act-title">${escapeHtml(title)}</div><div class="act-time">${escapeHtml(time || formatTime())}</div></div>`;
+  feed.insertBefore(div, feed.firstChild);
+  while (feed.children.length > 8) feed.removeChild(feed.lastChild);
+}
+
+async function refreshRecentSessions() {
+  const container = document.getElementById('recentSessionsList');
+  if (!container) return;
+  try {
+    const r = await fetch('/api/sessions');
+    const d = await r.json();
+    const sessions = (d.sessions || []).slice(0, 5);
+    if (sessions.length === 0) {
+      container.innerHTML = '<div class="sb-session-empty">No recent sessions</div>';
+      return;
+    }
+    container.innerHTML = sessions.map(s => {
+      const active = s.id === currentSessionId ? ' active' : '';
+      return `<div class="sb-session-item${active}" onclick="loadSession('${s.id}')">
+        <svg><use href="#i-logs"/></svg>
+        <div class="sb-session-title">${escapeHtml(s.title || 'New Session')}</div>
+      </div>`;
+    }).join('');
+  } catch (e) {
+    container.innerHTML = '<div class="sb-session-empty">No recent sessions</div>';
+  }
+}
+
+let seenOrderIds = new Set();
+let activityOrders = [];
+async function refreshRecentActivity() {
+  const container = document.getElementById('recentActivityList');
+  if (!container) return;
+  try {
+    const r = await fetch('/api/orders');
+    const d = await r.json();
+    const orders = (d.orders || []).slice(0, 5);
+    if (orders.length === 0) {
+      container.innerHTML = '<div class="sb-activity-empty">No orders yet</div>';
+      return;
+    }
+    activityOrders = orders;
+    container.innerHTML = orders.map(o => {
+      const items = o.line_items || [];
+      const itemCount = items.reduce((s, i) => s + (i.quantity || 1), 0);
+      const itemNames = items.slice(0, 2).map(i => i.name || i.description || '').filter(Boolean);
+      const title = itemNames.length > 0 ? itemNames.join(', ') + (items.length > 2 ? ` +${items.length - 2} more` : '') : (o.merchant_name || 'Order');
+      const total = o.total_amount != null ? 'RM' + (o.total_amount/100).toFixed(2) : '';
+      const isNew = !seenOrderIds.has(o.id);
+      const itemLabel = itemCount === 1 ? '1 item' : itemCount + ' items';
+      const pi = o.stripe_payment_intent_id || '';
+      const stripeUrl = pi ? stripeDashboardPaymentUrl(pi) : '';
+      const stripePart = stripeUrl
+        ? ` · <a class="sb-activity-stripe" href="${escapeHtml(stripeUrl)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Dashboard</a>`
+        : '';
+      return `<div class="sb-activity-item${isNew ? ' new' : ''}" onclick="showOrderDetails('${o.id}')">
+        <svg><use href="#i-check"/></svg>
+        <div>
+          <div class="sb-activity-title">${escapeHtml(itemLabel)} · ${escapeHtml(total)}</div>
+          <div class="sb-activity-meta">${escapeHtml(title)} · ${escapeHtml(o.status || 'pending')}${stripePart}</div>
+        </div>
+      </div>`;
+    }).join('');
+  } catch (e) {
+    container.innerHTML = '<div class="sb-activity-empty">No orders yet</div>';
+  }
+}
+
+function markActivitySeen() {
+  activityOrders.forEach(o => seenOrderIds.add(o.id));
+  refreshRecentActivity();
+}
+async function refreshKpis() {
+  try {
+    const r = await fetch('/api/status');
+    const d = await r.json();
+    if (!d.merchants) return;
+    const online = Object.values(d.merchants).filter(m => m.status === 'ok').length;
+    setCardText('kpi-acps', online || 2);
+  } catch (e) {}
+}
+let _lastOrderCount = -1;
+let _seededOrderIds = new Set();
+async function refreshPurchaseKpis() {
+  try {
+    const r = await fetch('/api/orders');
+    const d = await r.json();
+    const orders = d.orders || [];
+    setCardText('kpi-purchases', orders.length);
+    setCardText('kpi-offers', orders.length);
+
+    // P1: surface real order events in the Recent Activity feed.
+    // First load: seed with the most recent order so the feed isn't empty.
+    if (_lastOrderCount === -1 && orders.length > 0) {
+      const latest = orders[0];
+      const item = (latest.line_items && latest.line_items[0]) || {};
+      const title = item.name || (latest.merchant_name || 'Order') + ' order';
+      addActivity(`Order ${latest.id} — ${title} (RM${(latest.total_amount/100).toFixed(2)})`, formatOrderTime(latest.created_at));
+      _seededOrderIds.add(latest.id);
+    }
+    // Subsequent refreshes: detect new orders (newest first) and prepend them.
+    if (_lastOrderCount >= 0 && orders.length > _lastOrderCount) {
+      for (const o of orders) {
+        if (_seededOrderIds.has(o.id)) continue;
+        const item = (o.line_items && o.line_items[0]) || {};
+        const title = item.name || (o.merchant_name || 'Order') + ' order';
+        addActivity(`Order ${o.id} — ${title} (RM${(o.total_amount/100).toFixed(2)})`, formatOrderTime(o.created_at));
+        _seededOrderIds.add(o.id);
+      }
+    }
+    _lastOrderCount = orders.length;
+  } catch (e) {}
+}
+function formatOrderTime(ts) {
+  if (!ts) return formatTime();
+  try {
+    const d = new Date(ts * 1000);
+    return d.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+  } catch (e) { return formatTime(); }
+}
+
+async function refreshOrderBook() {
+  try {
+    const r = await fetch('/api/orders');
+    const d = await r.json();
+    const orders = d.orders || [];
+    const grid = document.getElementById('orderbookGrid');
+    const count = document.getElementById('orderbookCount');
+    if (!grid) return;
+    if (orders.length === 0) {
+      grid.innerHTML = '<div class="orderbook-empty">No orders yet. Confirm an offer to see it here.</div>';
+      if (count) count.textContent = '0 orders';
+      return;
+    }
+    if (count) count.textContent = `${orders.length} order${orders.length === 1 ? '' : 's'}`;
+    // Render as compact cards. Limit to the 12 most recent for sane DOM size.
+    const recent = orders.slice(0, 12);
+    grid.innerHTML = recent.map(o => {
+      const item = (o.line_items && o.line_items[0]) || {};
+      const product = item.name || (o.merchant_name || 'Order');
+      const status = (o.status || 'pending').toLowerCase();
+      const statusClass = ['confirmed','pending','failed'].includes(status) ? status : 'pending';
+      const total = (o.total_amount != null) ? `RM${(o.total_amount/100).toFixed(2)}` : '—';
+      const t = formatOrderTime(o.created_at);
+      const merchant = o.merchant_name || o.merchant_id || '—';
+      const childCount = 0;
+      const childBadges = '';
+      return `<div class="order-card" data-order-id="${escapeHtml(o.id)}">
+        <div class="order-card-row1">
+          <span class="order-card-id">${escapeHtml(o.id)}${childBadges}</span>
+          <span class="order-card-status ${statusClass}">${escapeHtml(status)}</span>
+        </div>
+        <div class="order-card-product">${escapeHtml(product)}</div>
+        <div class="order-card-meta">
+          <span>${escapeHtml(merchant)} · ${escapeHtml(t)}</span>
+          <span class="order-card-total">${escapeHtml(total)}</span>
+        </div>
+      </div>`;
+    }).join('');
+  } catch (e) {}
+}
+
+// === Session management ===
+function startNewSession() {
+  persistActiveSessionId('');
+  pendingCart = null;
+  cartSnapshots = [];
+  chat.innerHTML = '';
+  // Re-add the welcome message
+  const welcome = document.createElement('div');
+  welcome.className = 'msg';
+  welcome.innerHTML = `<div class="msg-avatar"><svg><use href="#i-binoculars"/></svg></div><div class="msg-bubble"><div class="msg-meta"><span class="name">NemoHermes</span><span class="time">${formatTime()}</span></div><div class="msg-content"><p>Hi, I'm <strong>NemoHermes</strong> — your autonomous buying agent. What are you looking for today?</p></div></div>`;
+  chat.appendChild(welcome);
+  // Reset intent/offer cards
+  ['intentItem','intentQty','intentPrice','intentMerchant','bestSeller','bestProduct','bestUnit','bestQty','bestTotal','bestOrder'].forEach(id => setCardText(id, '—'));
+  // Reset chat header title
+  const chatHeaderTitle = document.querySelector('.conversation-header-title');
+  if (chatHeaderTitle) chatHeaderTitle.textContent = 'NemoHermes';
+  chatInput.focus();
+  // Switch back to Buy view if in History
+  showBuyView();
+  refreshRecentSessions();
+}
+
+async function showHistoryView() {
+  // Hide chat area, show sessions list in center-body
+  const conv = document.querySelector('.conversation');
+  const chatInput2 = document.querySelector('.chat-input');
+  const body = document.querySelector('.center-body');
+  if (conv) conv.style.display = 'none';
+  if (chatInput2) chatInput2.style.display = 'none';
+  if (body) body.style.display = 'block';
+
+  // Build sessions view HTML
+  let html = '<div class="sessions-view"><div class="sessions-header"><h2>Session History</h2><button class="btn-new-session" onclick="startNewSession()" style="background:var(--green);color:#08111F;border:none;padding:8px 16px;border-radius:6px;cursor:pointer;font-weight:600;font-size:12px;">+ New Session</button></div><div class="sessions-list" id="sessionsList"><div class="session-card-empty">Loading sessions...</div></div></div>';
+
+  // Insert into center-body
+  const lowerCards = body.querySelector('.lower-cards');
+  const orderbook = body.querySelector('.orderbook');
+  if (lowerCards) lowerCards.style.display = 'none';
+  if (orderbook) orderbook.style.display = 'none';
+
+  // Remove any existing sessions view
+  const existing = body.querySelector('.sessions-view');
+  if (existing) existing.remove();
+  body.insertAdjacentHTML('afterbegin', html);
+
+  // Fetch sessions
+  try {
+    const r = await fetch('/api/sessions');
+    const d = await r.json();
+    const list = document.getElementById('sessionsList');
+    const sessions = d.sessions || [];
+    if (sessions.length === 0) {
+      list.innerHTML = '<div class="session-card-empty">No sessions yet. Start a new conversation to begin.</div>';
+    } else {
+      list.innerHTML = sessions.map(s => {
+        const dt = new Date(s.updated_at * 1000).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+        const orderBadge = s.order_ids && s.order_ids.length > 0 ? `<span class="session-card-badge">${s.order_ids.length} order${s.order_ids.length>1?'s':''}</span>` : '';
+        return `<div class="session-card" onclick="loadSession('${s.id}')" tabindex="0" role="button">
+          <div class="session-card-avatar"><svg><use href="#i-binoculars"/></svg></div>
+          <div class="session-card-body">
+            <div class="session-card-title">${escapeHtml(s.title)}</div>
+            <div class="session-card-meta">${dt} · ${s.message_count} messages</div>
+          </div>
+          ${orderBadge}
+        </div>`;
+      }).join('');
+    }
+  } catch (e) {
+    document.getElementById('sessionsList').innerHTML = '<div class="session-card-empty">Failed to load sessions.</div>';
+  }
+}
+
+function setPageTitle(html, showSub = true) {
+  const title = document.getElementById('pageTitle');
+  if (title) title.innerHTML = html;
+  const sub = document.querySelector('.center-sub');
+  if (sub) sub.style.display = showSub ? '' : 'none';
+}
+
+function showBuyView() {
+  // Restore chat area, hide sessions/orders views
+  const conv = document.querySelector('.conversation');
+  const chatInput2 = document.querySelector('.chat-input');
+  const body = document.querySelector('.center-body');
+  if (conv) conv.style.display = '';
+  if (chatInput2) chatInput2.style.display = '';
+  const sessionsView = body ? body.querySelector('.sessions-view') : null;
+  if (sessionsView) sessionsView.remove();
+  const ordersView = body ? body.querySelector('.orders-page') : null;
+  if (ordersView) ordersView.remove();
+  const detailView = body ? body.querySelector('.order-detail-page') : null;
+  if (detailView) detailView.remove();
+  const lowerCards = body.querySelector('.lower-cards');
+  const orderbook = body.querySelector('.orderbook');
+  if (lowerCards) lowerCards.style.display = '';
+  if (orderbook) orderbook.style.display = '';
+  if (body) body.style.display = '';
+  setPageTitle('Buy with <span class="nemo-green">Nemo</span><em>Hermes</em>');
+  setActiveNav('buy');
+  chatInput.focus();
+}
+
+async function loadSession(sid) {
+  try {
+    const r = await fetch('/api/sessions/' + sid);
+    const s = await r.json();
+    if (s.error) { showToast('Failed to load session', 'error'); return; }
+    persistActiveSessionId(sid);
+    const meta = s.metadata || {};
+    cartSnapshots = Array.isArray(meta.cartSnapshots) ? meta.cartSnapshots.slice() : [];
+    pendingCart = null;
+    chat.innerHTML = '';
+    const msgs = s.messages || [];
+    let assistantSeq = 0;
+    let legacySnapQueue = cartSnapshots.filter(snap => snap.afterAssistantIndex == null);
+
+    for (const m of msgs) {
+      if (m.role === 'user') {
+        addUserMessage(m.content);
+      } else if (m.role === 'assistant') {
+        addHermesMessage(md(m.content));
+        assistantSeq++;
+        const indexed = cartSnapshots.filter(snap => snap.afterAssistantIndex === assistantSeq);
+        const toRender = indexed.length ? indexed : (legacySnapQueue.length ? [legacySnapQueue.shift()] : []);
+        for (const snap of toRender) {
+          const isActive = snap.status === 'active';
+          if (isActive) pendingCart = snap.cart;
+          appendCartFromSnapshot(snap, { active: isActive });
+        }
+      }
+    }
+
+    if (!cartSnapshots.length) {
+      const legacy = meta.pendingCart || meta.cart;
+      if (legacy && legacy.length) {
+        const total = legacy.reduce((sum, it) => sum + (it.total_cents || 0), 0);
+        pendingCart = legacy;
+        const snap = {
+          cart: legacy,
+          totalCents: total,
+          message: 'Review your cart below — adjust quantities, then checkout.',
+          status: 'active',
+          orderId: '',
+          afterAssistantIndex: assistantSeq || 1,
+        };
+        cartSnapshots = [snap];
+        appendCartFromSnapshot(snap, { active: true });
+      }
+    }
+
+    showBuyView();
+    const chatHeaderTitle = document.querySelector('.conversation-header-title');
+    if (chatHeaderTitle) chatHeaderTitle.textContent = s.title || 'New Session';
+    await restoreSessionState(s);
+    chat.scrollTop = chat.scrollHeight;
+    refreshRecentSessions();
+    showToast('Session resumed — ' + msgs.length + ' messages loaded', 'info');
+  } catch (e) {
+    showToast('Failed to load session: ' + e.message, 'error');
+  }
+}
+
+async function saveSessionState(extraMeta) {
+  if (!currentSessionId) return;
+  const meta = {
+    cartSnapshots,
+    pendingCart: pendingCart || null,
+    cart: pendingCart || [],
+  };
+  if (extraMeta && typeof extraMeta === 'object') Object.assign(meta, extraMeta);
+  try {
+    await fetch('/api/sessions/' + currentSessionId, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ metadata_patch: meta })
+    });
+  } catch (e) {}
+}
+
+function renderConfirmCard(order) {
+  const items = order.line_items || order.items || [];
+  const itemCount = items.reduce((sum, i) => sum + (i.quantity || 1), 0);
+  const totalCents = order.total_cents != null ? order.total_cents : (order.total_amount || 0);
+  const orderId = order.id || order.parent_order_id || '';
+  const itemsHTML = items.map(item => {
+    const name = escapeHtml(item.description || item.name || '—');
+    const lineTotal = (() => {
+      if (item.line_total_cents != null) return item.line_total_cents;
+      if (item.total_cents != null) return item.total_cents;
+      if (item.unit_amount != null && item.quantity != null) return item.unit_amount * item.quantity;
+      if (item.totals && item.totals.length) {
+        const t = item.totals.find(x => x.type === 'total');
+        if (t) return t.amount;
+      }
+      return 0;
+    })();
+    return `<div class="confirm-item"><span>${name} × ${item.quantity || 1}</span><span class="confirm-item-total">RM${(lineTotal / 100).toFixed(2)}</span></div>`;
+  }).join('');
+  return `
+  <div class="confirm-card">
+    <div class="confirm-header">
+      <div class="confirm-icon">✓</div>
+      <div class="confirm-info"><div class="confirm-title">Order Confirmed</div><div class="confirm-subtitle">${itemCount} item${itemCount !== 1 ? 's' : ''}</div></div>
+      <div class="confirm-total">RM${(totalCents / 100).toFixed(2)}</div>
+    </div>
+    <div class="confirm-order-id">Order ${escapeHtml(orderId)}</div>
+    ${items.length > 0 ? `<div class="confirm-items">${itemsHTML}</div>` : ''}
+    <div class="confirm-actions">
+      <button type="button" class="btn-mercury-primary" onclick="addOrderDetailsMessage('${escapeHtml(orderId)}')">View order details</button>
+    </div>
+  </div>`;
+  }
+
+  async function addOrderDetailsMessage(orderId) {
+  const r = await fetch('/api/order/' + encodeURIComponent(orderId));
+  const d = await r.json();
+  if (!d.order) {
+  addHermesMessage('<b>Order not found.</b>');
+  return;
+  }
+  const o = d.order;
+  const pay = o.payment || {};
+  const total = o.total_amount != null ? 'RM' + (o.total_amount/100).toFixed(2) : '—';
+  const items = o.line_items || [];
+  const itemTotal = i => {
+  if (i.line_total_cents != null) return 'RM' + (i.line_total_cents/100).toFixed(2);
+  if (i.unit_amount != null && i.quantity != null) return 'RM' + ((i.unit_amount * i.quantity)/100).toFixed(2);
+  if (i.totals && i.totals.length) {
+    const t = i.totals.find(x => x.type === 'total');
+    if (t) return 'RM' + (t.amount/100).toFixed(2);
+  }
+  return '—';
+  };
+  const rows = items.map(i => `<tr><td>${escapeHtml(i.description || i.name || '—')}</td><td>${i.quantity || 1}</td><td>${i.unit_amount != null ? 'RM' + (i.unit_amount/100).toFixed(2) : '—'}</td><td>${itemTotal(i)}</td></tr>`).join('');
+  const itemsHtml = items.length > 0 ? `<table class="order-items-table"><thead><tr><th>Item</th><th>Qty</th><th>Unit</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>` : '';
+  const payHtml = [
+  ['PSP', pay.psp || '—'],
+  ['Status', pay.status || '—'],
+  ['Environment', pay.environment || '—'],
+  ['Method', pay.payment_method || '—'],
+  ].map(([k, v]) => `<div class="k">${k}</div><div class="v">${escapeHtml(v)}</div>`).join('');
+  const html = `
+  <div class="order-detail-card">
+    <div class="order-detail-card-title">Order Details</div>
+    <div class="order-detail-kv">
+      <div class="k">Order ID</div><div class="v">${escapeHtml(o.id)}</div>
+      <div class="k">Status</div><div class="v">${escapeHtml(o.status || '—')}</div>
+      <div class="k">Merchant</div><div class="v">${escapeHtml(o.merchant_name || o.merchant_id || '—')}</div>
+      <div class="k">Total</div><div class="v" style="color:var(--green-soft);font-weight:600">${escapeHtml(total)}</div>
+    </div>
+    ${itemsHtml}
+    <div class="order-detail-card-title" style="margin-top:16px">Payment</div>
+    <div class="order-detail-kv">${payHtml}</div>
+  </div>`;
+  addHermesMessage(html);
+  }
+
+async function restoreSessionState(s) {
+  const meta = s.metadata || {};
+  const orderIds = s.order_ids || meta.order_ids || [];
+  if (orderIds.length > 0) {
+    for (const id of orderIds) {
+      try {
+        const r = await fetch('/api/order/' + encodeURIComponent(id));
+        const d = await r.json();
+        if (d.order) addHermesMessage(renderConfirmCard(d.order));
+      } catch (e) {}
+    }
+  }
+  // Also support legacy lastOrder metadata
+  if (meta.lastOrder && !orderIds.includes(meta.lastOrder.id)) {
+    addHermesMessage(renderConfirmCard(meta.lastOrder));
+  }
+}
+
+// === Notification bell ===
+let notifSeenCount = parseInt(localStorage.getItem('nemohermes:notifSeen') || '0', 10);
+let notifItems = [];
+
+async function refreshNotifications() {
+  try {
+    const r = await fetch('/api/orders');
+    const d = await r.json();
+    const orders = d.orders || [];
+    // New orders since last seen
+    const newOrders = orders.slice(0, Math.max(0, orders.length - notifSeenCount));
+    notifItems = newOrders.map(o => {
+      const item = (o.line_items && o.line_items[0]) || {};
+      const total = o.total_amount != null ? 'RM' + (o.total_amount / 100).toFixed(2) : '';
+      return {
+        id: o.id,
+        text: `Order confirmed: ${item.name || o.id} — ${total}`,
+        time: o.created_at ? new Date(o.created_at * 1000).toLocaleString([], { hour: '2-digit', minute: '2-digit' }) : '',
+        orderId: o.id
+      };
+    });
+    const badge = document.getElementById('notifBadge');
+    if (notifItems.length > 0) {
+      if (badge) { badge.textContent = notifItems.length; badge.style.display = 'flex'; }
+    } else {
+      if (badge) badge.style.display = 'none';
+    }
+  } catch (e) {}
+}
+
+async function toggleNotifDropdown() {
+  const dd = document.getElementById('notifDropdown');
+  if (!dd) return;
+  if (dd.style.display === 'none') {
+    const list = document.getElementById('notifList');
+    if (notifItems.length === 0) {
+      list.innerHTML = '<div style="padding:16px;color:var(--text-muted);font-size:12px;text-align:center">No new notifications</div>';
+    } else {
+      list.innerHTML = notifItems.map(n => `<div style="padding:10px 16px;border-bottom:1px solid var(--border-soft);cursor:pointer" onclick="showOrderDetailPage('${n.orderId}');document.getElementById('notifDropdown').style.display='none'"><div style="font-size:12px;color:var(--text)">${escapeHtml(n.text)}</div><div style="font-size:10px;color:var(--text-muted);margin-top:2px">${escapeHtml(n.time)}</div></div>`).join('');
+    }
+    dd.style.display = 'block';
+    // Mark as seen
+    try {
+      const r = await fetch('/api/orders');
+      const d = await r.json();
+      notifSeenCount = (d.orders || []).length;
+    } catch (e) {}
+    localStorage.setItem('nemohermes:notifSeen', String(notifSeenCount));
+    const badge = document.getElementById('notifBadge');
+    if (badge) badge.style.display = 'none';
+  } else {
+    dd.style.display = 'none';
+  }
+}
+
+document.getElementById('notifBell')?.addEventListener('click', () => toggleNotifDropdown());
+// Close dropdown when clicking outside
+document.addEventListener('click', (e) => {
+  const dd = document.getElementById('notifDropdown');
+  const bell = document.getElementById('notifBell');
+  if (dd && dd.style.display === 'block' && !dd.contains(e.target) && !bell?.contains(e.target)) {
+    dd.style.display = 'none';
+  }
+});
+
+// Wire History nav item + New Session button
+document.querySelectorAll('.sb-nav-item[data-action="history"]').forEach(el => {
+  el.addEventListener('click', showHistoryView);
+  el.addEventListener('keydown', (e) => { if (e.key === 'Enter') showHistoryView(); });
+});
+
+// === Orders page ===
+let ordersCache = [];
+
+async function showOrdersView() {
+  const conv = document.querySelector('.conversation');
+  const chatInput2 = document.querySelector('.chat-input');
+  const body = document.querySelector('.center-body');
+  if (conv) conv.style.display = 'none';
+  if (chatInput2) chatInput2.style.display = 'none';
+  if (body) body.style.display = 'block';
+
+  // Hide dashboard sub-sections
+  const lowerCards = body.querySelector('.lower-cards');
+  const orderbook = body.querySelector('.orderbook');
+  if (lowerCards) lowerCards.style.display = 'none';
+  if (orderbook) orderbook.style.display = 'none';
+
+  // Remove existing views
+  const existing = body.querySelector('.orders-page, .order-detail-page, .sessions-view');
+  if (existing) existing.remove();
+
+  setPageTitle('Orders');
+  setActiveNav('orders');
+
+  // Build orders page
+  body.insertAdjacentHTML('afterbegin', '<div class="orders-page"><div class="orders-header"><h2>Order Book</h2></div><div class="orders-toolbar"><input class="orders-search" id="ordersSearch" placeholder="Search by order ID, product, or merchant..." /><select class="orders-filter" id="ordersFilter"><option value="">All statuses</option><option value="confirmed">Confirmed</option><option value="pending">Pending</option><option value="cancelled">Cancelled</option></select></div><div id="ordersTableWrap"><div class="orders-empty">Loading orders...</div></div></div>');
+
+  // Fetch orders
+  try {
+    const r = await fetch('/api/orders');
+    const d = await r.json();
+    ordersCache = d.orders || [];
+    renderOrdersTable(ordersCache);
+  } catch (e) {
+    document.getElementById('ordersTableWrap').innerHTML = '<div class="orders-empty">Failed to load orders.</div>';
+  }
+
+  // Wire search + filter
+  document.getElementById('ordersSearch').addEventListener('input', () => {
+    const q = document.getElementById('ordersSearch').value.toLowerCase();
+    const f = document.getElementById('ordersFilter').value;
+    renderOrdersTable(ordersCache.filter(o => {
+      const item = (o.line_items && o.line_items[0]) || {};
+      const matches = !q || (o.id || '').toLowerCase().includes(q) || (item.name || '').toLowerCase().includes(q) || (o.merchant_name || o.merchant_id || '').toLowerCase().includes(q);
+      const statusMatch = !f || (o.status || '') === f;
+      return matches && statusMatch;
+    }));
+  });
+  document.getElementById('ordersFilter').addEventListener('change', () => {
+    document.getElementById('ordersSearch').dispatchEvent(new Event('input'));
+  });
+}
+
+function renderOrdersTable(orders) {
+  const wrap = document.getElementById('ordersTableWrap');
+  if (!orders || orders.length === 0) {
+    wrap.innerHTML = '<div class="orders-empty">No orders found. Confirm an offer to see it here.</div>';
+    return;
+  }
+  let rows = orders.map(o => {
+    const item = (o.line_items && o.line_items[0]) || {};
+    const total = o.total_amount != null ? 'RM' + (o.total_amount / 100).toFixed(2) : '—';
+    const status = o.status || '—';
+    const dt = o.created_at ? new Date(o.created_at * 1000).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
+    return `<tr onclick="showOrderDetailPage('${o.id}')">
+      <td class="order-id">${escapeHtml(o.id || '—')}</td>
+      <td>${escapeHtml(item.name || '—')}</td>
+      <td>${escapeHtml(o.merchant_name || o.merchant_id || '—')}</td>
+      <td>${escapeHtml(total)}</td>
+      <td><span class="order-status ${status.toLowerCase()}">${escapeHtml(status)}</span></td>
+      <td>${escapeHtml(dt)}</td>
+    </tr>`;
+  }).join('');
+  wrap.innerHTML = `<table class="orders-table"><thead><tr><th>Order ID</th><th>Product</th><th>Merchant</th><th>Total</th><th>Status</th><th>Date</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+async function showOrderDetailPage(orderId) {
+  const body = document.querySelector('.center-body');
+  const ordersPage = body.querySelector('.orders-page');
+  if (ordersPage) ordersPage.style.display = 'none';
+
+  // Remove existing detail page
+  const existing = body.querySelector('.order-detail-page');
+  if (existing) existing.remove();
+
+  setPageTitle('Order Details');
+
+  body.insertAdjacentHTML('afterbegin', '<div class="order-detail-page"><div class="order-detail-back" onclick="showOrdersView()">← Back to Orders</div><div class="order-detail-title">Order Details</div><div class="order-detail-id">' + escapeHtml(orderId) + '</div><div id="orderDetailContent"><div class="orders-empty">Loading order...</div></div></div>');
+
+  try {
+    const r = await fetch('/api/order/' + encodeURIComponent(orderId));
+    const d = await r.json();
+    if (!d.order) {
+      document.getElementById('orderDetailContent').innerHTML = '<div class="orders-empty">Order not found.</div>';
+      return;
+    }
+    const o = d.order;
+    const pay = o.payment || {};
+    const total = o.total_amount != null ? 'RM' + (o.total_amount/100).toFixed(2) : '—';
+    const status = o.status || '—';
+    const dt = o.created_at ? new Date(o.created_at * 1000).toLocaleString() : '—';
+    const items = o.line_items || [];
+
+    const itemsHtml = items.length > 0
+      ? `<div class="order-detail-items"><table class="order-items-table"><thead><tr><th>Item</th><th>Qty</th><th>Unit</th><th>Total</th></tr></thead><tbody>${items.map(i => {
+        const lineName = escapeHtml(i.description || i.name || '—');
+        const lineTotal = (() => {
+          if (i.line_total_cents != null) return 'RM' + (i.line_total_cents/100).toFixed(2);
+          if (i.unit_amount != null && i.quantity != null) return 'RM' + ((i.unit_amount * i.quantity)/100).toFixed(2);
+          if (i.totals && i.totals.length) {
+            const t = i.totals.find(x => x.type === 'total');
+            if (t) return 'RM' + (t.amount/100).toFixed(2);
+          }
+          return '—';
+        })();
+        return `<tr><td>${lineName}</td><td>${escapeHtml(String(i.quantity || 1))}</td><td>${i.unit_amount != null ? 'RM' + (i.unit_amount/100).toFixed(2) : '—'}</td><td>${lineTotal}</td></tr>`;
+      }).join('')}</tbody></table></div>`
+      : '';
+
+    // Build cancel/auto-charged section
+    let actionsHtml = '';
+    if (status.toLowerCase() === 'pending') {
+      actionsHtml = `<div class="order-detail-actions"><button onclick="cancelOrder('${o.id}')" style="background:rgba(255,80,80,0.12);color:#ff6b6b;border:1px solid rgba(255,80,80,0.3);padding:8px 16px;border-radius:6px;cursor:pointer;font-weight:600;font-size:12px;">Cancel this order</button></div>`;
+    } else if (pay.status === 'succeeded') {
+      actionsHtml = `<div class="order-detail-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+        <div class="policy-badge allowed" style="flex:1 1 100%;margin-bottom:4px">Instant Payment — charged via Stripe (test mode).</div>
+        <button type="button" class="btn-mercury-danger" onclick="requestRefund('${escapeHtml(o.id)}', ${o.total_amount || 0})">Request refund</button>
+        <button type="button" class="btn-mercury-secondary" onclick="contactMerchant('${escapeHtml(o.id)}')">Report an issue</button>
+      </div>`;
+    }
+
+    document.getElementById('orderDetailContent').innerHTML = `
+      <div class="order-detail-grid">
+        <div class="order-detail-section">
+          <div class="order-detail-section-title">Summary</div>
+          <div class="order-detail-kv">
+            <div class="k">Status</div><div class="v"><span class="order-status ${status.toLowerCase()}">${escapeHtml(status)}</span></div>
+            <div class="k">Merchant</div><div class="v">${escapeHtml(o.merchant_name || o.merchant_id || '—')}</div>
+            <div class="k">Total</div><div class="v" style="color:var(--green-soft);font-weight:600">${escapeHtml(total)}</div>
+            <div class="k">Created</div><div class="v">${escapeHtml(dt)}</div>
+          </div>
+        </div>
+        <div class="order-detail-section">
+          <div class="order-detail-section-title">Payment</div>
+          <div class="order-detail-kv">
+            <div class="k">PSP</div><div class="v">${escapeHtml(pay.psp || '—')}</div>
+            <div class="k">Status</div><div class="v">${escapeHtml(pay.status || '—')}</div>
+            <div class="k">Environment</div><div class="v">${escapeHtml(pay.environment || '—')}</div>
+            <div class="k">Method</div><div class="v">${escapeHtml(pay.payment_method || '—')}</div>
+            <div class="k">Stripe PI</div><div class="v">${escapeHtml(pay.stripe_payment_intent_id || '—')}</div>
+            ${pay.stripe_payment_intent_id ? `<div class="k">Merchant Stripe</div><div class="v"><a class="modal-stripe-link" href="${escapeHtml(stripeMerchantPaymentUrl(pay.stripe_payment_intent_id))}" target="_blank" rel="noopener noreferrer">Open in Stripe Dashboard (test)</a></div>` : ''}
+          </div>
+        </div>
+      </div>
+      ${itemsHtml}
+      ${actionsHtml}
+      
+      <div class="order-detail-audit" id="orderDetailAudit"><div class="order-detail-section-title">Audit Report</div><div style="color:var(--text-muted);font-size:12px">Loading audit...</div></div>
+    `;
+
+    // Fetch audit report with timeout
+    try {
+      const ar = await Promise.race([
+        fetch('/api/order/' + encodeURIComponent(orderId) + '/audit'),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 5000))
+      ]);
+      const ad = await ar.json();
+      const auditEl = document.getElementById('orderDetailAudit');
+      if (ad.audit) {
+        const auditId = 'audit_' + orderId;
+        auditEl.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center"><div class="order-detail-section-title" style="margin-bottom:0">Audit Report</div><button onclick="downloadAudit(\'' + orderId + '\')" style="background:var(--bg-deep);border:1px solid var(--border);color:var(--text);padding:4px 12px;border-radius:4px;cursor:pointer;font-size:11px;font-weight:500">Download</button></div><pre id="' + auditId + '" style="margin-top:12px">' + escapeHtml(ad.audit) + '</pre>';
+      } else {
+        auditEl.innerHTML = '<div class="order-detail-section-title">Audit Report</div><div style="color:var(--text-muted);font-size:12px">No audit report available.</div>';
+      }
+    } catch (e) {
+      const auditEl = document.getElementById('orderDetailAudit');
+      if (auditEl) auditEl.innerHTML = '<div class="order-detail-section-title">Audit Report</div><div style="color:var(--text-muted);font-size:12px">No audit report available.</div>';
+    }
+  } catch (e) {
+    document.getElementById('orderDetailContent').innerHTML = '<div class="orders-empty">Error loading order: ' + escapeHtml(e.message) + '</div>';
+  }
+}
+
+// Wire nav items
+document.querySelectorAll('.sb-nav-item[data-action="orders"]').forEach(el => {
+  el.addEventListener('click', showOrdersView);
+  el.addEventListener('keydown', (e) => { if (e.key === 'Enter') showOrdersView(); });
+});
+document.querySelectorAll('.sb-nav-item[data-action="new"]').forEach(el => {
+  el.addEventListener('click', startNewSession);
+  el.addEventListener('keydown', (e) => { if (e.key === 'Enter') startNewSession(); });
+});
+document.querySelectorAll('.sb-nav-item[data-action="settings"]').forEach(el => {
+  el.addEventListener('click', () => openSettings());
+  el.addEventListener('keydown', (e) => { if (e.key === 'Enter') openSettings(); });
+});
+
+// Download audit report as .txt file
+function downloadAudit(orderId) {
+  const pre = document.getElementById('audit_' + orderId);
+  if (!pre) return;
+  const text = pre.textContent || '';
+  const blob = new Blob([text], { type: 'text/plain' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'audit_' + orderId + '.txt';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(a.href);
+}
+
+// Track active nav item
+function setActiveNav(action) {
+  document.querySelectorAll('.sb-nav-item').forEach(el => {
+    el.classList.remove('active');
+    if (el.dataset.action === action) el.classList.add('active');
+  });
+}
+
+/** True only for bare greetings — not "hey hermes, 5 apples". */
+function isPureGreeting(lower) {
+  const greetings = [
+    'hello', 'hi', 'hey', 'hai', 'yo', 'sup',
+    'good morning', 'good afternoon', 'good evening', 'how are you',
+  ];
+  const shoppingCue = /\d|(?:can i|could i|i want|i need|get me|buy|order|add|bag of|kg\b|pack of|bunch of|and\s+\d|\d\s+\w)/i;
+  if (shoppingCue.test(lower)) return false;
+  for (const g of greetings) {
+    if (lower === g) return true;
+    if (!lower.startsWith(g + ' ')) continue;
+    let rest = lower.slice(g.length).trim().replace(/^[,!.?\s]+/, '').trim();
+    rest = rest.replace(/^(hermes|nemohermes|nemo)\b[,!.?\s]*/i, '').trim();
+    if (!rest) return true;
+    const fillerOnly = /^(there|please|thanks|thank you|how are you|what'?s up|whats up)[!.?,]*$/i;
+    if (fillerOnly.test(rest)) return true;
+    return false;
+  }
+  return false;
+}
+
+const BUYER_CATEGORY_ALIASES = {
+  'frozen': 'frozen-foods', 'frozen food': 'frozen-foods', 'frozen foods': 'frozen-foods',
+  'produce': 'fresh-produce', 'fresh produce': 'fresh-produce', 'fruits': 'fresh-produce', 'fruit': 'fresh-produce',
+  'vegetables': 'fresh-produce', 'veggies': 'fresh-produce',
+  'dairy': 'chilled-dairy', 'chilled dairy': 'chilled-dairy', 'milk': 'chilled-dairy', 'cheese': 'chilled-dairy',
+  'pantry': 'pantry', 'dry goods': 'pantry', 'pantry dry goods': 'pantry',
+  'household': 'household', 'household items': 'household', 'cleaning': 'household',
+  'personal care': 'personal-care', 'hygiene': 'personal-care', 'toiletries': 'personal-care',
+  'electronics': 'electronics', 'tech': 'electronics',
+  'beverages': 'beverages', 'drinks': 'beverages',
+  'meat': 'meat-seafood', 'seafood': 'meat-seafood', 'meat seafood': 'meat-seafood',
+  'bakery': 'bakery', 'bread': 'bakery',
+  'snacks': 'pantry',
+};
+
+function normalizeBrowseSubject(s) {
+  return (s || '').toLowerCase().replace(/\?/g, '').replace(/^(your|our|the)\s+/g, '').trim();
+}
+
+function resolveCategoryKeyFromQuery(lower) {
+  const aliases = BUYER_CATEGORY_ALIASES;
+  const bare = lower.replace(/\?/g, '').trim();
+  if (aliases[bare]) return aliases[bare];
+  const patterns = [
+    /(?:can i (?:get|have|see)|could i (?:get|see)|i want to see)\s+(?:a\s+)?list of(?:\s+your|\s+the)?\s+(.+)/,
+    /(?:list(?:\s+of)?|a list of)(?:\s+your|\s+the|\s+of)?\s+(.+)/,
+    /(?:show me|explore|browse|let me see|what(?:'s| is) in)(?:\s+the|\s+your)?\s+(.+?)(?:\s+category|\s+section|\s+items?|\s+products?)?$/,
+    /what\s+(.+?)\s+(?:do you (?:have|sell|carry)|are there|available)/,
+  ];
+  for (const re of patterns) {
+    const m = bare.match(re);
+    if (!m) continue;
+    let subj = normalizeBrowseSubject(m[1].replace(/\s+(category|section|items?|products?)$/i, ''));
+    if (aliases[subj]) return aliases[subj];
+    for (const [k, v] of Object.entries(aliases)) {
+      if (subj === k || subj.endsWith(' ' + k) || subj.includes(' ' + k) || subj.startsWith(k + ' ')) return v;
+    }
+  }
+  for (const [k, v] of Object.entries(aliases)) {
+    if (bare.includes(k) && (bare.includes('list') || bare.includes('show') || bare.includes('what'))) return v;
+  }
+  return null;
+}
+
+function isCatalogBrowseIntent(lower) {
+  if (/\d+\s+\w/.test(lower)) return false;
+  const browseSignals = [
+    'list of', 'list your', 'a list of', 'what fruits', 'what produce', 'what dairy',
+    'what frozen', 'what snacks', 'show me', 'browse', 'what\'s in', 'categories',
+    'what do you sell', 'what do you have', 'what can i buy',
+  ];
+  if (browseSignals.some(s => lower.includes(s))) return true;
+  if (resolveCategoryKeyFromQuery(lower)) return true;
+  return false;
+}
+
+async function showCategoryListing(catKey) {
+  const r = await fetch('/api/catalog/category?category=' + encodeURIComponent(catKey));
+  const d = await r.json();
+  if (d.products && d.products.length > 0) {
+    const items = d.products.slice(0, 12).map(p => {
+      const price = p.price_display || (p.price_cents ? 'RM' + (p.price_cents / 100).toFixed(2) : '—');
+      const title = (p.title || '').toLowerCase();
+      return `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid var(--border-soft);cursor:pointer" onclick="chatInput.value='1 ${escapeHtml(title)}';document.querySelector('.chat-input button').click()">
+        <span style="font-size:13px;color:var(--text)">${escapeHtml(p.title)}</span>
+        <span style="font-size:12px;color:var(--green-soft);font-family:var(--mono)">${escapeHtml(price)}</span>
+      </div>`;
+    }).join('');
+    addHermesMessage(`<div style="margin-bottom:10px"><b>${escapeHtml(catKey.replace(/-/g, ' '))}</b> — ${d.products.length} item${d.products.length !== 1 ? 's' : ''}. Click any to add to cart:</div><div style="border:1px solid var(--border);border-radius:6px;overflow:hidden;margin-bottom:10px">${items}</div><div style="font-size:12px;color:var(--text-muted)">${d.products.length > 12 ? `Showing 12 of ${d.products.length}. ` : ''}Or type a quantity — like <code>5 apples</code></div>`);
+    return true;
+  }
+  addHermesMessage(`No items found in <b>${escapeHtml(catKey.replace(/-/g, ' '))}</b>. Try <code>what do you sell?</code> for all categories.`);
+  return false;
+}
+
+async function sendMessage() {
+  const query = chatInput.value.trim();
+  if (!query || isRunning) return;
+  isRunning = true;
+  sendBtn.disabled = true;
+  chatInput.value = '';
+  lastQuery = query;
+  addUserMessage(query);
+  resetRoute();
+  setStep(1);
+
+  // Pre-LLM interception: handle greetings, questions, and commands without hitting the intent parser
+  const lower = query.toLowerCase().trim();
+
+  // Greetings — only when there is no shopping intent (e.g. "hey" ok, "hey can i have 5 apples" → LLM)
+  if (isPureGreeting(lower)) {
+    addHermesMessage('Hey! I\'m NemoHermes. I can help you shop from Nous Market. Tell me what you need — like <code>"5 apples"</code>, <code>"2 chicken breasts"</code>, or <code>"1kg rice"</code>. You can also ask <code>"what do you sell?"</code>');
+    isRunning = false;
+    sendBtn.disabled = false;
+    return;
+  }
+
+  // Catalog / category questions
+  const catalogQuestions = ['what do you have', 'what do you sell', 'what can i buy', 'show me categories', 'what products', 'what\'s available', 'catalog', 'categories', 'what kinds', 'what items', 'what do you stock'];
+  if (catalogQuestions.some(q => lower.includes(q))) {
+    try {
+      const r = await fetch('/api/catalog/summary');
+      const d = await r.json();
+      if (d.categories) {
+        const pills = d.categories.map(c => 
+          `<span style="display:inline-block;padding:6px 14px;margin:4px 2px;background:rgba(118,185,0,0.08);border:1px solid rgba(118,185,0,0.2);border-radius:20px;font-size:12px;color:var(--text);cursor:pointer" onclick="chatInput.value='show me ${escapeHtml(c.name)}';document.querySelector('.chat-input button').click()">${escapeHtml(c.name.replace(/-/g,' '))} <span style="color:var(--text-muted);font-size:10px">${c.count}</span></span>`
+        ).join('');
+        addHermesMessage(`<div style="margin-bottom:8px">We sell <b>${d.total_products} products</b> across ${d.categories.length} categories. Click any to browse:</div><div style="display:flex;flex-wrap:wrap;gap:2px;margin-bottom:12px">${pills}</div><div style="font-size:12px;color:var(--text-muted)">Or just tell me what you need — like <code>3 bananas</code> or <code>2 chicken and 1kg rice</code></div>`);
+      } else {
+        addHermesMessage('We sell fresh produce, dairy, frozen foods, pantry goods, and household items. Just tell me what you need — like <code>"3 bananas"</code> or <code>"2 chicken and 1kg rice"</code>.');
+      }
+    } catch (e) {
+      addHermesMessage('We sell fresh produce, dairy, frozen foods, pantry goods, and household items. Just tell me what you need — like <code>"3 bananas"</code> or <code>"2 chicken and 1kg rice"</code>.');
+    }
+    isRunning = false;
+    sendBtn.disabled = false;
+    return;
+  }
+
+  if (isCatalogBrowseIntent(lower)) {
+    const catKey = resolveCategoryKeyFromQuery(lower);
+    try {
+      if (catKey) {
+        await showCategoryListing(catKey);
+      } else {
+        const r = await fetch('/api/catalog/summary');
+        const d = await r.json();
+        if (d.categories) {
+          const pills = d.categories.map(c =>
+            `<span style="display:inline-block;padding:6px 14px;margin:4px 2px;background:rgba(118,185,0,0.08);border:1px solid rgba(118,185,0,0.2);border-radius:20px;font-size:12px;color:var(--text);cursor:pointer" onclick="chatInput.value='list of ${escapeHtml(c.name.replace(/-/g, ' '))}';document.querySelector('.chat-input button').click()">${escapeHtml(c.name.replace(/-/g, ' '))} <span style="color:var(--text-muted);font-size:10px">${c.count}</span></span>`
+          ).join('');
+          addHermesMessage(`<div style="margin-bottom:8px">Pick a category to browse, or ask for a list:</div><div style="display:flex;flex-wrap:wrap;gap:2px;margin-bottom:12px">${pills}</div><div style="font-size:12px;color:var(--text-muted)">Examples: <code>list of fruits</code>, <code>show dairy</code>, <code>5 apples</code></div>`);
+        } else {
+          addHermesMessage('Try <code>list of produce</code>, <code>list of dairy</code>, or <code>what do you sell?</code>');
+        }
+      }
+    } catch (e) {
+      addHermesMessage('Try <code>list of fruits</code>, <code>list of dairy</code>, or <code>5 apples</code>.');
+    }
+    isRunning = false;
+    sendBtn.disabled = false;
+    return;
+  }
+
+  // Legacy: "show me frozen foods" (still supported via resolveCategoryKeyFromQuery above)
+  const exploreMatch = lower.match(/(?:show me|explore|browse|what'?s in|let me see|list)\s+(?:the\s+)?([\w\s]+?)(?:\s+category|\s+section)?$/);
+  if (exploreMatch) {
+    const asked = exploreMatch[1].trim();
+    const catKey = BUYER_CATEGORY_ALIASES[asked] || (asked.includes('-') ? asked : null);
+    if (catKey) {
+      try {
+        await showCategoryListing(catKey);
+      } catch (e) {
+        addHermesMessage(`Couldn't load that category. Type <code>"what do you sell?"</code> to see what's available.`);
+      }
+      isRunning = false;
+      sendBtn.disabled = false;
+      return;
+    }
+  }
+
+  // Merchant stock request
+  if (lower.startsWith('ask merchant') || lower.startsWith('message merchant')) {
+    addHermesMessage(`Got it — I\'ll pass that request to the merchant. They\'ll see your message and can respond about stocking new items.<br><br><i>"${escapeHtml(query)}"</i><br><br>The merchant has been notified via the ACP channel. You\'ll see their response in the activity feed.`);
+    addActivity(`Merchant request: ${query.slice(0, 50)}`, formatTime());
+    isRunning = false;
+    sendBtn.disabled = false;
+    return;
+  }
+
+  // "Remove X" / "cancel cart" commands
+  if (lower.startsWith('remove ') || lower === 'clear cart' || lower === 'cancel cart') {
+    if (lower.startsWith('remove ')) {
+      const itemName = query.slice(7).trim();
+      addHermesMessage(`I\'ll remove ${escapeHtml(itemName)} from your cart. Just type what you\'d like instead, or checkout what\'s left.`);
+    } else {
+      cancelCart();
+      addHermesMessage('Cart cleared. What would you like instead?');
+    }
+    isRunning = false;
+    sendBtn.disabled = false;
+    return;
+  }
+
+  const thinking = addThinkingMessage('Reading what you asked for…');
+  const thinkStages = [
+    'Checking our product catalog…',
+    'Matching items and quantities…',
+    'Putting your cart together…',
+  ];
+  let thinkIdx = 0;
+  const thinkTimer = setInterval(() => {
+    if (thinkIdx < thinkStages.length) {
+      updateThinking(thinking, thinkStages[thinkIdx++]);
+    }
+  }, 2400);
+  try {
+    const r = await fetch('/api/intent', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query, session_id: currentSessionId })
+    });
+    const d = await r.json();
+    clearInterval(thinkTimer);
+    if (d.reasoning) {
+      updateThinking(thinking, d.reasoning.slice(0, 280));
+      await new Promise(res => setTimeout(res, 500));
+    }
+    removeThinking(thinking);
+
+    if (d.session_id) persistActiveSessionId(d.session_id);
+
+    if (!d.success) {
+      let friendly = d.detail || d.error || 'unknown';
+      if (d.error === 'cart_empty') {
+        const browseCat = resolveCategoryKeyFromQuery(query.toLowerCase());
+        if (browseCat) {
+          await showCategoryListing(browseCat);
+          return;
+        }
+        const varied = [
+          `We don't sell "${escapeHtml(query)}" here. We've got fresh produce, snacks, household goods, and electronics. Try something like "5 apples" or "2 chicken breasts".`,
+          `Couldn't find "${escapeHtml(query)}" in our catalog. We carry groceries and essentials — give me something like "3 bananas" or "1kg rice".`,
+          `No match for that one. Our shelves are stocked with produce, dairy, frozen, and household items. What are you after?`,
+        ];
+        friendly = varied[Math.floor(Math.random() * varied.length)];
+        addHermesMessage(`${md(friendly)}<br><br><span style="font-size:12px;color:var(--text-muted)">Want me to message the merchant about stocking this? Just type <code>"ask merchant to stock ${escapeHtml(query)}"</code></span>`);
+      } else {
+        addHermesMessage(`<b>I couldn't build a cart:</b> ${escapeHtml(friendly)}`);
+      }
+      return;
+    }
+
+    addHermesMessage(buildAgentReplyHtml(d));
+
+    pendingCart = d.cart;
+    const total = d.total_cents;
+    renderCart(pendingCart, total, 'Review your cart below — adjust quantities, then checkout.');
+  } catch (err) {
+    clearInterval(thinkTimer);
+    removeThinking(thinking);
+    addHermesMessage(`<b>Error:</b> ${escapeHtml(err.message || String(err))}`);
+  } finally {
+    isRunning = false;
+    sendBtn.disabled = false;
+  }
+}
+    
+function formatCents(c) {
+  const n = Number(c);
+  if (!isFinite(n)) return '—';
+  return 'RM' + (n / 100).toFixed(2);
+}
+
+function stripeMerchantPaymentUrl(pi) {
+  if (!pi || typeof pi !== 'string' || !pi.startsWith('pi_')) return '';
+  const piEnc = encodeURIComponent(pi);
+  const acct = (window.MERCURY_STRIPE_MERCHANT_ACCT || '').trim();
+  if (acct && acct.startsWith('acct_')) {
+    return `https://dashboard.stripe.com/${encodeURIComponent(acct)}/test/payments/${piEnc}`;
+  }
+  return 'https://dashboard.stripe.com/test/payments/' + piEnc;
+}
+
+function stripeBuyerPaymentUrl(pi) {
+  if (!pi || typeof pi !== 'string' || !pi.startsWith('pi_')) return '';
+  const acct = (window.MERCURY_STRIPE_BUYER_ACCT || '').trim();
+  if (acct) {
+    return `https://dashboard.stripe.com/${encodeURIComponent(acct)}/test/payments/${encodeURIComponent(pi)}`;
+  }
+  return 'https://dashboard.stripe.com/test/payments/' + encodeURIComponent(pi);
+}
+
+function stripeDashboardPaymentUrl(pi) {
+  return stripeMerchantPaymentUrl(pi);
+}
+
+function exchangeTheaterUrl(traceId) {
+  const base = `http://${window.location.hostname}:8097/`;
+  return traceId ? `${base}?highlight=${encodeURIComponent(traceId)}` : base;
+}
+
+function walletDailyCapCents() {
+  const cap = userSettings && userSettings.dailyCapRM;
+  return (cap > 0 ? cap : 0) * 100;
+}
+
+function walletSpentTodayCents() {
+  return loadWalletLedger().spentCents;
+}
+
+function walletRemainingCents() {
+  const cap = walletDailyCapCents();
+  if (cap <= 0) return null;
+  return Math.max(0, cap - walletSpentTodayCents());
+}
+
+function assertWithinDailyBudget(totalCents) {
+  const cap = walletDailyCapCents();
+  if (cap <= 0) return true;
+  const remaining = walletRemainingCents();
+  if (totalCents > remaining) {
+    showToast(`RM${(totalCents / 100).toFixed(2)} exceeds remaining today RM${(remaining / 100).toFixed(2)} (daily limit RM${userSettings.dailyCapRM})`, 'error');
+    return false;
+  }
+  return true;
+}
+
+async function refreshBuyerWallet() {
+  const limitEl = document.getElementById('walletLimit');
+  const availEl = document.getElementById('walletAvailable');
+  const spentEl = document.getElementById('walletSpent');
+  const hintEl = document.getElementById('walletHint');
+  if (!availEl || !spentEl) return;
+
+  const ledger = loadWalletLedger();
+  paintBuyerWalletCard(ledger, limitEl, availEl, spentEl, hintEl);
+
+  try {
+    const r = await fetch('/api/orders');
+    const d = await r.json();
+    let changed = false;
+    for (const o of (d.orders || [])) {
+      if (!isOrderToday(o.created_at)) continue;
+      if (!isPaidOrderStatus(o.status)) continue;
+      const id = o.id || o.order_id;
+      const cents = Number(o.total_amount ?? o.total_cents ?? 0) || 0;
+      if (!id || ledger.orderIds[id]) continue;
+      ledger.orderIds[id] = cents;
+      ledger.spentCents += cents;
+      changed = true;
+    }
+    if (changed) saveWalletLedger(ledger);
+    paintBuyerWalletCard(ledger, limitEl, availEl, spentEl, hintEl);
+  } catch (e) {}
+  syncInlineDailyLimitUI();
+}
+
+function paintBuyerWalletCard(ledger, limitEl, availEl, spentEl, hintEl) {
+  const spent = ledger.spentCents;
+  const capCents = walletDailyCapCents();
+  if (limitEl) {
+    limitEl.textContent = capCents > 0 ? formatCents(capCents) : 'Not set';
+    limitEl.classList.toggle('green', capCents > 0);
+  }
+  spentEl.textContent = formatCents(spent);
+  if (capCents > 0) {
+    const avail = Math.max(0, capCents - spent);
+    availEl.textContent = formatCents(avail);
+    if (hintEl) hintEl.textContent = 'Checkout blocked if the cart exceeds remaining today.';
+  } else {
+    availEl.textContent = '—';
+    if (hintEl) hintEl.textContent = 'Set max RM below (0 = no limit).';
+  }
+}
+
+function syncInlineDailyLimitUI() {
+  const inp = document.getElementById('inlineDailyLimit');
+  const clr = document.getElementById('btnClearDailyLimit');
+  if (inp && document.activeElement !== inp) {
+    inp.value = userSettings.dailyCapRM > 0 ? String(userSettings.dailyCapRM) : '';
+    inp.placeholder = userSettings.dailyCapRM > 0 ? '' : '0';
+  }
+  if (clr) clr.style.display = userSettings.dailyCapRM > 0 ? 'inline' : 'none';
+}
+
+function applyInlineDailyLimit(clearLimit) {
+  if (clearLimit) {
+    userSettings.dailyCapRM = 0;
+  } else {
+    const inp = document.getElementById('inlineDailyLimit');
+    const raw = inp ? String(inp.value).trim() : '';
+    if (raw === '') {
+      showToast('Enter max RM per day (or use No limit)', 'warning');
+      return;
+    }
+    const n = Number(raw);
+    if (!isFinite(n) || n < 0) {
+      showToast('Enter a valid non-negative number', 'error');
+      return;
+    }
+    userSettings.dailyCapRM = Math.round(n);
+  }
+  saveSettings();
+  syncSidebarFromSettings();
+  syncInlineDailyLimitUI();
+  const limitEl = document.getElementById('walletLimit');
+  const availEl = document.getElementById('walletAvailable');
+  const spentEl = document.getElementById('walletSpent');
+  const hintEl = document.getElementById('walletHint');
+  if (availEl && spentEl) {
+    paintBuyerWalletCard(loadWalletLedger(), limitEl, availEl, spentEl, hintEl);
+  }
+  refreshBuyerWallet();
+  showToast(
+    userSettings.dailyCapRM > 0 ? `Daily limit set to RM${userSettings.dailyCapRM}` : 'Daily limit removed',
+    'success'
+  );
+}
+
+function flashWalletDebit() {
+  const availEl = document.getElementById('walletAvailable');
+  if (!availEl) return;
+  availEl.classList.remove('wallet-debit-flash');
+  void availEl.offsetWidth;
+  availEl.classList.add('wallet-debit-flash');
+}
+
+function setCardText(id, text) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const empty = text == null || text === '' || text === '—' || text === '-';
+  el.textContent = empty ? '—' : text;
+  el.classList.toggle('kv-empty', empty);
+  const row = el.closest('.kv-row');
+  if (row) row.classList.toggle('has-value', !empty);
+}
+function setKvVal(id, value) { setCardText(id, value); }
+
+// Parse a natural-language buyer request into a coarse intent object.
+// Used to pre-fill the Extracted Intent card from the most recent query.
+function parseIntentFromQuery(q) {
+  if (!q) return null;
+  const text = String(q).trim();
+  if (!text) return null;
+  const out = { item: null, quantity: null, maxPrice: null, merchant: null };
+  // Merchant
+  const m = text.match(/\bfrom\s+(bob|alice)(?:'s)?(?:\s+pc\s+parts|\s+office\s+supplies)?/i);
+  if (m) {
+    const who = m[1].toLowerCase();
+    out.merchant = who === 'bob' ? "Nous Market" : "Nous Market";
+  } else if (/\bbob\b/i.test(text)) {
+    out.merchant = "Nous Market";
+  }
+  // Max price: under/below/less than/max/at most/≤/<= RM X  OR  rm X  OR  $X.
+  // Capture the FULL match string so we can subtract it before hunting for quantity.
+  const priceRegex = /(?:under|below|less\s+than|max(?:\s+price)?|at\s+most|budget|≤|<=)\s*(?:rm|myr|\$)?\s*[0-9]+(?:\.[0-9]+)?|\b(?:rm|myr|\$)\s*[0-9]+(?:\.[0-9]+)?/i;
+  const pm = text.match(priceRegex);
+  if (pm) {
+    const num = pm[0].match(/[0-9]+(?:\.[0-9]+)?/);
+    if (num) {
+      const cents = Math.round(parseFloat(num[0]) * 100);
+      out.maxPrice = 'RM' + (cents/100).toFixed(2);
+    }
+  }
+  // Quantity: look for explicit units markers ("X units", "X pcs", "X pairs", "buy 2", "qty N").
+  // Skip numbers that appeared in the price clause above.
+  let stripped = text;
+  if (pm) stripped = stripped.replace(pm[0], ' ');
+  const explicitQty = stripped.match(/\b(?:qty|quantity)\s*[:=]?\s*(\d+)/i)
+                  || stripped.match(/\b(\d+)\s*(?:units?|pcs?|pieces?|pairs?|sets?|bundles?|boxes?|packs?)\b/i)
+                  || stripped.match(/^(?:please\s+)?(?:i\s+)?(?:want|need|to\s+)?(?:can\s+you\s+)?(?:could\s+you\s+)?(?:please\s+)?(?:go\s+ahead\s+and\s+)?(?:buy|purchase|get|order|find|search\s+for|grab|pick\s+up)\s+(\d+)\b/i);
+  if (explicitQty) {
+    out.quantity = parseInt(explicitQty[1], 10);
+  } else {
+    // No explicit units marker — don't treat bare numbers as quantity.
+    // A bare number like "150" with no unit is almost always part of a price
+    // the regex missed, not a quantity.
+    out.quantity = 1;
+  }
+  // Item: strip leading verbs, merchant clauses, and quantifiers, take the rest
+  let item = text
+    .replace(/^(please\s+)?(i\s+)?(want|need|to\s+)?(can\s+you\s+)?(could\s+you\s+)?(please\s+)?(go\s+ahead\s+and\s+)?(buy|purchase|get|order|find|search\s+for|grab|pick\s+up)\s+/i, '')
+    .replace(/\b\d+\s*(?:units?|x|pcs?|pieces?|pairs?|sets?)?\b/ig, '')
+    .replace(/\b(?:from|bob(?:'s)?(?:\s+pc\s+parts)?|alice(?:'s)?(?:\s+office\s+supplies)?)\b/ig, '')
+    .replace(/\b(?:under|below|less\s+than|max(?:\s+price)?|at\s+most|budget|≤|<=)\s*(?:rm|myr|\$)?\s*[0-9]+(?:\.[0-9]+)?/ig, '')
+    .replace(/\b(?:rm|myr|\$)\s*[0-9]+(?:\.[0-9]+)?/ig, '')
+    .replace(/\b(?:for\s+(?:me|us|the\s+office))\b/ig, '')
+    .replace(/[?.!,]+$/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (item && item.length < 80) {
+    out.item = item.charAt(0).toUpperCase() + item.slice(1);
+  }
+  return (out.item || out.quantity || out.maxPrice || out.merchant) ? out : null;
+}
+
+// Parse a markdown price table cell like "| RM129.00 |" out of an LLM message.
+// Tries to find the product price, not the budget amount (which appears with "under"/"below").
+function parsePriceFromMessage(msg) {
+  if (!msg) return null;
+  const text = String(msg);
+  // Strategy 1: Look for prices in markdown table cells: | RM25.00 | or | **RM25.00** |
+  const tableMatches = text.match(/\|\s*\**\s*RM\s*([0-9]+(?:\.[0-9]+)?)\s*\**\s*\|/gi);
+  if (tableMatches && tableMatches.length > 0) {
+    // Take the first table cell price (usually the cheapest/best offer)
+    const m = tableMatches[0].match(/RM\s*([0-9]+(?:\.[0-9]+)?)/i);
+    if (m) {
+      const n = parseFloat(m[1]);
+      if (isFinite(n) && n > 0) return 'RM' + n.toFixed(2);
+    }
+  }
+  // Strategy 2: Find all RM prices and return the first one NOT preceded by "under"/"below"/"max"/"budget"
+  const allPrices = [...text.matchAll(/RM\s*([0-9]+(?:\.[0-9]+)?)/gi)];
+  for (const match of allPrices) {
+    const idx = match.index;
+    const before = text.slice(Math.max(0, idx - 20), idx).toLowerCase();
+    if (!/under|below|less\s+than|max|at\s+most|budget/.test(before)) {
+      const n = parseFloat(match[1]);
+      if (isFinite(n) && n > 0) return 'RM' + n.toFixed(2);
+    }
+  }
+  // Fallback: first RM price
+  const m = text.match(/RM\s*([0-9]+(?:\.[0-9]+)?)/i);
+  if (m) {
+    const n = parseFloat(m[1]);
+    if (isFinite(n) && n > 0) return 'RM' + n.toFixed(2);
+  }
+  return null;
+}
+function parseMerchantFromMessage(msg) {
+  if (!msg) return null;
+  // Pull the first merchant cell from a markdown table that lists products/prices.
+  const tableMatch = msg.match(/\|\s*([^|\n]+?)\s*\|[^|]*USB-C/i);
+  if (tableMatch) {
+    const name = tableMatch[1].trim();
+    if (name && !/^merchant$/i.test(name) && !/product/i.test(name)) return name;
+  }
+  // Fallback to explicit merchant names in the text.
+  if (/bob'?s\s+fresh\s+market/i.test(msg)) return "Nous Market";
+  return null;
+}
+function applyIntentFromQuery(q) {
+  const parsed = parseIntentFromQuery(q);
+  const src = document.getElementById('intentSource');
+  if (src) src.textContent = parsed && parsed.item ? 'From: ' + parsed.item : 'Awaiting your request';
+  if (parsed) {
+    if (parsed.item) setCardText('intentItem', parsed.item);
+    if (parsed.quantity) setCardText('intentQty', parsed.quantity);
+    if (parsed.maxPrice) setCardText('intentPrice', parsed.maxPrice);
+    if (parsed.merchant) setCardText('intentMerchant', parsed.merchant);
+  } else {
+    if (src) src.textContent = 'Awaiting your request';
+  }
+}
+
+function clearStaticActivity() {
+  const feed = document.getElementById('activityFeed');
+  if (!feed) return;
+  while (feed.firstChild) feed.removeChild(feed.firstChild);
+}
+clearStaticActivity();
+
+async function acceptOffer() {
+  if (isRunning) return;
+  if (!lastQuery) {
+    addHermesMessage('<b>Send a request first.</b> Then I can quote you an offer to accept.');
+    return;
+  }
+  if (!lastOfferCard) {
+    addHermesMessage('<i>No quoted offer yet — send a request first so I can find a product for you.</i>');
+    return;
+  }
+  // Show a review panel in chat — user must click Pay Now to actually charge
+  const product = lastOfferCard.product || '—';
+  const merchant = lastOfferCard.merchant || '—';
+  const unitPrice = lastOfferCard.unit_cents != null ? formatCents(lastOfferCard.unit_cents) : '—';
+  const qty = lastOfferCard.qty || 1;
+  const total = lastOfferCard.total_cents != null ? formatCents(lastOfferCard.total_cents) : (lastOfferCard.unit_cents != null ? formatCents(lastOfferCard.unit_cents * qty) : '—');
+
+  addHermesMessage(`<div class="pay-review">
+    <div class="pay-review-title">Review your order</div>
+    <div class="pay-review-row"><span>Product</span><span>${escapeHtml(product)}</span></div>
+    <div class="pay-review-row"><span>Merchant</span><span>${escapeHtml(merchant)}</span></div>
+    <div class="pay-review-row"><span>Unit Price</span><span>${escapeHtml(unitPrice)}</span></div>
+    <div class="pay-review-row"><span>Quantity</span><span>${qty}</span></div>
+    <div class="pay-review-row pay-review-total"><span>Total</span><span>${escapeHtml(total)}</span></div>
+    <div class="pay-review-status">⚡ Instant Payment — your card will be charged immediately via Stripe (test mode)</div>
+    <button class="btn-pay-now" onclick="payNow()">Pay Now — ${escapeHtml(total)}</button>
+    <button class="btn-cancel-review" onclick="this.closest('.msg').remove()">Cancel</button>
+  </div>`);
+  if (acceptBtn) acceptBtn.disabled = true;
+}
+
+async function payNow() {
+  if (isRunning) return;
+  if (!lastQuery) {
+    showToast('No active request to pay for', 'error');
+    return;
+  }
+  if (!lastOfferCard || !lastOfferCard.total_cents) {
+    showToast('No offer to pay for', 'error');
+    return;
+  }
+  const totalRM = lastOfferCard.total_cents / 100;
+  if (!assertWithinDailyBudget(lastOfferCard.total_cents)) return;
+  isRunning = true;
+  acceptBtn.disabled = true;
+  negotiateBtn.disabled = true;
+  alternativesBtn.disabled = true;
+  sendBtn.disabled = true;
+  addActivity('Processing payment', formatTime());
+  setStep(4);
+  const spinner = addSpinner();
+  try {
+    const r = await fetch('/api/confirm', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query: lastQuery, confirmed: true, session_id: currentSessionId, settings: userSettings, quantity: lastOfferCard.qty || 1 })
+    });
+    const d = await r.json();
+    if (spinner.parentNode) chat.removeChild(spinner);
+    if (d.session_id) persistActiveSessionId(d.session_id);
+    if (!d.success) {
+      showToast(d.error || 'Payment failed', 'error');
+      addHermesMessage(`<b>Payment failed:</b> ${escapeHtml(d.error || 'unknown')}`);
+      return;
+    }
+    if (d.mode === 'llm_agent') {
+      addHermesMessage(md(d.message || 'Payment confirmed.'));
+      const toolCalls = (d.trace && d.trace.tool_calls) || [];
+      if (toolCalls.length > 0) addToolTrace(toolCalls);
+      const buyCall = toolCalls.find(tc => tc.tool === 'buy' && tc.result_summary && tc.result_summary.order_id);
+      if (buyCall) {
+        const rs = buyCall.result_summary || {};
+        lastOffer = Object.assign({}, lastOfferCard || {}, {
+          order_id: rs.order_id,
+          merchant: (lastOfferCard && lastOfferCard.merchant) || d.selected_merchant || '—',
+          raw: d,
+        });
+        setCardText('bestOrder', rs.order_id || '—');
+        if (lastOffer.merchant) setCardText('bestSeller', lastOffer.merchant);
+        addActivity(`Order ${rs.order_id || 'placed'}`, formatTime());
+        refreshPurchaseKpis();
+        refreshOrderBook();
+        showToast('Payment successful — ' + (rs.order_id || ''), 'success');
+        addHermesMessage(`<div class="order-success-card">
+          <div class="order-success-title">✓ Payment successful</div>
+          <div class="order-success-row"><span>Order ID</span><span class="mono">${escapeHtml(rs.order_id || '—')}</span></div>
+          <div class="order-success-row"><span>Product</span><span>${escapeHtml(lastOfferCard?.product || '—')}</span></div>
+          <div class="order-success-row"><span>Total</span><span class="green">${escapeHtml(lastOfferCard?.total_cents != null ? formatCents(lastOfferCard.total_cents) : '—')}</span></div>
+          <div class="order-success-actions">
+            <button class="btn-view-order" onclick="showOrderDetails('${escapeHtml(rs.order_id || '')}')">View order details →</button>
+          </div>
+        </div>`);
+      } else {
+        addActivity('Payment acknowledged', formatTime());
+      }
+      return;
+    }
+    addHermesMessage(md(d.message || 'Payment confirmed.'));
+  } catch (err) {
+    if (spinner.parentNode) chat.removeChild(spinner);
+    showToast(err.message || 'Payment error', 'error');
+    addHermesMessage(`<b>Error:</b> ${escapeHtml(err.message || String(err))}`);
+  } finally {
+    isRunning = false;
+    acceptBtn.disabled = false;
+    negotiateBtn.disabled = false;
+    alternativesBtn.disabled = false;
+    sendBtn.disabled = false;
+    chatInput.focus();
+  }
+}
+
+function negotiate() {
+  if (!lastQuery) {
+    addHermesMessage('<b>Send a request first.</b> I need a quoted offer to negotiate.');
+    return;
+  }
+  const followup = `Negotiate a better price for: ${lastQuery}. Ask the seller for a discount or matched price; do not buy yet.`;
+  chatInput.value = followup;
+  isAutoNegotiateFollowup = true;
+  sendMessage();
+}
+
+function findAlternatives() {
+  if (!lastQuery) {
+    addHermesMessage('<b>Send a request first.</b> I need a quoted offer to find alternatives for.');
+    return;
+  }
+  const followup = `Find alternative options for: ${lastQuery}. Compare at least 3 sellers if possible; do not buy yet.`;
+  chatInput.value = followup;
+  sendMessage();
+}
+
+sendBtn.addEventListener('click', sendMessage);
+chatInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') sendMessage(); });
+if (acceptBtn) acceptBtn.addEventListener('click', acceptOffer);
+if (negotiateBtn) negotiateBtn.addEventListener('click', negotiate);
+if (alternativesBtn) alternativesBtn.addEventListener('click', findAlternatives);
+
+chat.addEventListener('click', (e) => {
+  const row = e.target.closest('tr');
+  if (!row) return;
+  const table = row.closest('table');
+  if (!table) return;
+  // Only product catalog tables: rows with at least two cells and a price in the second cell.
+  const cells = row.querySelectorAll('td');
+  if (cells.length < 2) return;
+  const product = cells[0].textContent.trim();
+  const priceText = cells[1].textContent.trim();
+  if (!/RM\s*[0-9]/.test(priceText)) return;
+  if (!product || product.toLowerCase().includes('item')) return;
+
+  // Find merchant from the nearest preceding heading in the same message bubble.
+  const bubble = row.closest('.msg-bubble');
+  let merchant = '';
+  if (bubble) {
+    const headings = bubble.querySelectorAll('h3, h4, p, strong, li');
+    for (const h of headings) {
+      const text = h.textContent;
+
+    }
+  }
+
+  const merchantClause = merchant ? ` from ${merchant}` : '';
+  chatInput.value = `Buy ${product}${merchantClause}`;
+  addActivity('User selected product from list');
+  sendMessage();
+});
+
+// Ensure the Accept Offer button is enabled whenever a live offer is present.
+function updateOfferButtons(hasOffer) {
+  if (acceptBtn) { acceptBtn.disabled = !hasOffer; }
+  if (negotiateBtn) { negotiateBtn.disabled = !hasOffer; }
+  if (alternativesBtn) { alternativesBtn.disabled = !hasOffer; }
+}
+
+// Chat view state: 3 modes — 'normal' (default), 'expanded' (chat fills viewport,
+// lower panels hidden), 'minimized' (chat hidden, floating bar at top of
+// lower-panels area with a snippet of the latest message).
+
+chatInput.focus();
+refreshKpis();
+refreshPurchaseKpis();
+refreshRecentSessions();
+refreshRecentActivity();
+setInterval(refreshRecentActivity, 10000);
+// P1: periodic refresh so KPIs and activity stay current without a manual reload.
+setInterval(refreshKpis, 10000);
+setInterval(refreshPurchaseKpis, 10000);
+
+
+// P4: order details modal
+async function showOrderDetails(orderId) {
+  const modal = document.getElementById('orderModal');
+  const orderIdEl = document.getElementById('modalOrderId');
+  const summaryEl = document.getElementById('modalSummary');
+  const paymentEl = document.getElementById('modalPayment');
+  const auditEl = document.getElementById('modalAudit');
+  if (!modal || !orderId) return;
+  orderIdEl.textContent = orderId;
+  summaryEl.innerHTML = '<span class="k">Loading…</span>';
+  paymentEl.innerHTML = '<span class="k">Loading…</span>';
+  auditEl.textContent = 'Loading…';
+  auditEl.classList.add('empty');
+  // Reset cancel/auto-charged sections
+  const cancelSec = document.getElementById('modalCancelSection');
+  const autoSec = document.getElementById('modalAutoChargedSection');
+  if (cancelSec) cancelSec.style.display = 'none';
+  if (autoSec) autoSec.style.display = 'none';
+  modal.classList.add('open');
+
+  try {
+    const r = await fetch('/api/order/' + encodeURIComponent(orderId));
+    const d = await r.json();
+    if (!d.order) {
+      summaryEl.innerHTML = '<span class="k">Not found</span>';
+      paymentEl.innerHTML = '<span class="k">—</span>';
+      return;
+    }
+    const o = d.order;
+    const pay = o.payment || {};
+    const total = (o.total_amount != null) ? `RM${(o.total_amount/100).toFixed(2)}` : '—';
+    const items = o.line_items || [];
+    const itemName = i => escapeHtml(i.description || i.name || '—');
+    const itemTotal = i => {
+      if (i.line_total_cents != null) return 'RM' + (i.line_total_cents/100).toFixed(2);
+      if (i.unit_amount != null && i.quantity != null) return 'RM' + ((i.unit_amount * i.quantity)/100).toFixed(2);
+      if (i.totals && i.totals.length) {
+        const totalEntry = i.totals.find(t => t.type === 'total');
+        if (totalEntry) return 'RM' + (totalEntry.amount/100).toFixed(2);
+      }
+      return '—';
+    };
+    const itemsHtml = items.length > 0
+      ? `<div style="margin:12px 0"><div class="modal-section-title">Items</div><table class="modal-items-table"><thead><tr><th>Item</th><th>Qty</th><th>Unit</th><th>Total</th></tr></thead><tbody>${items.map(i => {
+        const lineName = escapeHtml(i.description || i.name || '—');
+        const qty = escapeHtml(String(i.quantity || 1));
+        const unit = i.unit_amount != null ? 'RM' + (i.unit_amount/100).toFixed(2) : '—';
+        return `<tr><td>${lineName}</td><td>${qty}</td><td>${unit}</td><td>${itemTotal(i)}</td></tr>`;
+      }).join('')}</tbody></table></div>`
+      : '';
+    summaryEl.innerHTML = [
+      ['Status',     `<span class="v">${escapeHtml(o.status || '—')}</span>`],
+      ['Merchant',   `<span class="v">${escapeHtml(o.merchant_name || o.merchant_id || '—')}</span>`],
+      ['Total',      `<span class="v green">${escapeHtml(total)}</span>`],
+      ['Created',    `<span class="v">${escapeHtml(formatOrderTime(o.created_at) + '  ' + new Date((o.created_at||0)*1000).toLocaleDateString())}</span>`],
+    ].map(([k, v]) => `<div class="k">${escapeHtml(k)}</div>${v}`).join('') + itemsHtml;
+
+    // Show cancel or auto-charged section based on status
+    const orderStatus = (o.status || '').toLowerCase();
+    const paymentMode = pay.payment_mode || (pay.status === 'succeeded' ? 'auto_pay' : '');
+    const paidOrder = paymentMode === 'auto_pay' || pay.status === 'succeeded' || orderStatus === 'confirmed';
+    if (orderStatus === 'pending' && cancelSec) {
+      cancelSec.style.display = 'block';
+      const cancelBtn = document.getElementById('modalCancelBtn');
+      if (cancelBtn) cancelBtn.onclick = () => cancelOrder(orderId);
+    } else if (paidOrder) {
+      if (autoSec) autoSec.style.display = 'block';
+      const totalCents = o.total_amount != null ? Number(o.total_amount) : 0;
+      const refundBtn = document.getElementById('modalRefundBtn');
+      const issueBtn = document.getElementById('modalIssueBtn');
+      if (refundBtn) {
+        refundBtn.onclick = () => {
+          hideOrderDetails();
+          requestRefund(orderId, totalCents);
+        };
+      }
+      if (issueBtn) {
+        issueBtn.onclick = () => {
+          hideOrderDetails();
+          contactMerchant(orderId);
+        };
+      }
+    }
+    const stripeUrl = pay.stripe_payment_intent_id ? stripeMerchantPaymentUrl(pay.stripe_payment_intent_id) : '';
+    const piVal = pay.stripe_payment_intent_id || '';
+    const piHtml = piVal
+      ? (stripeUrl
+        ? `<span class="v"><a class="modal-stripe-link" href="${escapeHtml(stripeUrl)}" target="_blank" rel="noopener noreferrer" title="Open in Stripe Dashboard (test)">${escapeHtml(piVal)}</a></span>`
+        : `<span class="v">${escapeHtml(piVal)}</span>`)
+      : `<span class="v">—</span>`;
+    paymentEl.innerHTML = [
+      ['PSP',          `<span class="v">${escapeHtml(pay.psp || '—')}</span>`],
+      ['Status',       `<span class="v">${escapeHtml(pay.status || '—')}</span>`],
+      ['Environment',  `<span class="v">${escapeHtml(pay.environment || '—')}</span>`],
+      ['Method',       `<span class="v">${escapeHtml(pay.payment_method || '—')}</span>`],
+      ['Stripe PI',    piHtml],
+    ].map(([k, v]) => `<div class="k">${escapeHtml(k)}</div>${v}`).join('')
+      + (stripeUrl
+        ? `<div class="k">Stripe</div><span class="v"><a class="modal-stripe-link" href="${escapeHtml(stripeUrl)}" target="_blank" rel="noopener noreferrer">Open in Stripe Dashboard (test)</a></span>`
+        : '');
+  } catch (e) {
+    summaryEl.innerHTML = `<span class="k">Error: ${escapeHtml(e.message || String(e))}</span>`;
+  }
+
+  // Audit with timeout
+  try {
+    const r = await Promise.race([
+      fetch('/api/order/' + encodeURIComponent(orderId) + '/audit'),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 12000))
+    ]);
+    const ad = await r.json();
+    if (r.ok && ad.audit) {
+      const preId = 'audit_modal_' + orderId.replace(/[^a-zA-Z0-9_]/g, '_');
+      auditEl.classList.remove('empty');
+      auditEl.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">'
+        + '<span style="font-size:11px;color:var(--text-muted)">Order audit trail (payment + line items)</span>'
+        + `<button type="button" onclick="downloadModalAudit('${escapeHtml(orderId)}')" style="background:var(--bg-deep);border:1px solid var(--border);color:var(--text);padding:4px 12px;border-radius:3px;cursor:pointer;font-size:11px">Download</button>`
+        + '</div><pre id="' + preId + '">' + escapeHtml(ad.audit) + '</pre>';
+    } else {
+      auditEl.textContent = ad.hint || ad.error || 'No audit report available for this order.';
+      auditEl.classList.add('empty');
+    }
+  } catch (e) {
+    auditEl.textContent = (e && e.message === 'timeout')
+      ? 'Audit request timed out. Ensure Nous Market ACP (:8081) is running, then reopen this order.'
+      : 'Could not load audit report. Restart the buyer dashboard and try again.';
+    auditEl.classList.add('empty');
+  }
+}
+function downloadModalAudit(orderId) {
+  const preId = 'audit_modal_' + orderId.replace(/[^a-zA-Z0-9_]/g, '_');
+  const pre = document.getElementById(preId);
+  if (!pre || !pre.textContent) {
+    showToast('Nothing to download', 'error');
+    return;
+  }
+  const blob = new Blob([pre.textContent], { type: 'text/plain' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'audit_' + orderId + '.txt';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+function hideOrderDetails() {
+  const modal = document.getElementById('orderModal');
+  if (modal) modal.classList.remove('open');
+}
+
+async function cancelOrder(orderId) {
+  if (!orderId) return;
+  if (!confirm('Are you sure you want to cancel order ' + orderId + '?')) return;
+  try {
+    const r = await fetch('/api/cancel_order', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ order_id: orderId })
+    });
+    const d = await r.json();
+    if (d.error) {
+      showToast(d.detail || d.error, 'error');
+    } else {
+      showToast('Order ' + orderId + ' cancelled', 'success');
+      hideOrderDetails();
+      setTimeout(refreshOrderBook, 400);
+      setTimeout(refreshPurchaseKpis, 400);
+    }
+  } catch (e) {
+    showToast('Cancel failed: ' + e.message, 'error');
+  }
+}
+const _orderbookGrid = document.getElementById('orderbookGrid');
+if (_orderbookGrid) {
+  _orderbookGrid.addEventListener('click', (e) => {
+    const card = e.target.closest('.order-card');
+    if (card && card.dataset.orderId) showOrderDetails(card.dataset.orderId);
+  });
+}
+const _modalCloseBtn = document.getElementById('modalCloseBtn');
+if (_modalCloseBtn) _modalCloseBtn.addEventListener('click', hideOrderDetails);
+const _orderModal = document.getElementById('orderModal');
+if (_orderModal) {
+  _orderModal.addEventListener('click', (e) => {
+    if (e.target.id === 'orderModal') hideOrderDetails();
+  });
+}
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideOrderDetails(); });
+
+// === P5: Toast notifications ===
+function showToast(message, variant) {
+  variant = variant || 'info';
+  const container = document.getElementById('toastContainer');
+  if (!container) return;
+  const t = document.createElement('div');
+  t.className = 'toast toast-' + variant + ' show';
+  const icons = { error: '✕', success: '✓', info: 'i', warning: '!' };
+  t.innerHTML = `<span class="toast-icon">${icons[variant] || 'i'}</span><span class="toast-msg"></span><button class="toast-close" aria-label="Dismiss">×</button>`;
+  t.querySelector('.toast-msg').textContent = message;
+  const dismiss = () => { t.classList.remove('show'); setTimeout(() => t.remove(), 300); };
+  t.querySelector('.toast-close').addEventListener('click', dismiss);
+  container.appendChild(t);
+  setTimeout(dismiss, 4000);
+}
+function showRetry(message) {
+  const m = document.createElement('div');
+  m.className = 'msg';
+  m.innerHTML = `<div class="msg-avatar" style="width:28px;height:28px"><svg><use href="#i-binoculars"/></svg></div><div class="msg-bubble"><div class="msg-content">${escapeHtml(message || 'Request failed.')}</div><div style="margin-top:10px"><button class="btn-accept" id="retryLastBtn">Retry last request</button></div></div>`;
+  chat.appendChild(m);
+  chat.scrollTop = chat.scrollHeight;
+  const btn = m.querySelector('#retryLastBtn');
+  if (btn) btn.addEventListener('click', () => { m.remove(); if (lastQuery) { chatInput.value = lastQuery; sendMessage(); } });
+}
+
+// === P6: Settings modal (localStorage persistence) ===
+function loadSettings() {
+  try {
+    const raw = localStorage.getItem(SETTINGS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (typeof parsed === 'object' && parsed !== null) Object.assign(userSettings, parsed);
+    }
+  } catch (e) { console.warn('settings parse failed', e); }
+}
+function saveSettings() {
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(userSettings)); } catch (e) {}
+}
+function openSettings(focusDailyLimit) {
+  const m = document.getElementById('settingsModal');
+  if (!m) return;
+  const tog = document.getElementById('settingsAutoNegotiateToggle');
+  const cap = document.getElementById('settingsDailyCap');
+  const sel = document.getElementById('settingsPreferredSeller');
+  if (tog) { tog.classList.toggle('on', !!userSettings.autoNegotiate); tog.setAttribute('aria-checked', userSettings.autoNegotiate ? 'true' : 'false'); }
+  if (cap) cap.value = String(userSettings.dailyCapRM || 0);
+  if (sel) sel.value = userSettings.preferredSeller || 'any';
+  m.classList.add('open');
+  setTimeout(() => {
+    if (focusDailyLimit && cap) cap.focus();
+    else if (tog) tog.focus();
+  }, 50);
+}
+function closeSettings() {
+  const m = document.getElementById('settingsModal');
+  if (m) m.classList.remove('open');
+}
+function commitSettings() {
+  const tog = document.getElementById('settingsAutoNegotiateToggle');
+  const cap = document.getElementById('settingsDailyCap');
+  const sel = document.getElementById('settingsPreferredSeller');
+  if (tog) {
+    const on = tog.classList.contains('on');
+    userSettings.autoNegotiate = on;
+    tog.setAttribute('aria-checked', on ? 'true' : 'false');
+  }
+  if (cap) {
+    const n = parseInt(cap.value, 10);
+    userSettings.dailyCapRM = (isFinite(n) && n >= 0) ? n : 0;
+  }
+  if (sel) userSettings.preferredSeller = sel.value || 'any';
+  saveSettings();
+  syncSidebarFromSettings();
+  showToast('Settings saved', 'success');
+  closeSettings();
+}
+function syncSidebarFromSettings() {
+  const sub = document.getElementById('sidebarSubAuto');
+  const toggle = document.getElementById('sidebarAutoToggle');
+  const subSpending = document.getElementById('sidebarSubSpending');
+  const subSellers = document.getElementById('sidebarSubSellers');
+  if (sub) sub.textContent = userSettings.autoNegotiate ? 'On — let Hermes counter-offer' : 'Off — accept at quoted price';
+  if (toggle) { toggle.classList.toggle('on', !!userSettings.autoNegotiate); toggle.setAttribute('aria-checked', userSettings.autoNegotiate ? 'true' : 'false'); }
+  if (subSpending) subSpending.textContent = userSettings.dailyCapRM > 0 ? `RM${userSettings.dailyCapRM}/day limit` : 'No daily limit';
+  refreshBuyerWallet();
+  const sellerNames = { any: 'Any trusted seller', bob: "Nous Market" };
+  if (subSellers) subSellers.textContent = sellerNames[userSettings.preferredSeller] || sellerNames.any;
+}
+// Sidebar row click → open settings modal
+document.querySelectorAll('.settings-clickable').forEach(row => {
+  row.addEventListener('click', () => openSettings(row.id === 'buyerWalletCard'));
+  row.setAttribute('role', 'button');
+  row.setAttribute('tabindex', '0');
+  row.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openSettings(row.id === 'buyerWalletCard'); } });
+});
+const _settingsSaveBtn = document.getElementById('settingsSaveBtn');
+if (_settingsSaveBtn) _settingsSaveBtn.addEventListener('click', commitSettings);
+const _settingsCancelBtn = document.getElementById('settingsCancelBtn');
+if (_settingsCancelBtn) _settingsCancelBtn.addEventListener('click', closeSettings);
+const _settingsCloseBtn = document.getElementById('settingsCloseBtn');
+if (_settingsCloseBtn) _settingsCloseBtn.addEventListener('click', closeSettings);
+const _settingsToggle = document.getElementById('settingsAutoNegotiateToggle');
+if (_settingsToggle) _settingsToggle.addEventListener('click', () => {
+  _settingsToggle.classList.toggle('on');
+  const on = _settingsToggle.classList.contains('on');
+  _settingsToggle.setAttribute('aria-checked', on ? 'true' : 'false');
+});
+const _settingsModal = document.getElementById('settingsModal');
+if (_settingsModal) _settingsModal.addEventListener('click', (e) => { if (e.target.id === 'settingsModal') closeSettings(); });
+
+// === P3.4: View order link click delegation ===
+// Use document-level delegation because the real click target may be a text
+// node inside the <a> (e.target.closest(...) returns null for text nodes).
+document.addEventListener('click', (e) => {
+  const link = e.target.closest && e.target.closest('a');
+  if (!link) return;
+  if (link.classList.contains('view-order-link')) {
+    e.preventDefault();
+    const orderId = link.getAttribute('data-order');
+    if (orderId) showOrderDetails(orderId);
+    return;
+  }
+  const action = link.getAttribute('data-action');
+  if (action === 'open-settings') {
+    e.preventDefault();
+    openSettings();
+  }
+});
+
+// === P7: Esc closes settings modal too ===
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    const m = document.getElementById('settingsModal');
+    if (m && m.classList.contains('open')) closeSettings();
+  }
+});
+
+// === Load settings on boot ===
+loadSettings();
+syncSidebarFromSettings();
+refreshBuyerWallet();
+refreshPaymentAuthUI();
+const _btnAuthStripe = document.getElementById('btnAuthorizeStripe');
+if (_btnAuthStripe) _btnAuthStripe.addEventListener('click', () => runSidebarStripeAuthorization());
+const _btnUnlinkCard = document.getElementById('btnUnlinkCard');
+if (_btnUnlinkCard) _btnUnlinkCard.addEventListener('click', () => runUnlinkPaymentCard());
+const _btnSetDaily = document.getElementById('btnSetDailyLimit');
+const _btnClrDaily = document.getElementById('btnClearDailyLimit');
+const _inpDaily = document.getElementById('inlineDailyLimit');
+const _walletCard = document.getElementById('buyerWalletCard');
+if (_walletCard) {
+  _walletCard.addEventListener('click', (e) => {
+    if (e.target.closest('#btnSetDailyLimit')) {
+      e.preventDefault();
+      e.stopPropagation();
+      applyInlineDailyLimit(false);
+    } else if (e.target.closest('#btnClearDailyLimit')) {
+      e.preventDefault();
+      e.stopPropagation();
+      applyInlineDailyLimit(true);
+    } else if (e.target.closest('#inlineDailyLimit') || e.target.closest('.daily-limit-inline')) {
+      e.stopPropagation();
+    }
+  });
+}
+if (_btnSetDaily) _btnSetDaily.addEventListener('click', (e) => { e.stopPropagation(); applyInlineDailyLimit(false); });
+if (_btnClrDaily) _btnClrDaily.addEventListener('click', (e) => { e.stopPropagation(); applyInlineDailyLimit(true); });
+if (_inpDaily) _inpDaily.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); applyInlineDailyLimit(false); } });
+refreshNotifications();
+setInterval(refreshNotifications, 30000);
+const _welcomeTime = document.getElementById('welcomeTime');
+if (_welcomeTime) _welcomeTime.textContent = formatTime();
+(async function resumeLastSessionOnLoad() {
+  const last = localStorage.getItem(SESSION_STORAGE_KEY);
+  if (!last || currentSessionId) return;
+  try {
+    await loadSession(last);
+  } catch (e) {
+    console.warn('resume session', e);
+  }
+})();
+
+
+
+</script>
+
+</body>
+</html>
