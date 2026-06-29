@@ -33,6 +33,7 @@ THEATER_HTML = r"""<!DOCTYPE html>
     --shopper: #5ec4ff;
     --merchant: #76b900;
     --stripe: #635bff;
+    --trust: #f5c36b;
     --err: #f07178;
   }
   * { box-sizing: border-box; }
@@ -41,7 +42,8 @@ THEATER_HTML = r"""<!DOCTYPE html>
     font-family: "Segoe UI", system-ui, sans-serif;
     background: var(--bg);
     color: var(--text);
-    min-height: 100vh;
+    height: 100vh;
+    overflow: hidden;
     display: flex;
     flex-direction: column;
   }
@@ -88,13 +90,9 @@ THEATER_HTML = r"""<!DOCTYPE html>
     font-family: "Cascadia Code", "Consolas", monospace;
     font-size: 12px;
     line-height: 1.45;
-    display: flex;
-    flex-direction: column;
   }
   #feedStack {
-    margin-top: auto;
     width: 100%;
-    min-height: min-content;
   }
   .row {
     padding: 10px 12px;
@@ -122,6 +120,7 @@ THEATER_HTML = r"""<!DOCTYPE html>
   .actor.shopper_agent { background: rgba(94, 196, 255, 0.2); color: var(--shopper); }
   .actor.merchant_acp { background: rgba(118, 185, 0, 0.2); color: var(--merchant); }
   .actor.stripe { background: rgba(99, 91, 255, 0.25); color: #a89cff; }
+  .actor.trust { background: rgba(245, 195, 107, 0.2); color: var(--trust); }
   .summary { color: var(--text); }
   .empty {
     color: var(--muted);
@@ -160,6 +159,7 @@ function scrollTail(smooth) {
 function actorClass(a) {
   if (a === 'shopper_agent') return 'shopper_agent';
   if (a === 'stripe') return 'stripe';
+  if (a === 'trust') return 'trust';
   return 'merchant_acp';
 }
 
@@ -193,12 +193,12 @@ function appendRow(ev, isNew) {
   const empty = stack.querySelector('.empty');
   if (empty) empty.remove();
   const row = renderRow(ev, isNew);
-  stack.appendChild(row);
+  stack.insertBefore(row, stack.firstChild);
   while (stack.querySelectorAll('.row').length > MAX_ROWS) {
-    const first = stack.querySelector('.row');
-    if (first) first.remove();
+    const last = stack.querySelector('.row:last-child');
+    if (last) last.remove();
   }
-  scrollTail(isNew);
+  feed.scrollTop = 0;
 }
 
 async function poll() {
@@ -236,13 +236,14 @@ async function bootstrap() {
     const d = await r.json();
     if (d.events && d.events.length) {
       stack.innerHTML = '';
+      // Sort oldest first — appendRow prepends each, so newest ends up at top
       const sorted = [...d.events].sort((a, b) => a.id - b.id);
       for (const ev of sorted) {
         seen.add(ev.id);
         lastId = Math.max(lastId, ev.id);
         appendRow(ev, false);
       }
-      scrollTail(false);
+      feed.scrollTop = 0;
     }
   } catch (_) {}
   poll();
@@ -293,9 +294,11 @@ class Handler(BaseHTTPRequestHandler):
                 self.end_headers()
                 self.wfile.write(data)
             except Exception as e:
-                err = json.dumps({"events": [], "error": str(e)}).encode()
-                self.send_response(502)
+                err = json.dumps({"events": [], "error": str(e), "acp_base": ACP_BASE}).encode()
+                self.send_response(200)
                 self.send_header("Content-Type", "application/json")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.send_header("Content-Length", str(len(err)))
                 self.end_headers()
                 self.wfile.write(err)
             return
