@@ -1,6 +1,6 @@
-# NemoHermes ACP Exchange — AI-to-AI Supermarket Commerce
+# Mercury — AI-to-AI Commerce with NemoHermes
 
-> An autonomous buyer agent plans a real shopping cart from a multi-warehouse supermarket catalog, completes Stripe test-mode payment, and watches the merchant fulfill split warehouse shipments — no human in the payment loop.
+> **Mercury** is the platform. **NemoHermes** is the buyer agent. An autonomous AI shopper plans a real shopping cart from a multi-warehouse supermarket catalog, completes Stripe test-mode payment, and watches the merchant fulfill split warehouse shipments — no human in the payment loop.
 
 **Hackathon:** NousResearch Agent Accelerated Business Hackathon (Jun 17–30, 2026)  
 **Theme:** Agents that earn, spend, and run real operations  
