@@ -1,225 +1,169 @@
-# NEMOHERMES ACP Exchange — Design Concept (Summary)
+# Mercury ACP Exchange — Project Brief (Summary)
 
-> **How to use this file:** Paste sections labeled **IMAGE PROMPT** into ChatGPT (or any image model) to generate infographics, hero slides, or pitch-deck visuals. This version is **non-technical** — for investors, judges, merchants, and first-time viewers.
+> **Purpose:** Factual copy for pitch slides, infographics, and judges. **Not** a visual style guide — visuals are produced separately. Pair with `design-concept-technical.md` for engineering facts.
+>
+> **Catchline:** *Mercury with NemoHermes*
 
 ---
 
-## Product name & one-liner
+## Names & roles
 
-| Field | Copy |
+| Name | What it is |
+|------|------------|
+| **Mercury** | Public product — the exchange surface (demo UI, hackathon story). |
+| **NemoHermes** | Buyer-side shopper agent (chat persona on `:8095`). |
+| **Hermes Merchant** | Shop-owner agent on merchant dashboard (catalog, orders, shipping). |
+| **NemoClaw** | Sandbox runtime + egress policy — payment keys stay in merchant vault. |
+| **ACP** | Agent Commerce Protocol — HTTP API for discover, checkout, orders, fulfillment. |
+| **Repo** | `NousHackathon` (Nous Market / NemoClaw ACP Exchange implementation). |
+
+**One-liner:** AI agents shop for people and sell for merchants — safely, in isolated sandboxes, over an open commerce protocol.
+
+**Taglines (pick one):**
+- *Mercury is the surface. NemoHermes shops. The theater is proof the protocol actually ran.*
+- *Your Hermes finds the deal. NemoClaw keeps the keys.*
+- *ACP is the USB-C of commerce agents. Mercury is the exchange. NemoClaw is the trust layer.*
+
+---
+
+## Problem (plain language)
+
+- Humans still click, compare, and hand payment details to every app.
+- “Let an agent shop for you” is scary: one bug could leak cards or overspend.
+- Every store integration is custom; screen-scraping does not scale.
+
+**What Mercury demonstrates:**
+1. **Delegated shopping** — user talks to NemoHermes; it discovers merchants, compares, enforces budget rules, buys only after confirm.
+2. **Delegated selling** — merchant Hermes briefs the owner, manages catalog/orders/shipping; **Stripe runs only on the merchant side**.
+3. **Agent-to-agent commerce** — buyer and seller talk **ACP**, not brittle scrapers.
+4. **Isolation** — buyer and merchant workloads in **separate NemoClaw sandboxes**; buyer never holds `STRIPE_SECRET_KEY`.
+
+---
+
+## Live demo (3-pane layout)
+
+| Pane | URL | What happens |
+|------|-----|----------------|
+| **Buyer** | `http://127.0.0.1:8095` | NemoHermes chat, natural-language cart (`POST /api/intent`), checkout lock, order + tool trace in thread. |
+| **Exchange Theater** | `http://127.0.0.1:8097` | **Live ACP trace** — polls merchant `GET /api/exchange/recent`; **newest events at top**; not a mocked animation. |
+| **Merchant** | `http://127.0.0.1:8096` | Merchant Console — **auto-briefing on load** (sales, recent orders, fulfillments, top products) with expandable tool trace. |
+
+**ACP + Stripe (backend):** merchant ACP on `:8081` (Docker); health shows **203 products**, Stripe test connected, **152+ orders** in demo history (reset script clears for a clean take).
+
+**Start / reset:** `scripts/start_demo.ps1` · `python scripts/reset_demo_state.py` (clears buyer sessions, orders, exchange trace).
+
+---
+
+## Cast (who does what)
+
+| Actor | Role |
 |--------|------|
-| **Brand** | **NEMO** (green) + **HERMES** (white serif) — *NEMOHERMES* |
-| **Product** | NemoClaw ACP Exchange |
-| **One-liner** | *AI agents shop for people and sell for merchants — safely, in locked rooms, over an open commerce protocol.* |
-| **Tagline (optional)** | *Your Hermes finds the deal. NemoClaw keeps the keys.* |
+| Human buyer | Sets intent, approves checkout |
+| **NemoHermes** | Shopper agent — search, compare, policy, checkout over ACP |
+| Human merchant | Owns catalog and Stripe payouts |
+| **Hermes Merchant** | Briefing, analytics, inventory edits (confirmed), shipping advance |
+| **Registry** | Directory of merchants exposing ACP (`:8090`, in-memory in demo) |
+| **Merchant ACP servers** | Catalog, checkout sessions, orders, fulfillment APIs |
+| **Stripe** | PaymentIntent / test card — **merchant sandbox only** |
+| **Exchange Theater** | Human-visible audit of cross-agent + Stripe + trust events |
+
+**Seeded merchants (demo):** Bob's PC Parts, Alice's Office Supplies (multi-tenant ACP ports in sandbox).
 
 ---
 
-## What problem this solves (plain language)
+## User journey (6 steps)
 
-**Today:** Buying at scale means humans clicking through sites, comparing prices, and trusting every app with payment details. Letting software “shop for you” is scary — one bug could drain a wallet or leak card data.
+1. Buyer agent searches registry — who exposes ACP?
+2. Discover & compare across merchants (or instant catalog browse for FAQs).
+3. Policies checked; offer selected (budget / approval rules).
+4. **User confirms** purchase (checkout buttons lock on click).
+5. Order placed via **ACP** (`POST /acp/checkout_sessions`); merchant charges **Stripe test**.
+6. Audit receipt + buyer **“How Hermes worked”** tool trace; theater shows matching **trace_id** rows.
 
-**NEMOHERMES solves:**
+**Merchant mirror:** On `:8096` load, merchant agent runs **store briefing** via real tools (`sales_summary`, `recent_orders`, `list_fulfillments`, `top_products`) — not a free-form essay.
 
-1. **Delegated shopping** — You talk to one assistant; it discovers stores, compares offers, checks your budget rules, and only buys after you say yes.
-2. **Delegated selling** — Store owners get an AI that manages catalog, pricing, and orders while **real payments** still run through Stripe on the **merchant side only**.
-3. **Agent-to-agent commerce** — Buyer AI and seller AI talk in a standard language (**ACP — Agent Commerce Protocol**), not brittle screen-scraping.
-4. **Safety by isolation** — Buyer and seller run in **separate NemoClaw sandboxes** (Hermes skills inside). Payment secrets never enter the buyer room.
-
----
-
-## The story in five steps (for a flow diagram)
-
-1. **You** open the buyer dashboard (web UI).
-2. **Your Hermes shopper** (AI in the buyer sandbox) searches a **merchant registry** — who exposes ACP?
-3. Hermes compares products and policies, then asks: **“Accept this offer?”**
-4. You confirm → Hermes places an order on the merchant’s **ACP endpoint** → merchant charges via **Stripe (test/live)**.
-5. You get an **audit receipt** — what was bought, from whom, for how much, with order IDs.
-
-**Merchant mirror:** Shop owner uses the merchant dashboard → **merchant Hermes** updates inventory, reads sales, answers questions — still inside the merchant sandbox, still no cross-leak of Stripe keys to the buyer.
+**Buyer UX notes (current build):**
+- **Instant** paths: e.g. `what do you sell?` → category pills from real catalog (~1s, no long “thinking…”).
+- **Intent path:** e.g. `2 apples and 1 milk` → LLM maps to **203-SKU** catalog → editable cart → checkout (~5–15s typical with warm catalog).
+- Cart stays in chat after checkout; journey visible in thread.
 
 ---
 
-## Who is in the picture (cast card)
+## Theater — what proves “real protocol”
 
-| Actor | Role | Visual metaphor |
-|--------|------|-----------------|
-| **Human buyer** | Approves spend, sets intent | Person at laptop |
-| **Hermes Shopper** | Search, compare, buy tools + LLM | Green-accent AI in left “vault” |
-| **Human merchant** | Owns catalog & payouts | Person at second screen |
-| **Hermes Merchant** | Catalog, analytics, price updates | AI in right “vault” |
-| **ACP storefront** | Machine-readable shop API | Storefront icon with API badge |
-| **Registry** | Yellow-pages for ACP merchants | Directory / map pin list |
-| **Stripe** | Payments (merchant-only) | Card terminal behind store wall |
-| **NemoClaw** | Sandboxes + network policy | Two glass vaults on a platform |
+During checkout, center pane shows rows such as:
+- `SHOPPER_AGENT` — intent / checkout steps
+- `MERCHANT_ACP` — search, `checkout_sessions`, parent/child orders if multi-warehouse
+- `STRIPE` — payment intent
+- `TRUST` — signed offer / **HMAC-SHA256** verification (buyer may show “Offer signature verified”)
+
+Related rows share a **trace_id**. Feed prepends new rows → **newest at top**.
 
 ---
 
-## Safety story (why it’s safe — summary)
+## Safety story (three pillars)
 
-**Because everything meaningful runs inside NemoClaw + Hermes, not on a random script on your laptop:**
+| Pillar | Fact |
+|--------|------|
+| **Separate sandboxes** | Buyer `172.18.0.2` vs merchant `172.18.0.3`; buyer code cannot read merchant Stripe secrets. |
+| **Human confirmation** | Purchase requires confirm; UI locks checkout/cancel on submit. |
+| **Payments merchant-only** | Stripe SDK only in merchant `acp_server.py`; buyer uses HTTP ACP only. |
 
-- **Two vaults:** Buyer sandbox and merchant sandbox are **separate containers**. Buyer code **cannot** read `STRIPE_SECRET_KEY`.
-- **Egress policy:** NemoClaw YAML policies allow only what each side needs (e.g. merchant → `api.stripe.com`; buyer → inference + internal ACP URLs).
-- **Human gate:** Purchase tools require **explicit user confirmation** before `buy` runs.
-- **Audit trail:** Orders land in SQLite + markdown audit reports for traceability.
-- **Minimal exposure:** Only two ports face the human (`8095` buyer UI, `8096` merchant UI); ACP and registry stay **inside** the Docker network.
-
-*Elevator line:* **“Hermes negotiates. NemoClaw enforces the walls. Stripe only hears from the store.”*
+**Elevator:** *Hermes negotiates. NemoClaw enforces the walls. Stripe only hears from the store.*
 
 ---
 
-## Future vision — when merchants sign up at scale
+## What’s live today (product checklist)
 
-**Today (demo):** Two seeded merchants (Bob’s PC Parts, Alice’s Office Supplies) in a local registry.
+**Buyer `:8095`:** chat, intent → cart, qty controls, **daily spending limit** (sidebar), **payment card** (one-time Stripe link, Card linked / Unlink card), checkout/cancel lock, cart greyed after success, tool trace on confirm, order history, order modal (audit, merchant Stripe link, refund/issue).
 
-**Tomorrow (network effect):**
+**Merchant `:8096`:** shop selector, stats, auto-briefing, shipping (`list_fulfillments`, `advance_fulfillment`: picking → packed → shipped → delivered), inventory hot-reload.
 
-```text
-Merchants onboard → publish ACP URL + catalog → Registry (or federated registries)
-        ↓
-Buyer Hermes agents discover → compare across N merchants → policy-checked purchase
-        ↓
-Enterprises run procurement agents with higher limits and multi-supplier audits
-```
+**Theater `:8097`:** contained scroll, live poll of exchange API.
 
-**Why it becomes a big deal:**
-
-- **Merchants:** One ACP endpoint = reachable by **every** compliant buyer agent (B2B procurement, consumer concierges, comparison bots) without rebuilding integrations per partner.
-- **Buyers:** One Hermes skill = **trusted delegation** with budget caps, category rules, and confirm-to-buy.
-- **Platforms:** NemoClaw becomes the **trust layer** — credential isolation, egress allowlists, optional OpenShell inference proxy.
-- **Ecosystem:** ACP is the **USB port for commerce agents** — standard checkout sessions, order status, fulfillment hooks.
-
-**Visual concept for “scale”:** A central **Registry hub** with dozens of store nodes orbiting; buyer vault on the left with one arrow “discover”; many thin ACP lines to stores; Stripe icons **only** behind merchant vaults.
+**ACP `:8081`:** catalog hot-reload, fulfillment endpoints, exchange recent feed for theater.
 
 ---
 
-## Gaps (honest, for roadmap slide)
+## Roadmap (honest)
 
-| Gap | Why it matters | Future direction |
-|-----|----------------|------------------|
-| Registry is in-memory | Restarts lose dynamic signups | Persistent registry + merchant onboarding API |
-| Hardcoded sandbox IPs | Fragile deployments | DNS/service discovery inside OpenShell network |
-| UI polish (buttons, order book) | Demo feels incomplete | Wire Accept Offer, live KPIs, audit viewer |
-| Single inference path | Merchant LLM routed via buyer sandbox | Dedicated proxy policy per sandbox |
-| No production merchant self-serve | Manual env + Stripe keys | Merchant signup portal + key vault injection |
-| Legacy CLI path parallel to sandbox | Two stories in one repo | Document “demo vs dev” modes clearly |
+| Phase | Focus |
+|-------|--------|
+| **Demo (now)** | Local registry, seeded merchants, 3-pane UI, E2E Stripe test, live theater |
+| **Phase 2** | Persistent registry, merchant onboarding API, health checks |
+| **Phase 3** | Many merchants, policy-aware routing, Stripe Connect |
+| **Phase 4** | Federated registries, enterprise procurement agents |
 
 ---
 
-## Visual style guide (use in every image prompt)
+## Gaps & honest limits (say in technical video, don’t oversell in product video)
 
-| Token | Hex | Use |
-|--------|-----|-----|
-| Deep background | `#08111F` | Canvas |
-| Surface | `#0D1B2E` | Panels |
-| Card | `#10233A` | Cards / vaults |
-| Border | `#243D63` | Dividers |
-| Text primary | `#EAF1FF` | Headlines, HERMES |
-| Text dim | `#9FB0C8` | Body |
-| NVIDIA green | `#76B900` | NEMO, CTAs, “safe / verified” |
-| Green soft | `#9FD356` | Highlights |
-
-**Typography:** “HERMES” in **Times New Roman bold serif** (or similar classical serif). “NEMO” in bold sans, green.  
-**Mood:** Dark enterprise dashboard, subtle grid, **no gold gradients**, 3-column layout feel, thin borders, small radius (4–6px).  
-**Icon style:** Simple line icons or custom SVG — avoid generic clipart robots.
+- Registry **in-memory** — restarts re-seed merchants.
+- **Localhost HTTP**, no API auth on ACP for demo.
+- Buyer is **hybrid**: pre-LLM intercepts for common queries + LLM intent parser for carts — not always full tool-loop agent on every message.
+- Sandbox trust is **demo-grade** (documented in recording script; answer judge questions plainly).
+- No Stripe webhooks — auto-pay or polling.
+- Hardcoded Docker IPs (`172.18.0.2` / `172.18.0.3`) — service discovery later.
 
 ---
 
-## IMAGE PROMPT A — Hero / pitch slide (16:9)
+## Caption bank (slides / social)
 
-```text
-Create a dark navy infographic (#08111F background) for a product called NEMOHERMES — Agent Commerce Exchange.
-
-Left third: a glass vault labeled "Buyer Sandbox (NemoClaw)" containing a friendly AI assistant icon in NVIDIA green (#76B900), text "Hermes Shopper". A human silhouette approves with a checkmark.
-
-Center: curved arrows showing flow — Discover stores → Compare offers → Confirm → Receipt. Minimal text labels only.
-
-Right third: a second glass vault labeled "Merchant Sandbox (NemoClaw)" with two small storefronts and an AI "Hermes Merchant". Behind the stores, a payment terminal icon labeled "Stripe (merchant only)" — clearly outside the buyer vault.
-
-Between vaults: a small "ACP Protocol" badge and a "Merchant Registry" directory icon.
-
-Top title: "AI-to-AI Commerce, Safely Isolated". Subtitle: "Hermes agents buy and sell. NemoClaw holds the walls."
-
-Style: premium B2B tech, Inter-like sans body, serif word HERMES in #EAF1FF, word NEMO in #76B900. No clutter, no stock photos.
-```
+- *Shopping agents are coming. This is how you let them in without handing them your wallet.*
+- *Merchants publish ACP once. Buyer agents discover forever.*
+- *Confirm-to-buy is the contract with the human.*
+- *Theater is the proof — not a canned animation.*
 
 ---
 
-## IMAGE PROMPT B — User journey (vertical poster)
+## Related docs
 
-```text
-Vertical infographic, dark theme #08111F, five numbered steps top to bottom with connecting line:
-
-1. User types request on "Buyer Dashboard :8095"
-2. Hermes Shopper searches Merchant Registry
-3. Side-by-side product cards "Bob" vs "Alice" with price
-4. Big green button moment "You confirm purchase"
-5. Order complete + Audit receipt
-
-Footer strip: "Payments never enter the buyer sandbox — NemoClaw + Hermes"
-
-Use green #76B900 only for confirmations and brand NEMO. Serif HERMES logo top center.
-```
+- `design-concept-technical.md` — ports, files, sequences, APIs
+- `docs/ACP_COMMERCE_FLOW.md` — full flow catalogue
+- `plans/mercury-demo-recording-script.md` — demo script & cheat sheet
+- `NOW.md` — current engineering state
+- `docs/HOUSEKEEPING.md` — stale narrative corrections + ops
 
 ---
 
-## IMAGE PROMPT C — Future scale (ecosystem)
-
-```text
-Hub-and-spoke diagram on dark navy background. Center: glowing node "ACP Merchant Registry". Spokes to 12+ small shop icons each tagged "ACP endpoint".
-
-Left isolated capsule "Enterprise & Consumer Buyer Agents (Hermes)" with many thin lines to hub — label "Discover once, buy anywhere policy allows".
-
-Each shop capsule has a tiny lock and Stripe icon only on merchant side.
-
-Title: "When merchants expose ACP, every Hermes buyer can shop them — safely."
-
-Subtitle: "NemoClaw sandboxes scale with the network."
-
-Futuristic but clean, not cyberpunk neon. Colors #08111F, #76B900, #EAF1FF, #243D63 borders.
-```
-
----
-
-## IMAGE PROMPT D — Safety / trust (single slide)
-
-```text
-Split-screen trust diagram. Left column titled "What buyer agent CAN do" with green checkmarks: discover, compare, check budget, request confirm, place ACP order.
-
-Right column titled "What buyer agent CANNOT do" with red X: hold Stripe secret keys, call api.stripe.com directly, mutate merchant inventory.
-
-Bottom banner: "NemoClaw egress policy + separate sandboxes = keys stay in merchant vault."
-
-Brand NEMOHERMES bottom right. Dark enterprise palette, authoritative tone.
-```
-
----
-
-## Mermaid (optional — for tools that render diagrams)
-
-```mermaid
-flowchart LR
-  U[Human buyer] --> UI[Buyer dashboard]
-  UI --> H[Hermes Shopper]
-  H --> R[Merchant registry]
-  H --> ACP[Merchant ACP stores]
-  ACP --> S[Stripe on merchant side only]
-  U -->|confirms| H
-  M[Human merchant] --> MUI[Merchant dashboard]
-  MUI --> HM[Hermes Merchant]
-  HM --> ACP
-```
-
----
-
-## Caption bank (for slides)
-
-- *“Shopping agents are coming. This is how you let them in without handing them your wallet.”*
-- *“ACP is the language. Hermes is the buyer. NemoClaw is the guardrail.”*
-- *“Merchants publish once. Buyer agents discover forever.”*
-- *“Confirm-to-buy isn’t a feature — it’s the contract with the human.”*
-
----
-
-*Document version: summary — for image generation & pitch. Pair with `design-concept-technical.md` for engineering visuals.*
+*Version 3.1 — 2026-06-28. Sidebar payment card + daily limit; no buyer wallet. Mercury public brand; NemoHermes buyer agent.*

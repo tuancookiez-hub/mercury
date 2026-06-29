@@ -1705,6 +1705,45 @@ class ACPHandler(BaseHTTPRequestHandler):
             })
             return
 
+        if path == "/api/inventory/set_threshold":
+            body = self._read_body()
+            try:
+                data = json.loads(body) if body else {}
+            except Exception:
+                self._send_json(400, {"error": "invalid_json"})
+                return
+            variant_id = (data.get("variant_id") or "").strip()
+            threshold = data.get("reorder_threshold") if data.get("reorder_threshold") is not None else data.get("threshold")
+            if not variant_id or threshold is None:
+                self._send_json(400, {"error": "missing_variant_id_or_threshold"})
+                return
+            try:
+                threshold = int(threshold)
+            except (TypeError, ValueError):
+                self._send_json(400, {"error": "threshold_must_be_positive_integer"})
+                return
+            with db() as conn:
+                row = conn.execute(
+                    "SELECT variant_id, reorder_threshold, product_title FROM inventory WHERE variant_id = ?",
+                    (variant_id,),
+                ).fetchone()
+                if not row:
+                    self._send_json(404, {"error": "variant_not_in_inventory", "variant_id": variant_id})
+                    return
+                old_threshold = row["reorder_threshold"]
+                conn.execute(
+                    "UPDATE inventory SET reorder_threshold = ? WHERE variant_id = ?",
+                    (threshold, variant_id),
+                )
+            self._send_json(200, {
+                "success": True,
+                "variant_id": variant_id,
+                "product_title": row["product_title"],
+                "old_threshold": old_threshold,
+                "reorder_threshold": threshold,
+            })
+            return
+
         self._send_json(404, {"error": "not_found", "path": path})
 
     def _format_order(self, row):

@@ -205,6 +205,9 @@ export default function App() {
 
   const send = useCallback(
     async (text: string) => {
+      // Echo the user's request as a persistent text bubble.
+      appendMessage({ id: newId(), role: 'user', kind: 'text', content: text })
+
       const thinkingId = newId()
       appendMessage({ id: thinkingId, role: 'agent', kind: 'thinking', status: 'Parsing intent' })
       setStatus('Parsing intent')

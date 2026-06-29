@@ -6,6 +6,8 @@
 **Theme:** Agents that earn, spend, and run real operations  
 **Sponsors:** NVIDIA, Stripe, Nous Research
 
+---
+
 ## What it does
 
 A **buyer agent** (NemoHermes) discovers a **merchant agent** (Nous Market) via the Agentic Commerce Protocol (ACP), searches a 200+ item supermarket catalog, plans a multi-category cart, and completes a Stripe test purchase autonomously.
@@ -24,6 +26,16 @@ NemoHermes Buyer Agent:
   8. Order is split into child orders per warehouse
   9. Merchant dashboard shows fulfillment pipeline: picking → packed → shipped → delivered
 ```
+
+## Screenshots
+
+| Overview | User Journey | Live Demo |
+|:---:|:---:|:---:|
+| ![System Overview](demoassets/system-overview.png) | ![User Journey](demoassets/user-journey.png) | ![Full Stack Demo](demoassets/demo-full-stack.png) |
+
+| Safety & Trust | Security Zones | Technical Topology |
+|:---:|:---:|:---:|
+| ![Safety Architecture](demoassets/safety-trust-architecture.png) | ![Security Zones](demoassets/security-zones.png) | ![Technical Topology](demoassets/technical-topology.png) |
 
 ## Demo scenarios
 
@@ -72,25 +84,43 @@ Both scenarios are **genuinely LLM-driven**. The model picks real products from 
 4. **Multi-warehouse fulfillment.** The merchant splits orders by warehouse, assigns child orders a `fulfillment_status`, and exposes an API to advance `picking → packed → shipped → delivered`.
 5. **No fake fallback.** Demo scenarios ask the LLM to plan a real cart. If the LLM fails or picks invalid products, the UI surfaces the error instead of substituting a hidden cart.
 
+## Security model
+
+Three isolated zones, connected **only** by ACP/HTTP:
+
+| Zone | What lives here | What's forbidden |
+|---|---|---|
+| **Buyer sandbox** | LLM agent, tool loop, cart logic | No Stripe keys, no card data, no direct payment calls |
+| **Host + trust boundary** | Dashboards (read-only), file bridge | No payment credentials stored or transited |
+| **Merchant sandbox** | Stripe SDK, order DB, fulfillment logic | No outbound traffic except Stripe HTTPS (443) |
+
+**Core guarantee:** Payment keys never enter the buyer sandbox.
+
 ## Quick start
 
 ```bash
-# One-command startup from the project root
+# 1. Copy environment template
+cp .env.example .env
+# Edit .env — add your Stripe test secret key (sk_test_...)
+
+# 2. One-command startup
 python scripts/orchestrator_start.py
 
-# Then open the dashboards:
-#   Buyer:   http://127.0.0.1:8095
+# 3. Open the dashboards:
+#   Buyer:    http://127.0.0.1:8095  (link payment card in sidebar before cart checkout)
 #   Merchant: http://127.0.0.1:8096
+#   Theater:  http://127.0.0.1:8097
 ```
 
 ## Dashboards
 
 | App | URL | Notes |
 |---|---|---|
-| Buyer Dashboard | http://127.0.0.1:8095 | Only user-facing UI — runs on the host |
-| Merchant Dashboard | http://127.0.0.1:8096 | Merchant operations, order fulfillment, inventory |
-| Registry | http://127.0.0.1:8090/merchants | Merchant registry (reachable from host) |
-| Nous Market ACP | http://127.0.0.1:8081 | ACP server (health, feed, checkout) |
+| Buyer Dashboard | http://127.0.0.1:8095 | Chat, intent cart, daily limit, **one-time Stripe card link**, orders |
+| Merchant Dashboard | http://127.0.0.1:8096 | Fulfillment, inventory, auto-briefing |
+| Exchange Theater | http://127.0.0.1:8097 | Live ACP trace feed |
+| Registry | http://127.0.0.1:8090/merchants | Merchant registry (host) |
+| Nous Market ACP | http://127.0.0.1:8081 | Catalog, checkout, audit API |
 
 ## Project structure
 
@@ -98,7 +128,9 @@ python scripts/orchestrator_start.py
 NousHackathon/
 ├── scripts/
 │   ├── orchestrator_start.py            # One-command startup
-│   ├── start_merchant_sandbox_servers.sh
+│   ├── start_demo.ps1                   # Full demo (PowerShell)
+│   ├── restart_buyer_dashboard.sh       # Buyer :8095 (git-bash / Hermes)
+│   ├── restart_buyer_dashboard.ps1      # Buyer :8095 (interactive PowerShell only)
 │   └── start_buyer_dashboard.sh
 ├── src/
 │   ├── registry/
@@ -108,8 +140,10 @@ NousHackathon/
 │   │   │   ├── scripts/
 │   │   │   │   ├── acp_server.py        # Parameterized merchant ACP server
 │   │   │   │   ├── combined_merchant_dashboard.py
+│   │   │   │   ├── exchange_theater.py   # Live ACP event trace
 │   │   │   │   └── order_handler.py
-│   │   │   └── assets/
+│   │   │   └── static/
+│   │   │       └── merchant_dashboard.html
 │   │   └── shopper/
 │   │       ├── scripts/
 │   │       │   ├── buyer_dashboard.py       # Buyer web UI (host)
@@ -118,18 +152,39 @@ NousHackathon/
 │   │       │   ├── compare_products.py
 │   │       │   ├── buy_product.py
 │   │       │   └── get_audit.py
-│   │       └── assets/
-│   └── registry/
+│   │       └── static/
+│   │           └── buyer_dashboard.html
+│   ├── consumer/shopper.py              # CLI consumer mode
+│   ├── enterprise/procurement.py        # CLI enterprise/bulk mode
+│   ├── core/agent.py                    # Shared agent logic
+│   └── merchant/acp_server.py           # Original ACP server
+├── buyer-dashboard-react/               # React/Vite buyer UI (TypeScript)
 ├── config/
-│   └── nemoclaw-policy-*.yaml
-├── .env                                  # Stripe test keys (merchant sandbox)
-├── .tmp/                                 # Runtime files (db, tokens, audit reports)
-└── docs/                                 # Audit reports and planning docs
+│   ├── merchants.json
+│   ├── products.json                    # 203-SKU supermarket catalog
+│   ├── nemoclaw-policy-*.yaml           # Sandbox network policies
+│   └── policy-*.yaml                    # Budget & approval policies
+├── sandboxes/
+│   ├── community/Dockerfile
+│   └── enterprise/Dockerfile
+├── docs/
+│   ├── ACP_COMMERCE_FLOW.md             # Full ACP flow documentation
+│   ├── design-concept-summary.md
+│   └── design-concept-technical.md
+├── research/                            # Hackathon research packs
+├── plans/                               # Architecture & integration plans
+├── demoassets/                          # Screenshots
+├── .env.example                         # Environment template
+├── docker-compose.yml
+├── pyproject.toml
+└── HERMES_TIER.md                       # Tier architecture docs
 ```
 
 ## How auto-pay works
 
-The key innovation for AI-to-AI commerce: **no browser or human interaction needed for payment**.
+**Human demo flow:** link the payment card once in the buyer sidebar (hosted Stripe checkout on the merchant). After that, cart **Checkout** sends `auto_pay: true` only — no per-cart Stripe page.
+
+The key innovation for AI-to-AI commerce: **no browser interaction needed for each cart payment** once the card is linked.
 
 ```
 Buyer sends POST /acp/checkout_sessions with {"auto_pay": true}
@@ -167,6 +222,18 @@ Enforced by `check_policy.py` at the skill layer:
 | Consumer | RM500.00 | RM1,000.00 | RM200.00 | RM200.00 |
 | Enterprise | RM5,000.00 | RM10,000.00 | RM1,000.00 | RM5,000.00 |
 
+## Tier architecture
+
+Three editions from one codebase, selected by `HERMES_TIER` env var:
+
+| Tier | Audience | Highlights |
+|---|---|---|
+| **Community** | Consumers / hobbyists | Buyer chat, product discovery, Stripe test-mode purchases |
+| **Pro** | SMBs | + Audit log, role pills, saved filters, CSV export, chat history |
+| **Enterprise** | Mid-market / B2B | + B2B companies, Net 30 terms, refund flow, signed offers, audit chain |
+
+Demo defaults to `enterprise` so reviewers see the full surface area. See [HERMES_TIER.md](HERMES_TIER.md) for details.
+
 ## ACP endpoints
 
 Each merchant implements:
@@ -186,8 +253,18 @@ Each merchant implements:
 - Python 3.11+ on the host
 - Docker with the NemoClaw/OpenShell sandboxes (`openshell-nous-hackathon-hermes` and `openshell-nous-hackathon-merchant`)
 - A Nous Research API key in `.tmp/nous_api_key.txt` for the LLM bridge
-- Stripe test keys in `.env` inside the merchant sandbox
+- Stripe test keys in `.env` (see `.env.example` for template)
+
+## Tech stack
+
+- **Agent framework:** Hermes Agent (Nous Research)
+- **Sandboxing:** NemoClaw / OpenShell (NVIDIA)
+- **Payments:** Stripe (test mode)
+- **LLM:** NVIDIA Nemotron-3-Super-120B (via Nous Research inference API)
+- **Protocol:** Agentic Commerce Protocol (ACP)
+- **Frontend:** Python HTTP server + vanilla HTML/CSS/JS (buyer & merchant dashboards), React/Vite/TypeScript (buyer dashboard React variant)
+- **Data:** SQLite (orders, inventory), JSON (catalog, config)
 
 ## License
 
-Hackathon demo — provided as-is for educational and demonstration purposes.
+[MIT](LICENSE) — provided as-is for educational and demonstration purposes.

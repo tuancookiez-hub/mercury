@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { getOrder, getOrderAudit } from '../api'
+import { DarkVeil } from './DarkVeil'
 import { formatMoney, type Order } from '../types'
 
 interface OrderDetailsModalProps {
@@ -73,34 +74,34 @@ export function OrderDetailsModal({ orderId, onClose }: OrderDetailsModalProps) 
   }, [onClose])
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={`Order ${orderId}`}
-      onClick={onClose}
-      style={{
-        position: 'fixed',
-        inset: 0,
-        background: 'rgba(8, 17, 31, 0.78)',
-        backdropFilter: 'blur(4px)',
-        zIndex: 1000,
-        display: 'grid',
-        placeItems: 'center',
-        padding: 24,
-      }}
-    >
+    <>
+      <DarkVeil show onClick={onClose} />
       <div
-        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Order ${orderId}`}
+        onClick={onClose}
         style={{
-          width: 'min(720px, 100%)',
-          maxHeight: 'calc(100vh - 48px)',
-          overflow: 'auto',
-          background: 'var(--bg-surface)',
-          border: '1px solid var(--border)',
-          borderRadius: 'var(--radius-lg)',
-          boxShadow: 'var(--shadow-card)',
+          position: 'fixed',
+          inset: 0,
+          zIndex: 1000,
+          display: 'grid',
+          placeItems: 'center',
+          padding: 24,
         }}
       >
+        <div
+          onClick={(e) => e.stopPropagation()}
+          style={{
+            width: 'min(720px, 100%)',
+            maxHeight: 'calc(100vh - 48px)',
+            overflow: 'auto',
+            background: 'var(--bg-surface)',
+            border: '1px solid var(--border)',
+            borderRadius: 'var(--radius-lg)',
+            boxShadow: 'var(--shadow-card)',
+          }}
+        >
         <ModalHeader order={order} orderId={orderId} onClose={onClose} />
 
         {error && (
@@ -292,6 +293,7 @@ export function OrderDetailsModal({ orderId, onClose }: OrderDetailsModalProps) 
         )}
       </div>
     </div>
+    </>
   )
 }
 

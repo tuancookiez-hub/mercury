@@ -42,7 +42,7 @@ $envSrc = Join-Path $Root ".env"
 docker cp $acpSrc "${ContainerName}:/sandbox/project/src/hermes-skills/merchant/scripts/acp_server.py"
 docker cp $shSrc  "${ContainerName}:/sandbox/project/scripts/restart_merchant_acp_in_sandbox.sh"
 if (Test-Path $envSrc) {
-    Write-Host "Syncing .env into sandbox (STRIPE_SECRET_KEY_BOB must match Tuan Merchant sk_test)..."
+    Write-Host "Syncing .env into sandbox (STRIPE_SECRET_KEY_BOB must match merchant sk_test)..."
     docker cp $envSrc "${ContainerName}:/sandbox/project/.env"
     docker exec $ContainerName bash -c "sed -i 's/\r$//' /sandbox/project/.env"
 } else {
@@ -67,20 +67,22 @@ if ($LASTEXITCODE -ne 0) {
 try {
     $health = Invoke-RestMethod -Uri "http://127.0.0.1:8081/health" -TimeoutSec 8
     Write-Host "ACP health stripe_account_id: $($health.stripe_account_id)"
-    if ($health.stripe_account_id -match "E7lKmUZpe") {
-        Write-Warning "Still on TuanDev account. Set STRIPE_SECRET_KEY_BOB to Tuan Merchant sk_test (51TK...) in .env, then run this script again."
-    } elseif ($health.stripe_account_id -match "VhbE1HUG") {
-        Write-Host "Stripe routed to Tuan Merchant account." -ForegroundColor Green
+    if ($health.stripe_account_id -match $env:STRIPE_DEV_ACCOUNT_SUFFIX) {
+        Write-Warning "Still on dev account. Set STRIPE_SECRET_KEY_BOB to your merchant sk_test in .env, then run this script again."
+    } elseif ($health.stripe_account_id -match $env:STRIPE_MERCHANT_ACCOUNT_SUFFIX) {
+        Write-Host "Stripe routed to merchant account." -ForegroundColor Green
     }
 } catch {
     Write-Warning "Could not read http://127.0.0.1:8081/health"
 }
 
 Write-Host ""
-Write-Host "Done. Next command:"
-Write-Host "  .\scripts\start_demo.ps1"
+Write-Host "Done. ACP in Docker was synced/restarted."
+Write-Host "Merchant UI (Shipping/Restock) runs on the HOST -- sync does NOT reload it."
+Write-Host "  .\\scripts\\restart_merchant_dashboard.ps1"
+Write-Host "  -- or full stack: .\\scripts\\start_demo.ps1"
 Write-Host ""
-Write-Host "Browser:"
+Write-Host "Browser (merchant tab must be http://127.0.0.1:8096 -- not :10086):"
 Write-Host ('  Buyer    http://127.0.0.1:8095')
 Write-Host ('  Theater  http://127.0.0.1:8097')
 Write-Host ('  Merchant http://127.0.0.1:8096')

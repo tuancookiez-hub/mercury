@@ -156,6 +156,19 @@ def start_merchant_dashboard():
     return wait_for_url("http://127.0.0.1:8096/api/status", "merchant dashboard", timeout=60)
 
 
+def start_exchange_theater():
+    """ACP Exchange Theater — middle pane for demo video."""
+    print(f"\n[exchange-theater]")
+    free_port(8097)
+    p = subprocess.Popen(
+        [sys.executable, "src/hermes-skills/merchant/scripts/exchange_theater.py"],
+        cwd=ROOT,
+        creationflags=0x00000008,
+    )
+    print(f"  started pid={p.pid}")
+    return wait_for_url("http://127.0.0.1:8097/", "exchange theater", timeout=30)
+
+
 def main():
     print("=" * 60)
     print("Nous Hackathon — startup orchestrator")
@@ -180,10 +193,13 @@ def main():
         return 1
     if not start_merchant_dashboard():
         return 1
+    if not start_exchange_theater():
+        return 1
 
     print("\n" + "=" * 60)
     print("All services are ready.")
-    print("  Buyer dashboard:  http://127.0.0.1:8095")
+    print("  Buyer dashboard:    http://127.0.0.1:8095")
+    print("  Exchange theater:   http://127.0.0.1:8097  (demo middle pane)")
     print("  Merchant dashboard: http://127.0.0.1:8096")
     print("  Registry:           http://127.0.0.1:8090")
     print("  Nous Market ACP:    http://127.0.0.1:8081")

@@ -1,5 +1,20 @@
 [
   {
+    "id": "prod_auth_cardlink",
+    "title": "Card Verification (Temporary Hold)",
+    "description": "RM0.01 nominal authorization to verify payment method. Immediately refunded.",
+    "category": "hidden",
+    "brand": "NemoClaw",
+    "variants": [
+      {
+        "id": "sku_auth_cardlink",
+        "title": "Card Verification",
+        "price": {"amount": 1, "currency": "MYR", "display": "RM0.01"},
+        "attributes": {"stock": 9999}
+      }
+    ]
+  },
+  {
     "id": "prod_001",
     "title": "Bananas - Cavendish (1kg)",
     "description": "Premium Cavendish bananas",

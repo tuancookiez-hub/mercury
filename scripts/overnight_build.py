@@ -1,7 +1,7 @@
 import subprocess, json, re, os, time, sys
 from pathlib import Path
 
-ROOT = Path("F:/HermesVision/NousHackathon")
+ROOT = Path(__file__).parent.parent
 LOG = ROOT / "MORNING_REPORT.md"
 LEARNABLES = ROOT / "LEARNABLES.md"
 
@@ -173,7 +173,7 @@ def main():
 
         # === STAGE 6: Maintainer audit ===
         stage_header("6")
-        maintainer_result = run('hermes -p maintainer -z "Audit the updated SKILL.md files in F:\\HermesVision\\NousHackathon\\src\\hermes-skills\\shopper\\SKILL.md and F:\\HermesVision\\NousHackathon\\src\\hermes-skills\\merchant\\SKILL.md for freshness, correctness, and consistency with the Nous Market rebrand and 100+ SKU catalog. Return a concise quality score and specific fixes. Do not edit files."', timeout=600)
+        maintainer_result = run('hermes -p maintainer -z "Audit the updated SKILL.md files in src/hermes-skills/shopper/SKILL.md and src/hermes-skills/merchant/SKILL.md for freshness, correctness, and consistency with the Nous Market rebrand and 100+ SKU catalog. Return a concise quality score and specific fixes. Do not edit files."', timeout=600)
         log(f"Maintainer audit: {maintainer_result.stdout}")
         git_stage(STAGE["6"])
 

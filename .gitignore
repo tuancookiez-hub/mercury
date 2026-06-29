@@ -1,13 +1,78 @@
+# Environment and secrets
 .env
+.env.local
+*.key
+*.token
+
+# Python
 __pycache__/
 *.pyc
+*.pyo
 .venv/
+
+# Runtime / temp (root + nested)
 *.tmp
 .tmp/
-docs/audit_*.md
+**/.tmp/
+.qdrant-initialized
+nul
+
+# Databases
+*.db
 *.db-shm
 *.db-wal
+
+# Node / frontend
 node_modules/
-logs/
-nul
+buyer-dashboard-react/dist/
+buyer-dashboard-react/.vite-pid.txt
+buyer-dashboard-react/node_modules/
 tmp_js_check.js
+
+# Logs
+logs/
+*.log
+data/*.log
+
+# Large media (demo recordings — too big for git)
+demoassets/*.mp4
+demoassets/*.openscreen
+demoassets/*.gif
+
+# Traces and internal
+.e2e/
+.hermes/
+
+# Internal docs (session state, not for public)
+NOW.md
+handoff.md
+MORNING_REPORT.md
+OVERNIGHT_PLAN.md
+docs/HOUSEKEEPING.md
+docs/STRIPE_MERCHANT_KEY.md
+docs/audit_*.md
+ReadingDemoScript.txt
+
+# One-off test scripts (not part of the project)
+test_bridge.py
+test_config.py
+test_nous.py
+
+# Stray icon
+TopLeftIcon.png
+
+# Internal plan/research docs with personal paths
+plans/03-nemoclaw-local-setup-plan.md
+plans/07-demo-script.md
+plans/08-stripe-test-integration.md
+plans/09-full-agent-integration.md
+plans/mercury-demo-recording-script.md
+research/04-hermes-official-payment-skills.md
+research/05-nemoclaw-local-setup-research.md
+research/06-trading-as-profit-loop.md
+
+# Internal patch scripts (one-off, not part of the project)
+scripts/_patch_*.py
+
+# Random demo photo
+demoassets/F812D6A0-*.jpg

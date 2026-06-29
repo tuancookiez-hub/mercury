@@ -1142,11 +1142,11 @@ async function loadStripeRouting() {
     if (!banner || !text) return;
     const label = (d.stripe_account_label || '').toLowerCase();
     const acct = d.stripe_account_id || '';
-    const bad = label.includes('tuandev') || (acct && acct.includes('E7lKmUZpe'));
+    const bad = label.includes('dev') || (acct && acct !== (d.stripe_merchant_account_id || ''));
     if (d.error || bad) {
       const who = d.stripe_account_label || d.stripe_account_id || 'unknown account';
       text.innerHTML = bad
-        ? `<strong>Stripe misrouted:</strong> checkouts book on <strong>${escapeHtml(who)}</strong> (TuanDev), not Tuan Merchant. Set <code>STRIPE_SECRET_KEY_BOB</code> to the <strong>Tuan Merchant</strong> sandbox secret in <code>.env</code>, sync, restart ACP. See docs/STRIPE_MERCHANT_KEY.md.`
+        ? `<strong>Stripe misrouted:</strong> checkouts book on <strong>${escapeHtml(who)}</strong> (dev), not merchant. Set <code>STRIPE_SECRET_KEY_BOB</code> to the merchant sandbox secret in <code>.env</code>, sync, restart ACP.`
         : `Could not verify Stripe routing: ${escapeHtml(d.error || d.detail || 'unknown')}`;
       banner.style.display = 'flex';
     } else {

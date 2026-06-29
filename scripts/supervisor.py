@@ -36,6 +36,11 @@ HEALTH_INTERVAL = 5
 MAX_RESTARTS = 3
 RESTART_WINDOW = 600  # 10 minutes
 
+# Windows: run child Python without flashing new console windows
+WIN_FLAGS = 0
+if sys.platform == "win32":
+    WIN_FLAGS = 0x08000008  # CREATE_NO_WINDOW | DETACHED_PROCESS
+
 LOG_DIR.mkdir(exist_ok=True)
 TMP.mkdir(exist_ok=True)
 
@@ -49,8 +54,10 @@ def log(service, level, msg, **kw):
         f.write(json.dumps(entry) + "\n")
 
 
-def run(cmd, timeout=30):
+def run(cmd, timeout=30, quiet=False):
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, shell=True)
+    if not quiet and r.returncode != 0:
+        print(f"  rc={r.returncode} stderr={r.stderr[:300]}")
     return r.returncode, r.stdout, r.stderr
 
 
@@ -104,10 +111,11 @@ def free_port(port):
 
 
 class Service:
-    def __init__(self, name, start_fn, health_url):
+    def __init__(self, name, start_fn, health_url, auto_restart=True):
         self.name = name
         self.start_fn = start_fn
         self.health_url = health_url
+        self.auto_restart = auto_restart
         self.restarts = []
 
     def start(self):
@@ -129,6 +137,9 @@ class Service:
         return pid and process_alive(pid)
 
     def restart(self):
+        if not self.auto_restart:
+            log(self.name, "warn", "unhealthy (auto_restart disabled)")
+            return False
         now = time.time()
         self.restarts = [t for t in self.restarts if now - t < RESTART_WINDOW]
         if len(self.restarts) >= MAX_RESTARTS:
@@ -157,37 +168,69 @@ class Service:
         remove_pid(self.name)
 
 
-def start_registry_in_container(merchant):
-    run(f'docker cp "{ROOT}/scripts/start_merchant_sandbox_servers.sh" {merchant}:/sandbox/project/scripts/')
-    for src in ["src/hermes-skills/merchant", "src/hermes-skills/merchants", "src/registry", "config"]:
-        run(f'docker cp "{ROOT}/{src}" {merchant}:/sandbox/project/{Path(src).parent}/')
-    kill_script = 'pkill -9 -f "src/registry/main.py" 2>/dev/null || true; pkill -9 -f "src/hermes-skills/merchant/scripts/acp_server.py" 2>/dev/null || true; pkill -9 -f "src/hermes-skills/merchant/scripts/merchant_agent_bridge.py" 2>/dev/null || true; sleep 2'
-    run(f'docker exec {merchant} bash -c "{kill_script}"')
-    run(f'docker exec -d {merchant} bash /sandbox/project/scripts/start_merchant_sandbox_servers.sh')
-    return None  # docker exec -d doesn't give us PID
+def start_registry_host():
+    """Registry on Windows host — do not restart merchant Docker stack from supervisor."""
+    free_port(8090)
+    env = os.environ.copy()
+    env["MERCHANT_HOST"] = "127.0.0.1"
+    env["REGISTRY_HOST"] = "0.0.0.0"
+    log_path = LOG_DIR / "registry_stdout.log"
+    p = subprocess.Popen(
+        [sys.executable, "src/registry/main.py"],
+        cwd=ROOT,
+        env=env,
+        creationflags=WIN_FLAGS,
+        stdout=open(log_path, "a"),
+        stderr=subprocess.STDOUT,
+    )
+    return p.pid
+
+
+def _popen_dashboard(args, env=None):
+    kw = {"cwd": ROOT, "creationflags": WIN_FLAGS}
+    if env:
+        kw["env"] = env
+    return subprocess.Popen(args, **kw)
 
 
 def start_buyer_dashboard():
     free_port(8095)
     env = os.environ.copy()
     env["REGISTRY_HOST"] = "127.0.0.1"
-    p = subprocess.Popen(
+    p = _popen_dashboard(
         [sys.executable, "src/hermes-skills/shopper/scripts/buyer_dashboard.py"],
-        cwd=ROOT,
         env=env,
-        creationflags=0x00000008,  # DETACHED_PROCESS
     )
     return p.pid
 
 
 def start_merchant_dashboard():
     free_port(8096)
-    p = subprocess.Popen(
+    p = _popen_dashboard(
         [sys.executable, "src/hermes-skills/merchant/scripts/combined_merchant_dashboard.py"],
-        cwd=ROOT,
-        creationflags=0x00000008,
     )
     return p.pid
+
+
+def start_exchange_theater():
+    free_port(8097)
+    p = _popen_dashboard(
+        [sys.executable, "src/hermes-skills/merchant/scripts/exchange_theater.py"],
+    )
+    return p.pid
+
+
+def ensure_merchant_acp_once(merchant):
+    """One-shot sync at supervisor start — not on every health tick."""
+    script = ROOT / "scripts" / "restart_merchant_acp_in_sandbox.sh"
+    acp = ROOT / "src/hermes-skills/merchant/scripts/acp_server.py"
+    run(f'docker cp "{acp}" {merchant}:/sandbox/project/src/hermes-skills/merchant/scripts/acp_server.py', quiet=True)
+    run(f'docker cp "{script}" {merchant}:/sandbox/project/scripts/restart_merchant_acp_in_sandbox.sh', quiet=True)
+    run(
+        f'docker exec {merchant} bash -c "sed -i \'s/\\r$//\' /sandbox/project/scripts/restart_merchant_acp_in_sandbox.sh 2>/dev/null; bash /sandbox/project/scripts/restart_merchant_acp_in_sandbox.sh"',
+        timeout=60,
+        quiet=True,
+    )
 
 
 SERVICES = []
@@ -196,11 +239,12 @@ SERVICES = []
 def init_services(merchant):
     global SERVICES
     SERVICES = [
-        Service("registry", lambda: start_registry_in_container(merchant), "http://127.0.0.1:8090/merchants"),
-        Service("merchant_acp", lambda: None, "http://127.0.0.1:8081/health"),
-        Service("merchant_agent", lambda: None, None),  # no health endpoint, just process
+        Service("registry", start_registry_host, "http://127.0.0.1:8090/merchants"),
+        Service("merchant_acp", lambda: None, "http://127.0.0.1:8081/health", auto_restart=False),
+        Service("merchant_agent", lambda: None, None, auto_restart=False),
         Service("buyer_dashboard", start_buyer_dashboard, "http://127.0.0.1:8095/api/status"),
         Service("merchant_dashboard", start_merchant_dashboard, "http://127.0.0.1:8096/api/status"),
+        Service("exchange_theater", start_exchange_theater, "http://127.0.0.1:8097/"),
     ]
 
 
@@ -220,6 +264,8 @@ def cmd_start():
         print("Merchant sandbox not found. Start NemoClaw merchant sandbox first.")
         return 1
     init_services(merchant)
+    log("supervisor", "info", "ensuring merchant ACP in docker (one-shot)")
+    ensure_merchant_acp_once(merchant)
     log("supervisor", "info", "starting all services", merchant=merchant)
     for svc in SERVICES:
         if not svc.start():

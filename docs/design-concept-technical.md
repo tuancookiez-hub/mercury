@@ -1,6 +1,8 @@
-# NEMOHERMES ACP Exchange — Design Concept (Technical Deep Dive)
+# Mercury ACP Exchange — Project Brief (Technical)
 
-> **How to use this file:** Paste **IMAGE PROMPT** blocks into ChatGPT to generate architecture posters, C4-style diagrams, sequence charts, or security boundary illustrations. This version is **engineering-accurate** for the NousHackathon / NemoClaw ACP Exchange codebase.
+> **Purpose:** Engineering facts for technical appendix slides/diagrams. **Not** a visual style guide — feed your image generator separately. Pair with `design-concept-summary.md` for pitch copy.
+>
+> **Catchline:** *Mercury with NemoHermes*
 
 ---
 
@@ -9,358 +11,203 @@
 | Item | Value |
 |------|--------|
 | Repo | `NousHackathon` |
-| Product | NemoClaw ACP Exchange (NEMOHERMES dashboards) |
-| Protocol | ACP (Agent Commerce Protocol) checkout sessions + orders |
-| Agent framework | **Hermes Agent** skills (`shopper`, `merchant`) |
-| Isolation runtime | **NemoClaw / OpenShell** Docker sandboxes, policy YAML |
-| Payments | Stripe (per-merchant test keys, `PaymentIntent` auto-pay or Checkout Session) |
-| LLM | OpenAI-compatible `https://inference.local/v1` via OpenShell L7 proxy `10.200.0.1:3128` (buyer sandbox) |
+| Public name | **Mercury** ACP Exchange |
+| Buyer agent | **NemoHermes** (`shopper` Hermes skill) |
+| Merchant agent | **Hermes Merchant** (`merchant` / `acp-merchant` skill) |
+| Protocol | ACP — checkout sessions, orders, fulfillment, exchange trace |
+| Isolation | NemoClaw / OpenShell Docker sandboxes + `config/nemoclaw-policy-*.yaml` |
+| Payments | Stripe test per merchant (`STRIPE_SECRET_KEY_BOB` / `_ALICE`) in `acp_server.py` only |
+| LLM | OpenAI-compatible `https://inference.local/v1` via buyer sandbox proxy `10.200.0.1:3128` |
 
 ---
 
-## What the system solves (technical framing)
+## Port map (demo)
 
-| Problem | Approach in this project |
-|---------|---------------------------|
-| Untrusted agent code touching payment credentials | Stripe SDK only in **merchant** `acp_server.py`; buyer scripts use HTTP ACP only |
-| Ad-hoc integrations per store | **ACP** HTTP API + **registry** discovery (`GET /merchants`) |
-| Unbounded agent spend | `BudgetPolicy` + `check_policy` tool + user `confirmed` flag before `buy` |
-| Opaque agent actions | Tool scripts return JSON; `get_audit` writes markdown reports; SQLite orders |
-| LLM hallucinating purchases | Function-calling loop with deterministic tools (`buy_product.py`, etc.) |
-| Cross-tenant merchant isolation | Separate `MERCHANT_ID`, port, `STRIPE_SECRET_KEY_*`, SQLite DB per merchant |
+| Port | Service | Notes |
+|------|---------|--------|
+| **8095** | `buyer_dashboard.py` | Host — chat, intent API, cart, confirm |
+| **8096** | `combined_merchant_dashboard.py` | Host — Merchant Console, Bob/Alice |
+| **8097** | `exchange_theater.py` | Host — proxies `GET /api/exchange/recent` from ACP |
+| **8090** | `registry/main.py` | Merchant sandbox — in-memory merchant directory |
+| **8081** | `acp_server.py` (Bob) | ACP + Stripe + SQLite + exchange trace |
+| **8082** | `acp_server.py` (Alice) | Second tenant |
+| **8083** / **8084** | `merchant_agent_bridge.py --serve` | Per-merchant shop-owner LLM HTTP |
+
+**Sandbox IPs (demo):** buyer `172.18.0.2`, merchant `172.18.0.3`.
+
+**Process management:** `scripts/supervisor.py` · `scripts/start_demo.ps1` · `scripts/sync_merchant_acp.ps1` · `scripts/reset_demo_state.py`.
 
 ---
 
-## Frontend vs backend (clear split)
+## Frontend vs backend
 
-### Frontend (host — what humans hit)
+### Host (thin UI — no LLM, no Stripe in browser)
 
-| Component | Path | Port | Stack |
-|-----------|------|------|--------|
-| Buyer dashboard | `src/hermes-skills/shopper/scripts/buyer_dashboard.py` | **8095** | Embedded HTML/CSS/JS in Python `http.server`; chat UI, KPIs, route status |
-| Combined merchant dashboard | `src/hermes-skills/merchant/scripts/combined_merchant_dashboard.py` | **8096** | Same pattern; shop selector Bob / Alice |
-| Static assets | `/assets/logo.png` | via 8095/8096 | Served from dashboard script folders |
+| File | Role |
+|------|------|
+| `src/hermes-skills/shopper/scripts/buyer_dashboard.py` | Relay to buyer sandbox via WSL `docker exec` + `.tmp/` JSON bridge |
+| `src/hermes-skills/merchant/scripts/combined_merchant_dashboard.py` | HTTP to merchant sandbox ACP + agent |
+| `src/hermes-skills/merchant/scripts/exchange_theater.py` | Poll ACP exchange feed for UI |
 
-**Frontend does not** run LLM or Stripe. It **relays** to sandboxes via `wsl.exe` → `docker exec` and file-based request/response bridges.
-
-### Backend — buyer sandbox (`172.18.0.2`)
+### Buyer sandbox (`172.18.0.2`)
 
 | Component | Role |
 |-----------|------|
-| `buyer_agent_bridge.py` | LLM agent loop, `TOOL_SCHEMA`, reads `confirmed` from request JSON |
-| Tool scripts | `discover_merchants.py`, `search_products.py`, `compare_products.py`, `check_policy.py`, `buy_product.py`, `confirm_order.py`, `get_audit.py` |
-| Invocation | Spawned per request (no always-on HTTP port in buyer sandbox) |
+| `buyer_agent_bridge.py` | LLM tool loop when used; honors `confirmed` in request JSON |
+| Tool scripts | `discover_merchants`, `search_products`, `compare_products`, `check_policy`, `buy_product`, `confirm_order`, `get_audit` |
+| Dashboard-only paths | **Hybrid buyer:** pre-LLM handlers (instant catalog FAQ) + `POST /api/intent` LLM cart parser on host dashboard |
 
-### Backend — merchant sandbox (`172.18.0.3`)
-
-| Component | Port | Role |
-|-----------|------|------|
-| `registry/main.py` | 8090 | In-memory merchant directory, seeds Bob + Alice ACP URLs |
-| `acp_server.py` (Bob) | 8081 | ACP + Stripe + SQLite + hot-reload `products.json` |
-| `acp_server.py` (Alice) | 8082 | Same, second tenant |
-| `merchant_agent_bridge.py --serve` | 8083 / 8084 | Shop-owner LLM tools → inventory/analytics HTTP on same merchant ACP |
-
-### Backend — legacy (host CLI, optional)
+### Merchant sandbox (`172.18.0.3`)
 
 | Component | Role |
 |-----------|------|
-| `src/core/agent.py` | Shared ACP HTTP client, policies, audit helpers |
-| `src/consumer/shopper.py`, `src/enterprise/procurement.py` | CLI entrypoints |
-| `src/merchant/acp_server.py` | Older single-merchant server (reference) |
+| `acp_server.py` | ACP HTTP, Stripe SDK, SQLite orders, `products.json` hot-reload, fulfillment, `/api/exchange/recent` |
+| `merchant_agent_bridge.py` | Tools: catalog, analytics, `list_fulfillments`, `advance_fulfillment`, inventory mutations (confirm-gated) |
 
 ---
 
-## Data layer
+## Data stores
 
-| Store | Location | Contents |
-|-------|----------|----------|
-| Catalog | `src/hermes-skills/merchants/{id}/products.json` | SKUs, prices; mtime hot-reload in `get_catalog()` |
-| Orders | `data/acp_orders_{merchant_id}.db` | `checkout_sessions`, `orders` tables |
-| Registry | RAM in `registry/main.py` | Merchant metadata (not persisted) |
-| Bridge temp | `.tmp/`, `/tmp` in containers | `buyer_request_*.json`, `buyer_response_*.json`, `audit_*.md` |
-| Policies | `config/nemoclaw-policy-*.yaml` | Egress allowlists for consumer/merchant/enterprise |
+| Store | Location |
+|-------|----------|
+| Catalog | `src/hermes-skills/merchants/{id}/products.json` |
+| Orders + fulfillment | `data/acp_orders_{merchant_id}.db` |
+| Registry | RAM (`registry/main.py`) |
+| Bridge / audit temp | `.tmp/`, container `/tmp` — `buyer_request_*.json`, `audit_*.md` |
 
----
-
-## End-to-end purchase sequence (technical)
-
-```mermaid
-sequenceDiagram
-  participant Browser
-  participant BD as buyer_dashboard :8095
-  participant Docker as docker exec / file bridge
-  participant BAB as buyer_agent_bridge
-  participant LLM as inference.local via :3128
-  participant Tools as shopper scripts
-  participant Reg as registry :8090
-  participant ACP as acp_server :8081/8082
-  participant Stripe as api.stripe.com
-
-  Browser->>BD: POST /api/chat {query}
-  BD->>Docker: write req.json, exec bridge
-  Docker->>BAB: python buyer_agent_bridge.py
-  loop tool calls
-    BAB->>LLM: chat/completions + tools
-    LLM->>Tools: discover / compare / check_policy
-    Tools->>Reg: GET /merchants
-    Tools->>ACP: GET catalog / search endpoints
-  end
-  BAB-->>Browser: offer needs confirm
-  Browser->>BD: POST /api/chat {query, confirmed:true}
-  BAB->>LLM: buy tool
-  LLM->>Tools: buy_product.py
-  Tools->>ACP: POST /acp/checkout_sessions auto_pay
-  ACP->>Stripe: PaymentIntent create + confirm pm_card_visa
-  ACP-->>Tools: session completed
-  Tools->>ACP: GET /acp/orders/{id}
-  Tools-->>BAB: audit path
-  BAB-->>BD: response JSON
-  BD-->>Browser: chat + order metadata
-```
+**Demo scale (typical):** 203 products, 152+ historical orders; reset script clears for clean recording.
 
 ---
 
-## Container topology (ASCII for image models)
+## End-to-end purchase (happy path — auto-pay)
+
+1. Browser `POST :8095/api/chat` or intent flow → dashboard writes bridge JSON → `docker exec` → `buyer_agent_bridge.py` and/or dashboard-side intent/checkout code.
+2. Discover: `GET :8090/merchants` → `GET :8081|:8082` catalog/search.
+3. `check_policy` (local) → offer shown → user confirms.
+4. `POST :808x/acp/checkout_sessions` with `auto_pay: true` → Stripe `PaymentIntent` + `pm_card_visa` → order row + exchange events.
+5. `get_audit` / buyer UI tool trace → theater rows (`SHOPPER_AGENT`, `MERCHANT_ACP`, `STRIPE`, `TRUST`) with shared `trace_id`.
+6. Merchant dashboard sees order + fulfillment queue; optional `advance_fulfillment` via merchant agent.
+
+**Trust (demo):** signed offers / HMAC-SHA256 verification surfaced in buyer UI and `TRUST` theater rows.
+
+**Multi-warehouse:** checkout may create parent + child orders — visible in theater and merchant shipping UI.
+
+---
+
+## Security boundaries (facts for diagrams)
+
+| Zone | Holds secrets? | Stripe? |
+|------|----------------|---------|
+| Buyer sandbox | No `STRIPE_SECRET_KEY` | No direct `api.stripe.com` from buyer scripts |
+| Host dashboards | No payment keys | Relay only |
+| Merchant sandbox | `STRIPE_SECRET_KEY_*` | Yes — egress policy allows Stripe :443 |
+
+Enforcement: SKILL.md rules, subprocess tools only, `confirmed` gate before buy, SSRF allow-list on buyer bridge URLs, idempotency on confirm (5 min TTL).
+
+---
+
+## Feature matrix (shipping)
+
+### Buyer `:8095`
+
+| Feature | Status |
+|---------|--------|
+| Chat + NemoHermes persona | Live |
+| Instant catalog FAQ (pre-LLM) | Live |
+| `POST /api/intent` → editable cart | Live |
+| Checkout/cancel button lock | Live |
+| Post-checkout cart greyed + order card in thread | Live |
+| Tool trace on confirm | Live |
+| Daily spending limit (sidebar) | Live |
+| Payment card: link / unlink + one-time Stripe setup | Live |
+| Orders / audit / order modal (Stripe + refund/issue) | Live |
+
+### Merchant `:8096`
+
+| Feature | Status |
+|---------|--------|
+| Auto-briefing on load (4 tools) | Live |
+| Stats, orders, shipping drawers | Live |
+| `list_fulfillments` / `advance_fulfillment` | Live |
+| Inventory update (hot-reload catalog) | Live |
+
+### Theater `:8097`
+
+| Feature | Status |
+|---------|--------|
+| Live feed, newest at top | Live |
+| Polls ACP `/api/exchange/recent` | Live |
+
+### ACP `:8081`
+
+| Feature | Status |
+|---------|--------|
+| Stripe test connected | Live |
+| Exchange trace for theater | Live |
+| Fulfillment APIs | Live |
+
+---
+
+## API surface (condensed)
+
+**Registry `:8090`:** `GET /merchants`, `GET /merchants/{id}`, `POST /merchants`, `GET /health`.
+
+**Merchant ACP:** `GET /.well-known/acp.json`, `GET /acp/feed/products`, `POST /acp/checkout_sessions`, `GET /acp/orders/{id}`, `GET /api/inventory/*`, `POST /api/inventory/update`, fulfillment advance/list, `GET /api/exchange/recent`, `GET /health`.
+
+**Buyer dashboard:** `POST /api/chat`, `POST /api/confirm`, `POST /api/intent`, `GET /api/orders`, audit routes.
+
+---
+
+## Topology (ASCII)
 
 ```text
-┌─────────────────────────────────────────────────────────────────────────┐
-│ WINDOWS HOST                                                            │
-│  buyer_dashboard.py          combined_merchant_dashboard.py             │
-│       :8095                           :8096                             │
-│         │ docker exec / file bridge      │ docker exec + HTTP to        │
-│         ▼                                ▼ 172.18.0.3                   │
-│  ┌──────────────────────┐         ┌──────────────────────────────────┐  │
-│  │ BUYER SANDBOX        │  HTTP   │ MERCHANT SANDBOX 172.18.0.3      │  │
-│  │ 172.18.0.2           ├────────►│ registry :8090                   │  │
-│  │ buyer_agent_bridge   │         │ acp_server Bob :8081 ──► Stripe  │  │
-│  │ + tool scripts       │         │ acp_server Alice :8082 ─► Stripe │  │
-│  │ LLM ──► :3128 proxy  │         │ merchant_agent :8083/8084        │  │
-│  └──────────────────────┘         └──────────────────────────────────┘  │
-└─────────────────────────────────────────────────────────────────────────┘
+[supervisor.py]
+  Host :8095 buyer_dashboard  ──docker exec/file──► Buyer sandbox 172.18.0.2
+  Host :8096 merchant_dash    ──HTTP──────────────► Merchant 172.18.0.3
+  Host :8097 exchange_theater ──HTTP poll────────► ACP :8081 /api/exchange/recent
+
+Merchant sandbox:
+  registry :8090
+  acp_server Bob :8081, Alice :8082 ──► Stripe api.stripe.com
+  merchant_agent :8083 / :8084
 ```
 
 ---
 
-## Hermes skills map
+## Technical debt / gaps
 
-```text
-src/hermes-skills/
-├── shopper/SKILL.md          # Buyer persona rules (no Stripe, confirm before buy)
-├── shopper/scripts/          # Bridge + tools + buyer_dashboard
-├── merchant/SKILL.md         # Merchant rules (payment before fulfill, confirm mutations)
-├── merchant/scripts/         # acp_server, merchant_agent_bridge, combined dashboard
-└── merchants/*/products.json # Tenant catalogs
-```
-
-**Hermes** = skill definitions + agent behavior expectations.  
-**NemoClaw** = where those scripts execute under policy.
+1. Registry not persisted.
+2. Hardcoded sandbox IPs and container name hashes in some dashboard paths.
+3. Merchant LLM inference path depends on buyer-side proxy (documented workaround).
+4. No ACP auth / TLS on localhost demo.
+5. No Stripe webhooks — sync auto-pay or polling.
+6. Buyer hybrid (pre-LLM + intent) vs full agent loop on every turn — production would unify.
+7. Legacy CLI stack under `src/consumer/`, `src/core/agent.py` — not the primary demo path.
 
 ---
 
-## Security boundaries (why NemoClaw + Hermes = safe)
+## Scale direction (engineering)
 
-| Layer | Mechanism |
-|-------|-----------|
-| **Credential isolation** | `STRIPE_SECRET_KEY_BOB` / `_ALICE` loaded only in merchant `acp_server.py` |
-| **Network isolation** | ACP ports bound on sandbox IP; not published to host except 8095/8096 UI |
-| **Egress allowlists** | `config/nemoclaw-policy-merchant-stripe.yaml` etc. — merchant Python → Stripe:443; buyer → inference + RFC1918 ACP |
-| **Inference path** | `inference.local` reachable from buyer sandbox via `10.200.0.1:3128`; not from host |
-| **Skill-enforced logic** | SKILL.md hard rules + tool-only side effects (subprocess scripts, not ad-hoc shell) |
-| **Human-in-the-loop** | `confirmed: true` injected into bridge system prompt before `buy` |
-| **Payment test mode guard** | Code expects `sk_test_` for demo keys |
-| **Auditability** | SQLite order rows + `audit_*.md` from `get_audit.py` |
-
-**Narrative for diagrams:** Draw **trust zones**: Zone A = Buyer sandbox (untrusted agent, no secrets). Zone B = Merchant sandbox (trusted with Stripe). Zone C = Host UI (thin relay). Arrows crossing zones are **only** HTTP ACP and docker-mediated files — never env vars with Stripe keys.
+- Persistent registry + onboarding API (`merchant_id`, `acp_url`, categories, `acp_version`).
+- Hosted NemoClaw merchant cell per shop; federated registries.
+- Stripe Connect; DNS/service discovery instead of static IPs.
 
 ---
 
-## API surface (merchant ACP server — condensed)
+## Related docs
 
-| Method | Path | Caller |
-|--------|------|--------|
-| GET | `/health` | Ops |
-| GET | `/acp/products` or catalog routes | Buyer tools |
-| POST | `/acp/checkout_sessions` | `buy_product.py` |
-| GET | `/acp/checkout_sessions/{id}` | Status polling |
-| GET | `/acp/orders/{id}` | `get_audit.py` |
-| GET | `/api/inventory/summary`, `top_products`, `recent_orders` | Dashboards / merchant LLM |
-| POST | `/api/inventory/update`, `add` | Merchant LLM (user-confirmed) |
-
-Registry: `GET /merchants`, `GET /merchants/{id}`, `POST /merchants`, `GET /health`.
+- `design-concept-summary.md` — pitch facts, 3-pane story, theater narrative
+- `docs/ACP_COMMERCE_FLOW.md` — sequences + full endpoint list
+- `docs/STRIPE_MERCHANT_KEY.md` — key sync
+- `plans/mercury-demo-recording-script.md` — recording beats + honest limits
+- `NOW.md`, `handoff.md`, `docs/HOUSEKEEPING.md`
 
 ---
 
-## Gaps & technical debt (for roadmap diagram)
+## Env var names (for diagram labels only)
 
-1. **Registry persistence** — re-seed on restart; no TLS/auth on internal HTTP.  
-2. **Static IPs** `172.18.0.2` / `.3` hardcoded in buyer tools.  
-3. **Merchant LLM** inference proxied through buyer sandbox (handoff documented workaround).  
-4. **Container name hashes** hardcoded in merchant dashboard — fragile on recreate.  
-5. **Dual ACP implementations** — legacy `src/merchant/acp_server.py` vs parameterized hermes-skills version.  
-6. **UI ↔ API** — Accept Offer button not wired; KPIs partially static.  
-7. **No `.env.example`** — onboarding friction for new merchants.  
-8. **Federated registry / merchant signup** — not implemented (future).
+`STRIPE_SECRET_KEY_BOB`, `STRIPE_SECRET_KEY_ALICE`, `REGISTRY_HOST`, `REGISTRY_PORT`, `MERCHANT_HOST`, `MERCHANT_ID`, `MERCHANT_PORT`, `ACP_HOST`, `ACP_PORT`, `NEMOCLAW_INFERENCE_BASE_URL`, `NEMOCLAW_MODEL`, `BUYER_DASHBOARD_PORT`, `MERCHANT_DASHBOARD_PORT`, `EXCHANGE_THEATER_PORT`, `EXCHANGE_ACP_BASE`
 
 ---
 
-## Future architecture (when merchants expose ACP at scale)
-
-```mermaid
-flowchart TB
-  subgraph Buyers["Buyer fleet"]
-    H1[Hermes consumer]
-    H2[Hermes enterprise procurement]
-  end
-
-  subgraph Trust["NemoClaw trust plane"]
-    SB1[Buyer sandboxes]
-    SB2[Merchant sandboxes per tenant]
-  end
-
-  subgraph Discovery["Discovery layer"]
-    REG[Federated ACP Registry]
-    OID[Merchant onboarding + KYC hook]
-  end
-
-  subgraph Merchants["Merchant plane"]
-    M1[ACP endpoint + catalog]
-    M2[Stripe Connect or per-merchant keys]
-  end
-
-  H1 --> SB1
-  H2 --> SB1
-  SB1 -->|ACP HTTPS| REG
-  REG --> M1
-  OID --> M1
-  M2 --> SB2
-  SB2 --> M1
-```
-
-**Scale thesis:** Registry becomes a **multi-tenant index** (category, geography, trust score, ACP version). Each merchant runs **their own NemoClaw merchant sandbox** (or hosted equivalent) exposing ACP. Buyers only need a **Hermes shopper skill** + policy profile. **Stripe Connect** could replace per-merchant test keys for production.
-
----
-
-## Visual style (technical diagrams)
-
-Same as summary doc: background `#08111F`, borders `#243D63`, accent `#76B900`, text `#EAF1FF`.  
-Prefer **labeled boxes with port numbers**, **dashed lines for docker exec**, **solid for HTTP ACP**, **lock icons on sandbox perimeters**.
-
----
-
-## IMAGE PROMPT T1 — C4 Container diagram (16:9)
-
-```text
-Technical architecture poster, dark navy #08111F, engineering diagram style.
-
-Containers:
-- "Host: buyer_dashboard :8095" and "Host: merchant_dashboard :8096" at top, labeled Python http.server + embedded SPA.
-- Docker boundary "OpenShell network openshell-docker".
-- Inside left container IP 172.18.0.2 "Buyer NemoClaw sandbox": buyer_agent_bridge, subprocess tools, arrow to "L7 proxy 10.200.0.1:3128" then "inference.local LLM".
-- Inside right container IP 172.18.0.3 "Merchant NemoClaw sandbox": boxes registry:8090, acp_server:8081, acp_server:8082, merchant_agent:8083/8084.
-- External service "Stripe API" with dashed line ONLY from acp_server boxes.
-- Data stores: SQLite cylinders "acp_orders_*.db", file icons "products.json".
-
-Legend: solid arrow = HTTP ACP; dotted = docker exec file bridge; red lock = no Stripe in buyer sandbox.
-
-Title: "NEMOHERMES — NemoClaw + Hermes ACP Exchange (Container View)"
-Font: monospace port labels, serif HERMES wordmark.
-```
-
----
-
-## IMAGE PROMPT T2 — Security trust zones (16:9)
-
-```text
-Three-zone security diagram on dark background.
-
-Zone 1 (left, green border): "Untrusted Buyer Agent Zone — NemoClaw 172.18.0.2"
-  Lists: Hermes shopper LLM, discover, compare, check_policy, buy via ACP only.
-  Forbidden list with X: STRIPE_SECRET_KEY, api.stripe.com
-
-Zone 2 (center, narrow): "Host Relay Zone"
-  Only: buyer_dashboard :8095, merchant_dashboard :8096, docker exec, no payment keys
-
-Zone 3 (right, amber border): "Privileged Merchant Zone — NemoClaw 172.18.0.3"
-  Lists: acp_server, Stripe SDK, SQLite, products.json hot-reload
-  Allowed egress: api.stripe.com:443
-
-Annotations: "Hermes SKILL.md policy" and "nemoclaw-policy-*.yaml egress" as shield icons.
-
-Title: "Defense in Depth: Why payment keys never reach the buyer sandbox"
-```
-
----
-
-## IMAGE PROMPT T3 — Frontend / backend split (9:16)
-
-```text
-Vertical split infographic.
-
-TOP HALF — "Frontend (Human-facing)"
-- Browser mockup dark UI, ports 8095 and 8096, labels Chat, KPIs, Order book placeholder.
-- Note: "No LLM, no Stripe in browser layer"
-
-BOTTOM HALF — "Backend (Sandboxes)"
-- Two stacked server racks as glass containers with exact filenames: buyer_agent_bridge.py, acp_server.py, registry/main.py
-- Show data flow arrows between halves labeled POST /api/chat, docker exec, POST /acp/checkout_sessions
-
-Footer: "Hermes skills = backend behavior spec | NemoClaw = backend runtime"
-
-Colors #08111F #76B900 #EAF1FF #243D63
-```
-
----
-
-## IMAGE PROMPT T4 — Scale / merchant onboarding (16:9)
-
-```text
-Technical roadmap diagram with two timelines.
-
-Phase 1 (Now): 2 merchants, in-memory registry, local Docker IPs, test Stripe keys.
-
-Phase 2: Persistent registry API, merchant self-serve signup, dynamic ACP URL registration, health checks.
-
-Phase 3: Federated registries, Stripe Connect, enterprise Hermes procurement policies, hosted NemoClaw merchant cells per shop.
-
-Center diagram: API gateway "Register Merchant" POST body fields merchant_id, acp_url, categories, acp_version.
-
-Many buyer agent icons querying one registry then fan-out HTTP to merchant ACP endpoints.
-
-Title: "From demo to marketplace: merchants expose ACP, buyers discover via Hermes"
-```
-
----
-
-## IMAGE PROMPT T5 — Component dependency graph
-
-```text
-Dark engineering graph diagram. Nodes as rounded rectangles with file paths:
-
-buyer_dashboard.py → buyer_agent_bridge.py → {discover_merchants, buy_product, get_audit,...}
-buy_product.py → registry:8090, acp_server:8081/8082
-acp_server.py → stripe SDK, products.json, SQLite
-combined_merchant_dashboard.py → merchant_agent_bridge.py → acp_server inventory APIs
-consumer/shopper.py → core/agent.py → legacy acp (dashed gray = deprecated path)
-
-Use dashed gray for legacy path, solid green for production sandbox path.
-
-Title: "NousHackathon src/ dependency graph (production vs legacy)"
-```
-
----
-
-## Key env vars (names only — for labels on diagrams)
-
-`STRIPE_SECRET_KEY_BOB`, `STRIPE_SECRET_KEY_ALICE`, `REGISTRY_HOST`, `REGISTRY_PORT`, `MERCHANT_HOST`, `MERCHANT_ID`, `MERCHANT_PORT`, `ACP_HOST`, `ACP_PORT`, `NEMOCLAW_INFERENCE_BASE_URL`, `NEMOCLAW_MODEL`, `BUYER_DASHBOARD_PORT`, `MERCHANT_DASHBOARD_PORT`
-
----
-
-## Related repo docs
-
-- `docs/ACP_COMMERCE_FLOW.md` — full sequence + endpoint catalogue  
-- `handoff.md` — UI state, branding, restart commands  
-- `plans/10-two-sandbox-ai-to-ai-commerce.md` — two-sandbox design intent  
-
----
-
-*Document version: technical — for architecture images & engineering narrative. Pair with `design-concept-summary.md` for non-technical visuals.*
+*Version 3.1 — 2026-06-28. Buyer sidebar payment card + audit fast path; see `docs/HOUSEKEEPING.md`.*

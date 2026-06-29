@@ -1531,15 +1531,17 @@ async function confirmCart() {
 }
 
 function buildAgentReplyHtml(d) {
-  const prose = (d.reply || d.reasoning || d.message || '').trim();
+  const prose = (d.reply || d.message || '').trim();
+  const r = (d.reasoning || '').trim();
   let html = '';
   if (prose) {
     html += `<div class="agent-reply">${md(prose)}</div>`;
   }
-  const r = (d.reasoning || '').trim();
-  const p = (d.reply || '').trim();
-  if (r && p && r !== p) {
-    html += `<details class="reasoning-details"><summary>How I decided</summary><div class="reasoning-body">${md(r)}</div></details>`;
+  if (d.used_llm) {
+    html += `<div class="agent-route-badge" style="font-size:11px;color:var(--text-muted);margin:6px 0 4px">Nemotron parsed your request</div>`;
+  }
+  if (r) {
+    html += `<details class="reasoning-details" open><summary>How I decided</summary><div class="reasoning-body">${md(r)}</div></details>`;
   }
   return html || '<p>Here is your cart.</p>';
 }
@@ -2616,28 +2618,6 @@ async function sendMessage() {
     return;
   }
 
-  // Catalog / category questions
-  const catalogQuestions = ['what do you have', 'what do you sell', 'what can i buy', 'show me categories', 'what products', 'what\'s available', 'catalog', 'categories', 'what kinds', 'what items', 'what do you stock'];
-  if (catalogQuestions.some(q => lower.includes(q))) {
-    try {
-      const r = await fetch('/api/catalog/summary');
-      const d = await r.json();
-      if (d.categories) {
-        const pills = d.categories.map(c => 
-          `<span style="display:inline-block;padding:6px 14px;margin:4px 2px;background:rgba(118,185,0,0.08);border:1px solid rgba(118,185,0,0.2);border-radius:20px;font-size:12px;color:var(--text);cursor:pointer" onclick="chatInput.value='show me ${escapeHtml(c.name)}';document.querySelector('.chat-input button').click()">${escapeHtml(c.name.replace(/-/g,' '))} <span style="color:var(--text-muted);font-size:10px">${c.count}</span></span>`
-        ).join('');
-        addHermesMessage(`<div style="margin-bottom:8px">We sell <b>${d.total_products} products</b> across ${d.categories.length} categories. Click any to browse:</div><div style="display:flex;flex-wrap:wrap;gap:2px;margin-bottom:12px">${pills}</div><div style="font-size:12px;color:var(--text-muted)">Or just tell me what you need — like <code>3 bananas</code> or <code>2 chicken and 1kg rice</code></div>`);
-      } else {
-        addHermesMessage('We sell fresh produce, dairy, frozen foods, pantry goods, and household items. Just tell me what you need — like <code>"3 bananas"</code> or <code>"2 chicken and 1kg rice"</code>.');
-      }
-    } catch (e) {
-      addHermesMessage('We sell fresh produce, dairy, frozen foods, pantry goods, and household items. Just tell me what you need — like <code>"3 bananas"</code> or <code>"2 chicken and 1kg rice"</code>.');
-    }
-    isRunning = false;
-    sendBtn.disabled = false;
-    return;
-  }
-
   if (isCatalogBrowseIntent(lower)) {
     const catKey = resolveCategoryKeyFromQuery(lower);
     try {
@@ -2689,15 +2669,14 @@ async function sendMessage() {
     return;
   }
 
-  // "Remove X" / "cancel cart" commands
-  if (lower.startsWith('remove ') || lower === 'clear cart' || lower === 'cancel cart') {
-    if (lower.startsWith('remove ')) {
-      const itemName = query.slice(7).trim();
-      addHermesMessage(`I\'ll remove ${escapeHtml(itemName)} from your cart. Just type what you\'d like instead, or checkout what\'s left.`);
-    } else {
-      cancelCart();
-      addHermesMessage('Cart cleared. What would you like instead?');
-    }
+  // "Clear cart" / "cancel cart" — unambiguous, wire to local cancelCart() handler.
+  // "Remove N X" / "change N X" / "replace X with Y" must go through /api/intent
+  // so the server-side _apply_cart_modification layer actually mutates the cart.
+  // (Earlier short-circuit at this point was a no-op shim — it replied that the
+  // cart was updated but never called the API, so the cart stayed unchanged.)
+  if ((lower.includes('clear') || lower.includes('cancel')) && (lower.includes('cart') || lower.includes('order')) && !lower.includes('clear cart to buy')) {
+    cancelCart();
+    addHermesMessage('Cart cleared. What would you like instead?');
     isRunning = false;
     sendBtn.disabled = false;
     return;
@@ -2708,17 +2687,20 @@ async function sendMessage() {
     'Checking our product catalog…',
     'Matching items and quantities…',
     'Putting your cart together…',
+    'Nemotron is reasoning over your order…',
   ];
   let thinkIdx = 0;
   const thinkTimer = setInterval(() => {
     if (thinkIdx < thinkStages.length) {
       updateThinking(thinking, thinkStages[thinkIdx++]);
     }
-  }, 2400);
+  }, 3200);
   try {
+    const intentBody = { query, session_id: currentSessionId };
+    if (pendingCart && pendingCart.length) intentBody.cart = pendingCart;
     const r = await fetch('/api/intent', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ query, session_id: currentSessionId })
+      body: JSON.stringify(intentBody)
     });
     const d = await r.json();
     clearInterval(thinkTimer);
@@ -2754,7 +2736,9 @@ async function sendMessage() {
     addHermesMessage(buildAgentReplyHtml(d));
 
     pendingCart = d.cart;
-    const total = d.total_cents;
+    const total = d.total_cents != null
+      ? d.total_cents
+      : (pendingCart || []).reduce((s, i) => s + (Number(i.total_cents) || 0), 0);
     renderCart(pendingCart, total, 'Review your cart below — adjust quantities, then checkout.');
   } catch (err) {
     clearInterval(thinkTimer);

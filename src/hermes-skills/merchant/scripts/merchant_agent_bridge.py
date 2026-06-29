@@ -30,8 +30,9 @@ from pathlib import Path
 # ------------------------------------------------------------------
 # Prefer a host-side Nous API key file (no sandbox memory limits).
 # Falls back to the OpenShell proxy path when the key isn't present.
-_HOST_API_KEY_FILE = Path(os.environ.get("NEMOCLAW_TOKEN_FILE", "F:/HermesVision/NousHackathon/.tmp/nous_api_key.txt"))
-_HOST_TOKEN_LEGACY = Path(os.environ.get("NEMOCLAW_TOKEN_FILE_LEGACY", "F:/HermesVision/NousHackathon/.tmp/nous_token.txt"))
+_PROJECT_DIR = Path(os.environ.get("HERMES_PROJECT", Path(__file__).resolve().parents[3]))
+_HOST_API_KEY_FILE = Path(os.environ.get("NEMOCLAW_TOKEN_FILE", _PROJECT_DIR / ".tmp" / "nous_api_key.txt"))
+_HOST_TOKEN_LEGACY = Path(os.environ.get("NEMOCLAW_TOKEN_FILE_LEGACY", _PROJECT_DIR / ".tmp" / "nous_token.txt"))
 
 if _HOST_API_KEY_FILE.is_file():
     try:
@@ -191,6 +192,16 @@ def tool_advance_fulfillment(order_id):
     return _http_post(f"/api/order/{order_id}/fulfillment_status", {"status": "advance"})
 
 
+def tool_set_reorder_threshold(variant_id, reorder_threshold):
+    """Set the reorder threshold for a product variant. When stock falls below this number, the agent auto-restocks."""
+    return _http_post("/api/inventory/set_threshold", {"variant_id": variant_id, "reorder_threshold": reorder_threshold})
+
+
+def tool_get_inventory():
+    """Get current inventory levels for all products, including stock and reorder thresholds."""
+    return _http_get("/api/inventory")
+
+
 # ------------------------------------------------------------------
 # Tool schema
 # ------------------------------------------------------------------
@@ -310,6 +321,29 @@ TOOL_SCHEMA = [
             },
         },
     },
+    {
+        "type": "function",
+        "function": {
+            "name": "set_reorder_threshold",
+            "description": "Set the reorder threshold for a product variant. When stock falls below this number, the agent should restock automatically.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "variant_id": {"type": "string", "description": "The variant ID (e.g. sku_001)"},
+                    "reorder_threshold": {"type": "integer", "description": "New reorder threshold (minimum stock level before restocking)"},
+                },
+                "required": ["variant_id", "reorder_threshold"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "get_inventory",
+            "description": "Get current inventory levels for all products — stock counts, reorder thresholds, and low-stock alerts.",
+            "parameters": {"type": "object", "properties": {}, "required": []},
+        },
+    },
 ]
 
 
@@ -344,6 +378,10 @@ def _execute_tool(name, args):
             return tool_list_fulfillments()
         if name == "advance_fulfillment":
             return tool_advance_fulfillment(args["order_id"])
+        if name == "set_reorder_threshold":
+            return tool_set_reorder_threshold(args["variant_id"], args["reorder_threshold"])
+        if name == "get_inventory":
+            return tool_get_inventory()
         return {"error": "unknown_tool", "name": name}
     except Exception as e:
         return {"error": "tool_execution_failed", "tool": name, "detail": str(e)[:500]}
@@ -359,6 +397,7 @@ SYSTEM_PROMPT = """You are the Hermes Merchant Agent, an AI shop owner assistant
 2. View analytics (`sales_summary`, `top_products`, `recent_orders`)
 3. Update inventory (`update_product_price`, `set_availability`, `update_product_text`)
 4. Manage shipping (`list_fulfillments`, `advance_fulfillment`)
+5. Manage inventory thresholds (`get_inventory`, `set_reorder_threshold`) — check stock levels and set when to auto-restock
 
 **Workflow rules:**
 1. For questions about sales or orders, use `sales_summary`, `top_products`, or `recent_orders`.

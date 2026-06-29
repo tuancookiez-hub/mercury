@@ -43,6 +43,16 @@ logging.basicConfig(
     stream=sys.stderr,
 )
 log = logging.getLogger("buyer_dashboard")
+
+# Demo default: use Nemotron for cart building so judges see real agent reasoning.
+# Set MERCURY_BUYER_QUICK_CART=1 to re-enable instant catalog matching.
+QUICK_CART_ENABLED = os.environ.get("MERCURY_BUYER_QUICK_CART", "0").strip().lower() in (
+    "1",
+    "true",
+    "yes",
+    "on",
+)
+
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 from uuid import uuid4
@@ -770,9 +780,11 @@ def _run_in_buyer_sandbox(cmd: str, timeout=30):
             ["wsl.exe", "-d", "Ubuntu", "--", "bash", "-c", full_cmd],
             capture_output=True, text=True, timeout=timeout
         )
+        project_dir = Path(os.environ.get('PROJECT_DIR', Path(__file__).resolve().parents[3])).as_posix()
+        wsl_tmp = f"/mnt/{project_dir[0].lower()}{project_dir[2:].replace(':', '')}/.tmp"
         subprocess.run(
             ["wsl.exe", "-d", "Ubuntu", "--", "bash", "-c",
-             f"docker cp {shlex.quote(container_id)}:{shlex.quote(sandbox_out)} /mnt/f/HermesVision/NousHackathon/.tmp/buyer_out_{shlex.quote(req_id)}.txt"],
+             f"docker cp {shlex.quote(container_id)}:{shlex.quote(sandbox_out)} {wsl_tmp}/buyer_out_{shlex.quote(req_id)}.txt"],
             capture_output=True, text=True, timeout=15
         )
         raw = host_out.read_text(encoding="utf-8", errors="ignore") if host_out.exists() else ""
@@ -809,14 +821,16 @@ def _run_in_merchant_sandbox(cmd: str, timeout=30):
             ["wsl.exe", "-d", "Ubuntu", "--", "bash", "-c", full_cmd],
             capture_output=True, text=True, timeout=timeout
         )
+        project_dir = Path(os.environ.get('PROJECT_DIR', Path(__file__).resolve().parents[3])).as_posix()
+        wsl_tmp = f"/mnt/{project_dir[0].lower()}{project_dir[2:].replace(':', '')}/.tmp"
         subprocess.run(
             ["wsl.exe", "-d", "Ubuntu", "--", "bash", "-c",
-             f"docker cp {shlex.quote(container_id)}:{shlex.quote(sandbox_out)} /mnt/f/HermesVision/NousHackathon/.tmp/merchant_out_{shlex.quote(req_id)}.txt"],
+             f"docker cp {shlex.quote(container_id)}:{shlex.quote(sandbox_out)} {wsl_tmp}/merchant_out_{shlex.quote(req_id)}.txt"],
             capture_output=True, text=True, timeout=15
         )
         subprocess.run(
             ["wsl.exe", "-d", "Ubuntu", "--", "bash", "-c",
-             f"docker cp {shlex.quote(container_id)}:{shlex.quote(sandbox_err)} /mnt/f/HermesVision/NousHackathon/.tmp/merchant_err_{shlex.quote(req_id)}.txt"],
+             f"docker cp {shlex.quote(container_id)}:{shlex.quote(sandbox_err)} {wsl_tmp}/merchant_err_{shlex.quote(req_id)}.txt"],
             capture_output=True, text=True, timeout=15
         )
         raw = host_out.read_text(encoding="utf-8", errors="ignore") if host_out.exists() else ""
@@ -1066,6 +1080,10 @@ def _normalize_product_term(term):
     t = (term or "").lower().strip().rstrip("?.,!")
     t = re.sub(r"^(some|a few|any|the)\s+", "", t)
     t = re.sub(r"\b(green|red|yellow|fresh|organic|ripe|sweet|large|small)\s+", "", t)
+    # Normalize compound words
+    t = t.replace("lightbulb", "light bulb")
+    t = t.replace("lightbulbs", "light bulbs")
+    t = t.replace("alluminium", "aluminium")
     return t.strip()
 
 
@@ -1077,8 +1095,10 @@ def _intent_alias_terms(term):
         "burgers": ("burger", "patty", "patties", "beef patty"),
         "sausage": ("sausage", "frank", "wiener", "brat"),
         "sausages": ("sausage", "frank", "wiener", "brat"),
-        "bulb": ("light bulb", "led", "bulb"),
+        "bulb": ("bulb",),
         "bulbs": ("light bulb", "led"),
+        "lightbulb": ("light bulb", "led"),
+        "lightbulbs": ("light bulb", "led"),
         "light bulb": ("light bulb", "led"),
         "light bulbs": ("light bulb", "led"),
         "apple": ("apple", "fuji", "apples"),
@@ -1093,6 +1113,10 @@ def _intent_alias_terms(term):
         "cereal": ("cereal", "cornflakes"),
         "strawberry": ("strawberry", "strawberries"),
         "strawberries": ("strawberry", "strawberries"),
+        "pineapple": ("pineapple",),
+        "pineapples": ("pineapple",),
+        "egg": ("egg", "eggs"),
+        "eggs": ("egg", "eggs"),
     }
     if t in aliases:
         return aliases[t]
@@ -1102,13 +1126,16 @@ def _intent_alias_terms(term):
 def _catalog_match_term(term, catalog):
     """Find best catalog row for a user phrase (not LLM)."""
     needles = _intent_alias_terms(term)
+    # Use word-boundary regex to avoid 'led' matching 'filled' or 'loaded'
+    import re as _re
+    needle_patterns = [_re.compile(r"(?<![a-z0-9])" + _re.escape(n) + r"(?![a-z0-9])", _re.IGNORECASE) for n in needles]
     best = None
     for prod in catalog:
         if not prod.get("available"):
             continue
-        hay = f"{prod.get('title', '')} {prod.get('variant_title', '')} {prod.get('category', '')}".lower()
-        for n in needles:
-            if n in hay:
+        hay = f"{prod.get('title', '')} {prod.get('variant_title', '')} {prod.get('category', '')}"
+        for pat in needle_patterns:
+            if pat.search(hay):
                 best = prod
                 break
         if best:
@@ -1117,19 +1144,251 @@ def _catalog_match_term(term, catalog):
 
 
 def _cart_covers_term(term, cart):
+    """True if any cart line matches the user's phrase (word-boundary, alias-aware)."""
+    import re as _re
     needles = _intent_alias_terms(term)
+    patterns = [_re.compile(r"(?<![a-z0-9])" + _re.escape(n) + r"(?![a-z0-9])", _re.IGNORECASE) for n in needles]
     for item in cart:
         name = (item.get("name") or "").lower()
-        if any(n in name for n in needles):
+        if any(p.search(name) for p in patterns):
             return True
     return False
+
+
+def _find_cart_items_for_term(term, cart):
+    """All cart lines whose name matches `term` via the alias-aware matcher."""
+    import re as _re
+    needles = _intent_alias_terms(term)
+    patterns = [_re.compile(r"(?<![a-z0-9])" + _re.escape(n) + r"(?![a-z0-9])", _re.IGNORECASE) for n in needles]
+    out = []
+    for item in cart:
+        name = (item.get("name") or "").lower()
+        if any(p.search(name) for p in patterns):
+            out.append(item)
+    return out
+
+
+def _short_name(item):
+    name = item.get("name", "") or ""
+    return name.split("—")[0].strip() or name
+
+
+def _detect_intent_kind(query):
+    """Classify user follow-up into remove / change / replace / add / unknown."""
+    import re as _re
+    ql = (query or "").lower().strip()
+    # remove / drop / delete / cancel "the X"
+    if _re.search(r"\b(?:remove|drop|delete|take\s+out|take\s+off)\b", ql) and not _re.search(r"\breplace\b", ql):
+        return "remove"
+    if _re.search(r"\b(?:i\s+changed\s+my\s+mind|i\s+don[’']?t\s+want|never\s*mind)\b", ql):
+        return "remove"
+    # change / set / make it N
+    if _re.search(r"\b(?:change|set|make\s+it|update|adjust)\b.{0,20}\bto\b", ql):
+        return "change"
+    if _re.search(r"\b(?:set\s+(?:the\s+)?(?:qty|quantity)\s+to)\b", ql):
+        return "change"
+    # replace / swap / instead
+    if _re.search(r"\b(?:replace|swap|switch|instead\s+of|change\s+to)\b", ql):
+        return "replace"
+    # add / more / also / plus
+    if _re.search(r"\b(?:add|more|also|plus|throw\s+in|include)\b", ql):
+        return "add"
+    return "unknown"
+
+
+def _extract_quantity_from_query(query, default=1):
+    """Pull the first integer (or word-number) from a follow-up query."""
+    import re as _re
+    ql = (query or "").lower()
+    m = _re.search(r"\b(\d+)\b", ql)
+    if m:
+        return max(1, int(m.group(1)))
+    words = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10}
+    for w, v in words.items():
+        if _re.search(r"\b" + w + r"\b", ql):
+            return v
+    return default
+
+
+def _strip_intent_clause(query):
+    """Drop the verb phrase so the leftover text is the item phrase."""
+    import re as _re
+    q = (query or "").strip()
+    ql = q.lower()
+    # "can we remove the garlic bread" / "could you drop the apples from my cart"
+    polite_remove = _re.search(
+        r"(?:^(?:can|could|will|would)\s+(?:we|you|i)\s+(?:please\s+)?)?"
+        r"(?:remove|drop|delete|take\s+out|take\s+off)\s+"
+        r"(?:the\s+|all\s+(?:of\s+)?(?:the\s+)?)?"
+        r"(.+?)"
+        r"(?:\s+(?:from|in|on|out\s+of)\s+(?:the|my|your)\s+(?:cart|order|basket))?\s*$",
+        ql,
+        _re.IGNORECASE,
+    )
+    if polite_remove:
+        q = polite_remove.group(1).strip()
+        ql = q.lower()
+    patterns = [
+        r"^(?:please\s+)?(?:remove|drop|delete|take\s+out|take\s+off)\s+(?:the\s+|all\s+(?:of\s+)?(?:the\s+)?)?",
+        r"^(?:i\s+)?(?:changed?\s+my\s+mind[,]?\s+)?(?:i\s+)?(?:don[’']?t|do\s+not|never\s*mind)\s+(?:want\s+)?(?:the\s+)?",
+        r"^(?:please\s+)?(?:change|set|make|update|adjust)\s+(?:the\s+|all\s+(?:of\s+)?(?:the\s+)?)?",
+        r"^(?:please\s+)?(?:replace|swap|switch)\s+(?:the\s+)?",
+        r"^(?:please\s+)?(?:add|include|throw\s+in)\s+(?:the\s+)?",
+        r"^(?:please\s+)?(?:i\s+)?(?:want|need|wanna|would\s+like)\s+(?:the\s+)?",
+    ]
+    for p in patterns:
+        new = _re.sub(p, "", ql, flags=_re.IGNORECASE).strip()
+        if new != ql:
+            q = new
+            break
+    # Drop trailing prepositions: "from the cart", "from my cart", "in my cart"
+    q = _re.sub(r"\s+(?:from|in|on|out\s+of)\s+(?:the|my|your)\s+(?:cart|order|basket)\s*$", "", q, flags=_re.IGNORECASE).strip()
+    # Drop trailing "to N" / "to be N" so "apples to 3" → "apples"
+    q = _re.sub(r"\s+to\s+(?:be\s+)?\d+\s*$", "", q, flags=_re.IGNORECASE).strip()
+    # Drop "instead" trailing
+    q = _re.sub(r"\s+instead\s*$", "", q, flags=_re.IGNORECASE).strip()
+    # Drop leading articles
+    q = _re.sub(r"^(?:the|a|an)\s+", "", q, flags=_re.IGNORECASE).strip()
+    # Pull quantity off the front ("2 lightbulbs" → "lightbulbs")
+    m = _re.match(r"^(\d+)\s+(.+)$", q)
+    if m:
+        q = m.group(2).strip()
+    # Drop leftover leading "all of the " / "all the "
+    q = _re.sub(r"^(?:all\s+(?:of\s+)?(?:the\s+)?|every\s+|each\s+)", "", q, flags=_re.IGNORECASE).strip()
+    return q
+
+
+def _apply_cart_modification(query, current_cart, catalog):
+    """Deterministic cart mutation for remove / change / replace. Returns
+    (new_cart, new_total_cents, reply, removed_lines, added_lines).
+
+    Returns (None, ...) when this query is not a cart mutation the layer can
+    handle — caller should fall through to the LLM.
+    """
+    import re as _re
+    if not current_cart:
+        return None, 0, "", [], []
+
+    kind = _detect_intent_kind(query)
+    if kind == "unknown" or kind == "add":
+        return None, 0, "", [], []
+
+    new_cart = [dict(x) for x in current_cart]
+    removed = []
+    added = []
+
+    item_phrase = _strip_intent_clause(query)
+    qty = _extract_quantity_from_query(query, default=0)
+
+    matches = _find_cart_items_for_term(item_phrase, new_cart) if item_phrase else []
+    # Fallback: try removing "from the cart" leftovers and re-match
+    if not matches and item_phrase:
+        bare = _re.sub(r"\s+(?:from|in|on|out\s+of)\s+(?:the|my|your)\s+(?:cart|order|basket)\s*$", "", item_phrase, flags=_re.IGNORECASE).strip()
+        matches = _find_cart_items_for_term(bare, new_cart)
+
+    if kind == "remove":
+        if not matches:
+            total = sum(i.get("total_cents", 0) for i in new_cart)
+            hint = ", ".join(_short_name(x) for x in new_cart[:6]) or "nothing"
+            target = item_phrase or "that item"
+            reply = (
+                f"I looked for **{target}** in your cart but didn't find a match. "
+                f"Currently in cart: {hint}."
+            )
+            return new_cart, total, reply, [], []
+        for m in matches:
+            if qty and qty > 0 and (m.get("quantity") or 1) > qty:
+                # Partial: decrement instead of removing
+                m["quantity"] = (m.get("quantity") or 1) - qty
+                m["total_cents"] = m["unit_cents"] * m["quantity"]
+            else:
+                # Full removal
+                if m in new_cart:
+                    new_cart.remove(m)
+                removed.append(m)
+        reply_parts = []
+        if removed:
+            names = ", ".join(_short_name(r) for r in removed)
+            reply_parts.append(f"Removed **{names}** from your cart.")
+        else:
+            # Partial decrement case — say how many are left
+            for m in matches:
+                name = _short_name(m)
+                reply_parts.append(f"**{name}** is now **{m['quantity']}** in your cart.")
+        reply = " ".join(reply_parts) if reply_parts else "Cart updated."
+        total = sum(int(i.get("total_cents") or 0) for i in new_cart)
+        return new_cart, total, reply, removed, added
+
+    if kind == "change":
+        # "change apples to 3", "set quantity of apples to 3"
+        if not matches or qty <= 0:
+            return None, 0, "", [], []
+        for m in matches:
+            m["quantity"] = qty
+            m["total_cents"] = m["unit_cents"] * qty
+        names = ", ".join(_short_name(m) for m in matches)
+        reply = f"Updated **{names}** to **{qty}**."
+        total = sum(i.get("total_cents", 0) for i in new_cart)
+        return new_cart, total, reply, [], []
+
+    ql = (query or "").lower()
+    if kind == "replace":
+        # "replace X with Y" — split on 'with' / 'for'
+        m = _re.search(r"\b(?:with|for|by)\b\s+(.+)$", ql)
+        if not m or not matches:
+            return None, 0, "", [], []
+        replacement_phrase = m.group(1).strip()
+        replacement_phrase = _re.sub(r"\s+(?:from|in|on)\s+(?:the|my|your)\s+(?:cart|order|basket)\s*$", "", replacement_phrase, flags=_re.IGNORECASE).strip()
+        prod = _catalog_match_term(replacement_phrase, catalog)
+        if not prod:
+            return None, 0, "", [], []
+        new_line = {
+            "product_id": prod["product_id"],
+            "variant_id": prod["variant_id"],
+            "name": f"{prod['title']} — {prod['variant_title']}",
+            "unit_cents": prod["price"],
+            "quantity": qty if qty > 0 else 1,
+            "total_cents": prod["price"] * (qty if qty > 0 else 1),
+            "merchant_id": prod["merchant_id"],
+        }
+        for old in matches:
+            if old in new_cart:
+                new_cart.remove(old)
+        new_cart.append(new_line)
+        added.append(new_line)
+        reply = f"Replaced **{', '.join(_short_name(o) for o in matches)}** with **{new_line['name'].split('—')[0].strip()}**."
+        total = sum(i.get("total_cents", 0) for i in new_cart)
+        return new_cart, total, reply, matches, added
+
+    return None, 0, "", [], []
 
 
 def _parse_quantity_phrases(query):
     """Extract (qty, item phrase) from natural language."""
     ql = (query or "").lower().strip()
     out = []
-    prefix = r"^(?:hey there|hi|hello|hermes|can i get|can i have|could i get|i want|i need|maybe|please|may i have)\s+"
+    # Prefix patterns to strip (including "to buy" as standalone)
+    prefix = r"^(?:hey there|hi|hello|hermes|can i get|can i have|could i get|i want|i need|maybe|please|may i have|to buy|i want to buy|i need to buy|i'm buying|i am buying)\s+"
+    # Also match "i want to buy" (needs greedy handling)
+    complex_prefix = r"^(?:i\s+(?:want|need|wanna)\s+to\s+buy|i\s+(?:want|need|wanna)\s+to\s+get|i\s+want\s+to\s+order)\s+"
+    ql = re.sub(complex_prefix, "", ql, flags=re.IGNORECASE).strip()
+    # Global qty+item scan: "5 bagels 3 lightbulbs and 2 garlic bread" (no commas)
+    global_pairs = re.findall(
+        r"\b(\d+)\s+((?:[a-z][a-z0-9\-]*)(?:\s+(?:[a-z][a-z0-9\-]*)){0,4})",
+        ql,
+    )
+    if global_pairs:
+        out = []
+        for qty_s, phrase in global_pairs:
+            phrase = phrase.strip().rstrip("?.,!")
+            phrase = re.sub(r"\s+and$", "", phrase, flags=re.IGNORECASE).strip()
+            if re.search(r"\d", phrase):
+                continue
+            phrase = _normalize_product_term(phrase)
+            if phrase:
+                out.append((int(qty_s), phrase))
+        if out:
+            return out
     m0 = re.search(
         r"(?:can i have|can i get|i want|i need|give me|get me)\s+(\d+)\s+(.+?)(?:\?|$)",
         ql,
@@ -1139,22 +1398,27 @@ def _parse_quantity_phrases(query):
         if phrase:
             out.append((int(m0.group(1)), phrase))
             return out
-    chunks = re.split(r"\s+and\s+", ql)
+    # Split by both "and" AND "," so "2 pineapples, 6 lightbulbs and 4 eggs" splits correctly
+    # Need to require whitespace on BOTH sides of the comma (not just one) — use a lookbehind/lookahead
+    chunks = re.split(r"\s+and\s+|(?<=\S),\s+|\s+,\s+", ql)
     for chunk in chunks:
         chunk = chunk.strip().rstrip("?.,!")
-        while True:
-            nxt = re.sub(prefix, "", chunk, flags=re.IGNORECASE).strip()
-            if nxt == chunk:
-                break
-            chunk = nxt
-        m = re.match(r"^(\d+)\s+(.+)$", chunk)
-        if not m:
-            m = re.search(r"(\d+)\s+(.+)$", chunk)
+        if not chunk:
+            continue
+        # Strip leading filler like "i want", "i need", "to buy", "please give me"
+        prev = None
+        while prev != chunk:
+            prev = chunk
+            chunk = re.sub(prefix, "", chunk, flags=re.IGNORECASE).strip()
+        # Try to find a number anywhere in the chunk
+        m = re.search(r"(\d+)\s+(.+)$", chunk)
         if m:
+            qty = int(m.group(1))
             phrase = _normalize_product_term(m.group(2))
             if phrase:
-                out.append((int(m.group(1)), phrase))
+                out.append((qty, phrase))
             continue
+        # Handle plain items (e.g. "sausages")
         if re.search(r"\b(some|any)\s+sausages?\b", chunk) or chunk in ("sausages", "some sausages"):
             out.append((1, "sausages"))
     if re.search(r"\bsausages?\b", ql) and not any(p[1].startswith("saus") for p in out):
@@ -1232,6 +1496,45 @@ def _enrich_cart_from_query(query, validated, catalog, unmatched):
     out = list(by_vid.values())
     total = sum(i.get("total_cents", 0) for i in out)
     return out, total, extra_unmatched
+
+
+def _term_satisfied_by_cart(label, validated, catalog=None):
+    """True if this unmatched label is already represented on the cart (incl. typos)."""
+    if not validated:
+        return False
+    s = _normalize_product_term(label)
+    if not s:
+        return False
+    if _cart_covers_term(s, validated):
+        return True
+    if catalog:
+        prod = _catalog_match_term(s, catalog)
+        if prod and any(v.get("variant_id") == prod.get("variant_id") for v in validated):
+            return True
+    tokens = [w for w in re.split(r"\s+", s) if len(w) >= 4]
+    for item in validated:
+        name = (item.get("name") or "").lower()
+        if any(t in name for t in tokens):
+            return True
+    return False
+
+
+def _prune_unmatched_for_cart(unmatched, validated, catalog=None):
+    """Drop bogus parser leftovers when those items are already on the cart."""
+    if not unmatched:
+        return []
+    pruned = []
+    for label in unmatched:
+        s = (label or "").strip()
+        if not s:
+            continue
+        if re.search(r"\d", s):
+            continue
+        if _term_satisfied_by_cart(s, validated, catalog):
+            continue
+        if s not in pruned:
+            pruned.append(s)
+    return pruned
 
 
 def _format_stock_gaps(unmatched):
@@ -1327,7 +1630,7 @@ def _merge_cart_with_previous(prev_cart, new_cart, query):
     return out, total
 
 
-def _parse_intent(query, sid):
+def _parse_intent(query, sid, client_cart=None):
     """Parse natural language shopping intent into a structured cart.
 
     Reads the current cart and conversation history so follow-up messages like
@@ -1338,7 +1641,44 @@ def _parse_intent(query, sid):
     if not catalog:
         return {"success": False, "error": "catalog_unavailable"}
 
-    quick = _try_quick_cart(query, catalog)
+    sess = _get_session(sid)
+    current_cart = []
+    if isinstance(client_cart, list) and client_cart:
+        current_cart = client_cart
+    elif sess:
+        meta = sess.get("metadata") or {}
+        current_cart = meta.get("pendingCart") or meta.get("cart") or []
+    history = _extract_conversation_history(sid)
+
+    # 1) Deterministic cart-mutation layer (remove / change / replace). Runs FIRST
+    #    so "remove 2 lightbulbs" never gets re-parsed as an add intent and so the
+    #    cart actually mutates instead of relying on the LLM.
+    if current_cart:
+        mod_cart, mod_total, mod_reply, _removed, _added = _apply_cart_modification(
+            query, current_cart, catalog
+        )
+        if mod_cart is not None:
+            sid = sid or _create_session()
+            _db_update_session_metadata(sid, metadata_patch={"cart": mod_cart})
+            if sess2 := _get_session(sid):
+                md = dict(sess2.get("metadata") or {})
+                md["cart"] = mod_cart
+                sess2["metadata"] = md
+            _add_message_to_session(sid, "assistant", mod_reply)
+            _record_cart_snapshot(sid, mod_cart, mod_total, review_message=mod_reply)
+            return {
+                "success": True,
+                "cart": mod_cart,
+                "total_cents": mod_total,
+                "message": mod_reply,
+                "reply": mod_reply,
+                "reasoning": "Updated your cart from what you asked — matched line items in the current cart.",
+                "unmatched": [],
+                "used_llm": False,
+            }
+
+    # 2) Quick add path — deterministic catalog match for simple add phrases.
+    quick = _try_quick_cart(query, catalog) if QUICK_CART_ENABLED else None
     if quick:
         sid = sid or _create_session()
         validated = quick["cart"]
@@ -1349,14 +1689,10 @@ def _parse_intent(query, sid):
             md["cart"] = validated
             sess["metadata"] = md
         _add_message_to_session(sid, "assistant", quick["message"])
+        _record_cart_snapshot(sid, validated, total, review_message=quick.get("message"))
         quick["session_id"] = sid
+        quick["used_llm"] = False
         return quick
-
-    sess = _get_session(sid)
-    current_cart = []
-    if sess:
-        current_cart = (sess.get("metadata") or {}).get("cart", []) or []
-    history = _extract_conversation_history(sid)
 
     # Build compact catalog prompt for LLM
     lines = ["Available products:"]
@@ -1423,7 +1759,7 @@ def _parse_intent(query, sid):
         method="POST",
     )
     try:
-        with urllib.request.urlopen(req, timeout=240, context=ctx) as r:
+        with urllib.request.urlopen(req, timeout=90, context=ctx) as r:
             data = json.loads(r.read())
         msg_obj = data.get("choices", [{}])[0].get("message", {}) or {}
         content = msg_obj.get("content", "") or ""
@@ -1457,8 +1793,24 @@ def _parse_intent(query, sid):
     except Exception as e:
         return {"success": False, "error": "cart_parse_failed", "detail": str(e), "raw": content[:500]}
 
+    intent_kind = _detect_intent_kind(query)
     if not isinstance(cart, list) or not cart:
-        quick = _try_quick_cart(query, catalog)
+        if intent_kind == "remove" and current_cart and (reply or reasoning):
+            total = sum(int(i.get("total_cents") or 0) for i in current_cart)
+            reply_text = (reply or reasoning).strip()
+            _add_message_to_session(sid, "assistant", reply_text)
+            _record_cart_snapshot(sid, current_cart, total, review_message=reply_text)
+            return {
+                "success": True,
+                "cart": current_cart,
+                "total_cents": total,
+                "message": reply_text,
+                "reply": reply_text,
+                "reasoning": reasoning or reply_text,
+                "unmatched": unmatched,
+                "used_llm": True,
+            }
+        quick = _try_quick_cart(query, catalog) if QUICK_CART_ENABLED else None
         if quick:
             validated = quick["cart"]
             total = quick["total_cents"]
@@ -1509,6 +1861,8 @@ def _parse_intent(query, sid):
 
     validated, total = _merge_cart_with_previous(current_cart, validated, query)
 
+    unmatched = _prune_unmatched_for_cart(unmatched, validated, catalog)
+
     item_count = len(validated)
     parts = [f"I found {item_count} item{item_count != 1 and 's' or ''} totaling RM{total/100:.2f}."]
     if unmatched:
@@ -1527,6 +1881,7 @@ def _parse_intent(query, sid):
         "reply": reply_text,
         "reasoning": reasoning,
         "unmatched": unmatched,
+        "used_llm": True,
     }
 
 
@@ -1795,19 +2150,20 @@ def _unlink_payment_card(sid=None):
 
 
 def _authorization_line_item():
-    pid = os.environ.get("MERCURY_AUTH_PRODUCT_ID", "").strip()
-    vid = os.environ.get("MERCURY_AUTH_VARIANT_ID", "").strip()
-    if pid and vid:
-        return {"id": pid, "variant_id": vid, "quantity": 1}
+    # Use the cheapest in-stock catalog item (Spring Onion method â real product
+    # doubles as the card-link authorization, no fake products needed).
+    fallback = {"id": "prod_019", "variant_id": "sku_019", "quantity": 1}
     catalog = _get_cached_catalog()
-    if catalog:
-        cheapest = min(catalog, key=lambda x: int(x.get("price") or 999999))
-        return {
-            "id": cheapest.get("product_id"),
-            "variant_id": cheapest.get("variant_id"),
-            "quantity": 1,
-        }
-    return {"id": "prod_001", "variant_id": "sku_001", "quantity": 1}
+    if not catalog:
+        return fallback
+    cheapest = min(
+        (i for i in catalog if i.get("available", True) and i.get("category") not in ("hidden", "auth", "verification")),
+        key=lambda i: i.get("price", float("inf")),
+        default=None,
+    )
+    if not cheapest:
+        return fallback
+    return {"id": cheapest["product_id"], "variant_id": cheapest["variant_id"], "quantity": 1}
 
 
 def _begin_payment_authorization(sid):
@@ -2710,6 +3066,21 @@ class BuyerDashboardHandler(BaseHTTPRequestHandler):
             conv_history = _extract_conversation_history(sid)
             _add_message_to_session(sid, "user", query)
 
+            # Try deterministic quick-cart first (skips LLM for simple items)
+            catalog = _get_cached_catalog()
+            if catalog:
+                quick = _try_quick_cart(query, catalog)
+                if quick:
+                    _db_update_session_metadata(sid, metadata_patch={"cart": quick["cart"]})
+                    if sess := _get_session(sid):
+                        md = dict(sess.get("metadata") or {})
+                        md["cart"] = quick["cart"]
+                        sess["metadata"] = md
+                    _add_message_to_session(sid, "assistant", quick["message"])
+                    quick["session_id"] = sid
+                    self._send_json(200, quick)
+                    return
+
             # First call: always quote-only (no purchase). The dashboard
             # shows the offer and asks the user to click Confirm.
             result = execute_bridge(query, budget_cents=budget_cents, merchant_id=merchant_id, quantity=quantity, confirmed=False, conversation_history=conv_history)
@@ -2884,7 +3255,8 @@ class BuyerDashboardHandler(BaseHTTPRequestHandler):
             if not sid or not _get_session(sid):
                 sid = _create_session()
             _add_message_to_session(sid, "user", query)
-            result = _parse_intent(query, sid)
+            client_cart = data.get("cart")
+            result = _parse_intent(query, sid, client_cart=client_cart)
             result["session_id"] = sid
             self._send_json(200, result)
             return
@@ -3181,10 +3553,10 @@ class BuyerDashboardHandler(BaseHTTPRequestHandler):
         path = Path(__file__).resolve().parent.parent / "static" / "buyer_dashboard.html"
         html = path.read_text(encoding="utf-8")
         acct = os.environ.get(
-            "STRIPE_BUYER_ACCOUNT_ID", "acct_1TljxY5E7fKmlUZpe"
+            "STRIPE_BUYER_ACCOUNT_ID", ""
         ).strip()
         merch = os.environ.get(
-            "STRIPE_MERCHANT_ACCOUNT_ID", "acct_1Tk4Lg9VhbE1HUG"
+            "STRIPE_MERCHANT_ACCOUNT_ID", ""
         ).strip()
         html = html.replace("__STRIPE_BUYER_ACCOUNT_ID__", acct)
         return html.replace("__STRIPE_MERCHANT_ACCOUNT_ID__", merch)

@@ -339,11 +339,15 @@ Merchant ACP (`src/hermes-skills/merchant/scripts/acp_server.py`):
 - `GET /dashboard`, `GET /health`.
 
 Buyer dashboard (`src/hermes-skills/shopper/scripts/buyer_dashboard.py`, port 8095):
-- `GET /`, `/dashboard` — HTML.
+- `GET /`, `/dashboard` — HTML (Stripe account IDs injected for dashboard links).
 - `GET /assets/<name>` — logo and other assets (path-traversal protected).
 - `POST /api/chat` — runs buyer_agent_bridge once with `confirmed:false`.
-- `POST /api/confirm` — runs again with `confirmed:true` (and supports an `Idempotency-Key` for 5-minute replay).
-- `GET /api/status`, `/api/merchants`, `/api/orders`, `/api/order/<id>`, `/api/order/<id>/audit`, `/api/audit/<id>`.
+- `POST /api/intent` — natural-language cart (editable line items).
+- `POST /api/confirm` — cart checkout; requires prior **payment card** authorization (`auto_pay` only).
+- `GET/POST /api/payment_authorization_status`, `begin_payment_authorization`, `finish_payment_authorization`, `unlink_payment_card` — sidebar one-time Stripe setup.
+- `GET /api/status`, `/api/merchants`, `/api/orders`, `/api/order/<id>`, `/api/order/<id>/audit`.
+- **Audit resolution:** `GET {BOB_URL}/acp/audit/<id>` first; synthesize from order JSON if needed. Slow buyer-sandbox file scan only when `AUDIT_USE_SANDBOX=1`.
+- **Ops:** restart buyer with `scripts/restart_buyer_dashboard.sh` (git-bash). Do not invoke `restart_buyer_dashboard.ps1` via `powershell.exe` from Hermes MSYS (session hang).
 
 Merchant agent web UI (`merchant_agent_bridge.py --serve`, ports 8083/8084):
 - `GET /` — embedded HTML chat.
@@ -366,7 +370,7 @@ Merchant agent web UI (`merchant_agent_bridge.py --serve`, ports 8083/8084):
 | Browser | Combined merchant dashboard :8096 | HTTPS | Both merchants in one UI |
 | Combined merchant dashboard | Merchant sandbox :8081/:8082 | HTTP | Catalog + orders |
 | Merchant agent :8083/:8084 | Same merchant's :8081/:8082 (loopback) | HTTP | Shop tools |
-| Audit markdown | Buyer sandbox `/tmp/audit_<ts>.md` | disk | Then `docker cp` to host for `/api/audit/<id>` |
+| Audit markdown | ACP `GET /acp/audit/{order_id}` + optional buyer sandbox `/tmp/audit_*.md` if `AUDIT_USE_SANDBOX=1` | HTTP / disk | Order modal + `/api/order/<id>/audit` |
 
 There are **no** external queues, brokers, or event buses. Inter-sandbox state coordination is by (a) direct HTTP, (b) Stripe callbacks, or (c) the dashboard's file bridge into Docker.
 

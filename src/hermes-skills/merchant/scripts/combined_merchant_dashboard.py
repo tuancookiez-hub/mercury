@@ -1517,6 +1517,20 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 with _urllib_request.urlopen(f"http://127.0.0.1:{port}/api/inventory", timeout=10) as r:
                     payload = json.loads(r.read())
+                cat_lookup = {}
+                try:
+                    cat_path = os.path.join(os.path.dirname(__file__), "..", "..", "merchants", "bobs-pc-parts", "products.json")
+                    with open(cat_path, "r", encoding="utf-8") as cat_f:
+                        for prod in json.load(cat_f):
+                            for v in prod.get("variants", []):
+                                cat_lookup[v["id"]] = prod["category"]
+                except Exception:
+                    pass
+                if cat_lookup:
+                    for item in payload.get("inventory", []):
+                        item["category"] = cat_lookup.get(item.get("variant_id"), "unknown")
+                    for item in payload.get("low_stock", []):
+                        item["category"] = cat_lookup.get(item.get("variant_id"), "unknown")
                 self._send(200, json.dumps(payload))
             except Exception as e:
                 self._send(502, json.dumps({"error": "acp_unreachable", "detail": str(e)[:300]}))
@@ -2060,6 +2074,48 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(e.code, json.dumps({"error": "acp_restock_failed", "detail": detail[:400]}))
             except Exception as e:
                 self._send(502, json.dumps({"error": "acp_unreachable", "detail": str(e)[:300]}))
+            return
+        if path == "/api/inventory/set_threshold":
+            length = int(self.headers.get("Content-Length", 0))
+            body = self.rfile.read(length).decode("utf-8")
+            try:
+                data = json.loads(body) if body else {}
+            except Exception:
+                self._send(400, json.dumps({"error": "invalid_json"}))
+                return
+            variant_id = data.get("variant_id", "")
+            threshold = data.get("reorder_threshold", 0)
+            port = int(data.get("port", 8081))
+            if not variant_id or not threshold:
+                self._send(400, json.dumps({"error": "missing_variant_id_or_threshold"}))
+                return
+            # Try ACP server first, fall back to direct DB update
+            try:
+                req = _urllib_request.Request(
+                    f"http://127.0.0.1:{port}/api/inventory/set_threshold",
+                    data=json.dumps({"variant_id": variant_id, "reorder_threshold": threshold}).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with _urllib_request.urlopen(req, timeout=15) as r:
+                    out = json.loads(r.read())
+                self._send(200, json.dumps(out))
+            except Exception:
+                            # Fallback: docker exec into merchant container to update DB
+                            try:
+                                container_name = "openshell-nous-hackathon-merchant-3db6c3a3-3f5d-4ef9-9491-453569b082c1"
+                                import subprocess
+                                result = subprocess.run(
+                                    ["wsl.exe", "-e", "docker", "exec", container_name, "python3", "-c",
+                                     f"import sqlite3; conn=sqlite3.connect('/sandbox/project/data/acp_orders_bobs-pc-parts.db'); conn.execute('UPDATE inventory SET reorder_threshold = ? WHERE variant_id = ?', ({int(threshold)}, '{variant_id}')); conn.commit(); row=conn.execute('SELECT variant_id, stock, reorder_threshold FROM inventory WHERE variant_id=?', ('{variant_id}',)).fetchone(); print(row)"],
+                                    capture_output=True, text=True, timeout=15
+                                )
+                                if result.returncode == 0:
+                                    self._send(200, json.dumps({"success": True, "variant_id": variant_id, "reorder_threshold": int(threshold)}))
+                                else:
+                                    self._send(502, json.dumps({"error": "threshold_update_failed", "detail": result.stderr[:300]}))
+                            except Exception as e2:
+                                self._send(502, json.dumps({"error": "threshold_update_failed", "detail": str(e2)[:300]}))
             return
         if path.startswith("/api/order/") and path.endswith("/fulfillment_status"):
             length = int(self.headers.get("Content-Length", 0))
