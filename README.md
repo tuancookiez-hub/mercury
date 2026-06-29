@@ -2,6 +2,17 @@
 
 > **Mercury** is the platform. **NemoHermes** is the buyer agent. An autonomous AI shopper plans a real shopping cart from a multi-warehouse supermarket catalog, completes Stripe test-mode payment, and watches the merchant fulfill split warehouse shipments — no human in the payment loop.
 
+## Why Mercury?
+
+In Greek mythology, **Hermes** (Mercury to the Romans) is the god of the crossroads — where commerce meets communication. He is both messenger and merchant: the one who carries the deal and closes the deal. Two faces, one function.
+
+This project splits that role into two agents:
+
+- **NemoHermes** — the buyer. "Nemo" (Latin: *nobody*) evokes the unseen shopper — an agent that acts on your behalf without you needing to be in the loop. It speaks the language of commerce but never touches the keys.
+- **Hermes Merchant** — the seller. The one who holds the keys, processes payment, and fulfills the order. Mercury at the counter.
+
+Between them runs the **Agentic Commerce Protocol (ACP)** — the open road where agents negotiate, compare, and transact. The protocol is the crossroads. The sandboxes are the walls that keep each side honest.
+
 **Hackathon:** NousResearch Agent Accelerated Business Hackathon (Jun 17–30, 2026)  
 **Theme:** Agents that earn, spend, and run real operations  
 **Sponsors:** NVIDIA, Stripe, Nous Research
