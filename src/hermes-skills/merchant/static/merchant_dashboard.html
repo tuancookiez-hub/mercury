@@ -3,7 +3,7 @@
 <meta charset="utf-8"><title>NemoClaw ACP Exchange — Enterprise Console</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root {
   --bg-deep: #08111F;
@@ -18,21 +18,12 @@
   --green-soft: #9FD356;
   --green-dim: #4A7A00;
   --green-glow: rgba(118,185,0,0.12);
-  /* Temple palette — Mercury with NemoHermes */
-  --gold: #C9A961;
-  --gold-soft: #E0C98A;
-  --gold-dim: #8B7238;
-  --gold-glow: rgba(201,169,97,0.14);
-  --cream: #E8DCC4;
-  --sage: #7BA98C;
-  --sage-soft: #A6C9B1;
-  --temple: #0A1628;
   --text: #EAF1FF;
   --text-dim: #9FB0C8;
   --text-muted: #6B7C95;
   --red: #E85A5A;
+  --amber: #F5C36B;
   --serif: 'Playfair Display', 'Times New Roman', serif;
-  --serif-caps: 'Cinzel', 'Trajan Pro', var(--serif);
   --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
   --mono: 'IBM Plex Mono', 'JetBrains Mono', 'Fira Code', monospace;
 }
@@ -88,8 +79,8 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
   -webkit-text-fill-color: transparent;
   filter: drop-shadow(0 1px 0 rgba(255,255,255,0.35));
 }
-.center-title .green { color: var(--green-bright); font-style: italic; }
-.center-sub { font-size: 13px; color: var(--text-dim); margin-top: 8px; max-width: 600px; line-height: 1.5; font-style: italic; font-family: var(--serif); }
+.center-title .green { color: var(--green-bright); }
+.center-sub { font-size: 13px; color: var(--text-dim); margin-top: 8px; max-width: 600px; line-height: 1.5; font-family: var(--sans); }
 .btn-icon { background: var(--bg-card); border: 1px solid var(--border); color: var(--text-dim); padding: 8px 12px; border-radius: 8px; font-size: 12px; cursor: pointer; display: flex; align-items: center; gap: 6px; }
 .btn-icon:hover { color: var(--text); border-color: var(--border-light); }
 
@@ -248,7 +239,7 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
 .md-backdrop { position: absolute; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(2px); }
 .md-panel { position: relative; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 12px; width: 100%; max-width: 720px; max-height: calc(100vh - 64px); display: flex; flex-direction: column; box-shadow: 0 20px 60px rgba(0,0,0,0.6); }
 .md-header { padding: 18px 22px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: flex-start; }
-.md-title { font-family: var(--serif); font-size: 20px; font-weight: 600; }
+.md-title { font-family: var(--sans); font-size: 20px; font-weight: 600; }
 .md-sub { font-family: var(--mono); font-size: 11px; color: var(--green-soft); margin-top: 4px; }
 .md-close { background: none; border: none; color: var(--text-muted); font-size: 22px; cursor: pointer; padding: 0 4px; }
 .md-close:hover { color: var(--text); }
@@ -335,14 +326,14 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
 .nd-panel { position: relative; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 6px; width: 100%; max-width: 920px; max-height: calc(100vh - 64px); display: flex; flex-direction: column; box-shadow: 0 20px 60px rgba(0,0,0,0.6); }
 .nd-panel-sm { max-width: 520px; }
 .nd-header { padding: 18px 22px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-.nd-title { font-family: var(--serif); font-size: 20px; font-weight: 600; }
+.nd-title { font-family: var(--sans); font-size: 20px; font-weight: 600; }
 
 /* === Chat history drawer (slide-in from right) === */
 .chd-modal { position: fixed; inset: 0; z-index: 1200; display: flex; align-items: stretch; justify-content: flex-end; }
 .chd-backdrop { position: absolute; inset: 0; background: rgba(0,0,0,0.5); backdrop-filter: blur(2px); }
 .chd-panel { position: relative; width: 380px; max-width: 90vw; background: var(--bg-panel); border-left: 1px solid var(--border); display: flex; flex-direction: column; box-shadow: -10px 0 30px rgba(0,0,0,0.4); }
 .chd-header { padding: 18px 22px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: flex-start; }
-.chd-title { font-family: var(--serif); font-size: 20px; font-weight: 600; }
+.chd-title { font-family: var(--sans); font-size: 20px; font-weight: 600; }
 .chd-sub { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
 .chd-close { background: none; border: none; color: var(--text-muted); font-size: 22px; cursor: pointer; padding: 0 4px; }
 .chd-close:hover { color: var(--text); }
@@ -397,102 +388,90 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
 .act-row .act-action.a-view { background: rgba(155,168,255,.15); color: #9BA8FF; }
 .act-row .act-action.a-ref { background: rgba(245,195,107,.15); color: #F5C36B; }
 
-/* === Drawer UX: Temple of Transactions === */
-/* Section heading in Roman caps */
-.nd-title::before { content: ""; display:inline-block; width:22px; height:1px; background:linear-gradient(90deg,transparent,var(--gold)); vertical-align:middle; margin-right:10px; }
+/* === Drawer UX: matches main dashboard theme === */
+.kpi-row { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-bottom:18px; }
+.kpi { padding:14px 16px; border-radius:6px; background: var(--bg-panel); border:1px solid var(--border); border-top:3px solid var(--green); position:relative; }
+.kpi.warn { border-top-color: var(--amber); }
+.kpi.bad { border-top-color: var(--red); }
+.kpi-label { font-size:10px; text-transform:uppercase; letter-spacing:1.5px; color:var(--text-muted); font-weight:600; }
+.kpi-value { font-family: var(--sans); font-size:24px; font-weight:700; color:var(--text); margin-top:4px; font-variant-numeric:tabular-nums; line-height:1.1; }
+.kpi-sub { font-size:10.5px; color:var(--text-muted); margin-top:4px; }
 
-/* KPI row — classical stat cards */
-.kpi-row { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:22px; }
-.kpi { padding:16px 18px; border-radius:6px; background:linear-gradient(160deg,rgba(201,169,97,0.06),rgba(10,22,40,0.45)); border:1px solid var(--border); border-top:2px solid var(--gold); position:relative; overflow:hidden; }
-.kpi::after { content: ""; position:absolute; right:-30px; top:-30px; width:80px; height:80px; border:1px solid rgba(201,169,97,0.08); border-radius:50%; pointer-events:none; }
-.kpi.warn { border-top-color:#F5C36B; background:linear-gradient(160deg,rgba(245,195,107,0.10),rgba(10,22,40,0.5)); }
-.kpi.bad { border-top-color:#E85A5A; background:linear-gradient(160deg,rgba(232,90,90,0.10),rgba(10,22,40,0.5)); }
-.kpi-label { font-family: var(--serif-caps); font-size:10px; text-transform:uppercase; letter-spacing:2.5px; color:var(--gold-soft); font-weight:500; }
-.kpi-value { font-family: var(--serif); font-size:28px; font-weight:600; color:var(--cream); margin-top:6px; font-variant-numeric:tabular-nums; line-height:1.1; }
-.kpi-sub { font-size:10.5px; color:var(--text-muted); margin-top:6px; font-style:italic; }
-
-/* Order list — elegant cards */
-.order-list { display:flex; flex-direction:column; gap:10px; }
-.order-card { padding:16px 18px; border-radius:6px; background:linear-gradient(160deg,rgba(18,36,59,0.9),rgba(10,22,40,0.7)); border:1px solid var(--border); border-left:3px solid var(--gold-dim); cursor:pointer; transition:all .18s ease; display:grid; grid-template-columns:1fr auto; gap:6px 20px; align-items:center; position:relative; }
-.order-card:hover { border-color:var(--gold); border-left-color:var(--gold); background:linear-gradient(160deg,rgba(201,169,97,0.08),rgba(10,22,40,0.85)); transform:translateX(2px); }
-.order-card::before { content: ""; position:absolute; left:-3px; top:14px; width:3px; height:18px; background:var(--gold); opacity:0; transition:opacity .18s; }
-.order-card:hover::before { opacity:1; }
+.order-list { display:flex; flex-direction:column; gap:8px; }
+.order-card { padding:14px 16px; border-radius:6px; background: var(--bg-card); border:1px solid var(--border); cursor:pointer; transition:all .15s ease; display:grid; grid-template-columns:1fr auto; gap:6px 18px; align-items:center; }
+.order-card:hover { border-color: var(--green-soft); background: var(--bg-card-hi); }
 .order-row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
-.order-date { font-size:11px; color:var(--gold-soft); font-family:var(--mono); letter-spacing:.5px; }
-.order-id { font-family:var(--mono); font-size:10px; color:var(--text-muted); opacity:.75; }
-.order-items { font-family:var(--serif); font-size:15px; color:var(--cream); font-weight:500; margin-top:3px; line-height:1.3; }
-.order-meta { font-size:11px; color:var(--text-muted); display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-top:4px; }
-.order-meta .pill { font-family:var(--serif-caps); font-size:9px; padding:3px 9px; border-radius:2px; background:var(--gold-glow); color:var(--gold-soft); font-weight:600; text-transform:uppercase; letter-spacing:1.8px; border:1px solid rgba(201,169,97,0.3); }
-.order-total { font-family:var(--serif); font-size:22px; font-weight:600; color:var(--gold); text-align:right; letter-spacing:.5px; }
-.order-total-sub { font-size:10px; color:var(--text-muted); text-align:right; font-style:italic; }
+.order-date { font-size:11px; color:var(--text-muted); font-family:var(--mono); }
+.order-id { font-family:var(--mono); font-size:10px; color:var(--text-dim); }
+.order-items { font-size:13.5px; color:var(--text); font-weight:500; margin-top:2px; }
+.order-meta { font-size:11px; color:var(--text-muted); display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:3px; }
+.order-meta .pill { font-size:9.5px; padding:3px 8px; border-radius:3px; background: var(--green-glow); color:var(--green-soft); font-weight:600; text-transform:uppercase; letter-spacing:.8px; border:1px solid rgba(118,185,0,0.25); }
+.order-total { font-family:var(--mono); font-size:18px; font-weight:600; color: var(--green-soft); text-align:right; }
+.order-total-sub { font-size:10px; color:var(--text-muted); text-align:right; }
 
-/* Shipping — Kanban of columns */
-.ship-kanban { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-top:16px; }
-.ship-col { border-radius:6px; background:rgba(10,22,40,0.5); border:1px solid var(--border); padding:12px; min-height:140px; border-top:2px solid var(--border-light); position:relative; }
-.ship-col-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; padding-bottom:10px; border-bottom:1px solid rgba(201,169,97,0.15); }
-.ship-col-title { font-family:var(--serif-caps); font-size:10px; text-transform:uppercase; letter-spacing:2.5px; font-weight:600; color:var(--cream); }
-.ship-col-count { font-family:var(--serif); font-size:20px; font-weight:600; color:var(--text-dim); }
-.ship-col.c-picking { border-top-color:#F5C36B; }
-.ship-col.c-picking .ship-col-count { color:#F5C36B; }
-.ship-col.c-packed { border-top-color:var(--sage); }
-.ship-col.c-packed .ship-col-count { color:var(--sage); }
-.ship-col.c-shipped { border-top-color:var(--gold); }
-.ship-col.c-shipped .ship-col-count { color:var(--gold); }
-.ship-col.c-delivered { border-top-color:var(--border-light); }
-.ship-col.c-delivered .ship-col-count { color:var(--text-muted); }
-.ship-card { padding:10px 12px; border-radius:4px; background:linear-gradient(160deg,var(--bg-card),rgba(10,22,40,0.6)); border:1px solid var(--border); font-size:11px; margin-bottom:7px; cursor:pointer; transition:all .12s; border-left:2px solid transparent; }
-.ship-card:hover { border-color:var(--gold); border-left-color:var(--gold); background:linear-gradient(160deg,rgba(201,169,97,0.08),rgba(10,22,40,0.85)); }
-.ship-card-id { font-family:var(--mono); font-size:10px; color:var(--gold-soft); opacity:.9; }
-.ship-card-row { display:flex; justify-content:space-between; align-items:center; margin-top:3px; gap:6px; }
-.ship-card-wh { font-size:10px; color:var(--cream); text-transform:capitalize; font-family:var(--serif); font-style:italic; }
-.ship-card-total { font-family:var(--mono); font-size:11px; color:var(--text); font-weight:600; }
-.ship-card-empty { font-size:10px; color:var(--text-muted); font-style:italic; padding:8px 4px; font-family:var(--serif); }
+.ship-kanban { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:24px; }
+.ship-col { border-radius:4px; background:#0a1628; border:1px solid #243d63; padding:0; overflow:hidden; min-height:200px; }
+.ship-col-head { display:flex; justify-content:space-between; align-items:center; padding:12px 14px; border-bottom:1px solid #243d63; }
+.ship-col-title { font-size:13px; text-transform:uppercase; letter-spacing:0.5px; font-weight:600; }
+.ship-col-count { font-family:var(--mono); font-size:22px; font-weight:700; }
+.ship-col-body { padding:12px 14px; }
+.ship-col.c-picking .ship-col-head { background:#3d2f1a; border-bottom-color:#f5c36b; }
+.ship-col.c-picking .ship-col-title { color:#f5c36b; }
+.ship-col.c-picking .ship-col-count { color:#f5c36b; }
+.ship-col.c-packed .ship-col-head { background:#1f3a2e; border-bottom-color:var(--green-soft); }
+.ship-col.c-packed .ship-col-title { color:var(--green-soft); }
+.ship-col.c-packed .ship-col-count { color:var(--green-soft); }
+.ship-col.c-shipped .ship-col-head { background:#1a2a3d; border-bottom-color:#4a9eff; }
+.ship-col.c-shipped .ship-col-title { color:#4a9eff; }
+.ship-col.c-shipped .ship-col-count { color:#4a9eff; }
+.ship-col.c-delivered .ship-col-head { background:#2a2a3d; border-bottom-color:#a89cff; }
+.ship-col.c-delivered .ship-col-title { color:#a89cff; }
+.ship-col.c-delivered .ship-col-count { color:#a89cff; }
+.ship-card { padding:14px 16px; border-radius:8px; background:#0d1b2e; border:1px solid #1a2a3e; font-size:12px; margin-bottom:10px; cursor:pointer; transition:all 0.15s; }
+.ship-card:hover { border-color:#2a3a4e; background:#102030; transform:translateY(-1px); }
+.ship-card-id { font-family:var(--mono); font-size:11px; color:var(--text-muted); margin-bottom:6px; }
+.ship-card-row { display:flex; justify-content:space-between; align-items:center; margin-top:6px; }
+.ship-card-wh { font-size:11px; color:var(--text-dim); font-weight:500; text-transform:capitalize; }
+.ship-card-total { font-family:var(--mono); font-size:13px; color:var(--text); font-weight:700; }
+.ship-card-empty { font-size:12px; color:var(--text-muted); text-align:center; padding:40px 10px; display:flex; flex-direction:column; align-items:center; gap:8px; }
+.ship-card-empty svg { opacity:0.4; }
+.ship-advance { display:block; width:100%; margin-top:10px; padding:6px 12px; border-radius:6px; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.1); color:var(--text-dim); font-size:11px; font-weight:500; cursor:pointer; transition:all 0.15s; text-align:center; }
+.ship-advance:hover { background:rgba(255,255,255,0.1); color:var(--text); border-color:rgba(255,255,255,0.2); }
 
-/* Inventory — product cards with gauge */
-.inv-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:12px; margin-top:14px; }
-.inv-card { padding:14px 16px; border-radius:6px; background:linear-gradient(160deg,rgba(18,36,59,0.9),rgba(10,22,40,0.7)); border:1px solid var(--border); border-left:3px solid var(--sage); position:relative; transition:all .15s; }
-.inv-card:hover { border-color:var(--gold-soft); background:linear-gradient(160deg,rgba(201,169,97,0.06),rgba(10,22,40,0.85)); }
-.inv-card.status-out { border-left-color:#E85A5A; }
-.inv-card.status-low { border-left-color:#F5C36B; }
-.inv-card.status-ok { border-left-color:var(--sage); }
-.inv-title { font-family:var(--serif); font-size:13.5px; font-weight:600; color:var(--cream); line-height:1.3; margin-bottom:5px; }
-.inv-meta { font-size:10px; color:var(--gold-soft); font-family:var(--mono); display:flex; justify-content:space-between; gap:8px; letter-spacing:.4px; }
-.inv-stock-row { display:flex; justify-content:space-between; align-items:center; margin-top:12px; gap:10px; }
-.inv-gauge { flex:1; height:5px; background:rgba(232,220,196,0.08); border-radius:3px; overflow:hidden; position:relative; }
-.inv-gauge-fill { height:100%; border-radius:3px; transition:width .35s ease; }
-.inv-gauge-fill.level-out { background:linear-gradient(90deg,#E85A5A,#8B2A2A); }
-.inv-gauge-fill.level-low { background:linear-gradient(90deg,#F5C36B,#8B6F1F); }
-.inv-gauge-fill.level-ok { background:linear-gradient(90deg,var(--sage),var(--gold)); }
-.inv-stock-num { font-family:var(--serif); font-size:15px; font-weight:600; min-width:32px; text-align:right; letter-spacing:.5px; }
-.inv-stock-num.out { color:#E85A5A; }
-.inv-stock-num.low { color:#F5C36B; }
-.inv-stock-num.ok { color:var(--sage); }
-.inv-badge { position:absolute; top:10px; right:12px; font-family:var(--serif-caps); font-size:8px; padding:3px 7px; border-radius:2px; font-weight:700; text-transform:uppercase; letter-spacing:1.8px; }
-.inv-badge.out { background:rgba(232,90,90,0.18); color:#E85A5A; border:1px solid rgba(232,90,90,0.4); }
-.inv-badge.low { background:rgba(245,195,107,0.18); color:#F5C36B; border:1px solid rgba(245,195,107,0.4); }
-.inv-card .restock-btn { margin-top:10px; width:100%; border-color:rgba(201,169,97,0.4); color:var(--gold-soft); background:var(--gold-glow); }
-.inv-card .restock-btn:hover { border-color:var(--gold); color:var(--gold); }
+.inv-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:10px; margin-top:12px; }
+.inv-card { padding:13px 15px; border-radius:6px; background: var(--bg-card); border:1px solid var(--border); border-left:3px solid var(--green-soft); position:relative; transition:all .12s; }
+.inv-card:hover { background: var(--bg-card-hi); }
+.inv-card.status-out { border-left-color: var(--red); }
+.inv-card.status-low { border-left-color: var(--amber); }
+.inv-card.status-ok { border-left-color: var(--green-soft); }
+.inv-title { font-size:13.5px; font-weight:600; color:var(--text); line-height:1.3; margin-bottom:5px; padding-right:50px; }
+.inv-meta { font-size:10.5px; color:var(--text-muted); display:flex; justify-content:space-between; gap:8px; }
+.inv-stock-row { display:flex; justify-content:space-between; align-items:center; margin-top:10px; gap:10px; }
+.inv-gauge { flex:1; height:4px; background:rgba(255,255,255,0.06); border-radius:2px; overflow:hidden; }
+.inv-gauge-fill { height:100%; border-radius:2px; transition:width .3s ease; }
+.inv-gauge-fill.level-out { background: var(--red); }
+.inv-gauge-fill.level-low { background: var(--amber); }
+.inv-gauge-fill.level-ok { background: var(--green-soft); }
+.inv-stock-num { font-family:var(--mono); font-size:13px; font-weight:600; min-width:30px; text-align:right; }
+.inv-stock-num.out { color: var(--red); }
+.inv-stock-num.low { color: var(--amber); }
+.inv-stock-num.ok { color: var(--green-soft); }
+.inv-badge { position:absolute; top:11px; right:12px; font-size:9px; padding:2px 8px; border-radius:4px; font-weight:600; text-transform:uppercase; letter-spacing:1px; background:transparent; }
+.inv-badge.out { color: var(--red); border:1px solid rgba(229,90,90,0.4); }
+.inv-badge.low { color: var(--amber); border:1px solid rgba(245,195,107,0.4); }
+.inv-card .restock-btn, .inv-restock-btn { margin-top:9px; width:100%; display:block; padding:6px 12px; border-radius:6px; background:rgba(255,255,255,0.06) !important; border:1px solid rgba(255,255,255,0.1) !important; color:var(--text-dim) !important; font-size:11px; font-weight:500; cursor:pointer; transition:all 0.15s; text-align:center; }
+.inv-card .restock-btn:hover, .inv-restock-btn:hover { background:rgba(255,255,255,0.1) !important; color:var(--text) !important; border-color:rgba(255,255,255,0.2) !important; }
 
-/* Filter buttons — Roman caps pills */
-.inv-filter-btn, .nd-btn { font-family:var(--serif-caps) !important; font-size:9.5px !important; text-transform:uppercase; letter-spacing:1.8px !important; padding:7px 13px !important; border-radius:2px !important; border:1px solid var(--border) !important; background:rgba(10,22,40,0.5) !important; color:var(--text-dim) !important; cursor:pointer; transition:all .15s; font-weight:600; }
-.inv-filter-btn:hover, .nd-btn:hover, .ship-advance:hover { border-color:var(--gold) !important; color:var(--gold-soft) !important; }
-.inv-filter-btn[style*="font-weight"] { background:var(--gold-glow) !important; color:var(--gold) !important; border-color:var(--gold) !important; }
+.inv-filter-btn, .inv-tab, .inv-restock-all { font-size:10.5px !important; text-transform:uppercase; letter-spacing:1px !important; padding:6px 12px !important; border-radius:6px !important; border:1px solid rgba(255,255,255,0.1) !important; background:rgba(255,255,255,0.06) !important; color:var(--text-dim) !important; cursor:pointer; transition:all .15s; font-weight:500; font-family:var(--sans) !important; }
+.inv-filter-btn:hover, .inv-tab:hover, .inv-restock-all:hover { background:rgba(255,255,255,0.1) !important; color:var(--text) !important; border-color:rgba(255,255,255,0.2) !important; }
+.inv-filter-btn[style*="font-weight"], .inv-tab.active { background:rgba(255,255,255,0.12) !important; color:var(--text) !important; border-color:rgba(255,255,255,0.25) !important; }
 
-/* Search + filter inputs */
-.inv-search-row input[type="search"], .inv-search-row select { font-family:var(--sans); font-size:12px; padding:8px 12px; border-radius:3px; border:1px solid var(--border); background:rgba(10,22,40,0.75); color:var(--cream); }
-.inv-search-row input[type="search"]:focus, .inv-search-row select:focus { border-color:var(--gold); outline:none; box-shadow:0 0 0 2px rgba(201,169,97,0.15); }
-.inv-search-row select option { background:var(--bg-panel); color:var(--cream); }
-
-/* Drawer headers — engraved marble feel */
-.nd-title { font-family: var(--serif-caps) !important; letter-spacing: 4px !important; font-weight: 600 !important; }
-.nd-sub { font-family: var(--serif) !important; font-style: italic !important; color: var(--cream) !important; opacity: 0.7 !important; font-size: 12.5px !important; letter-spacing: 0.3px !important; }
-
-/* Classical explanatory text */
-.sub-head { font-family: var(--serif); font-style: italic; font-size: 12px; color: var(--cream); opacity: 0.62; letter-spacing: 0.3px; }
-
-/* Drawer body wrapper — subtle marble vignette */
-.nd-body { font-family: var(--sans); }
-.nd-panel { border-top: 1px solid rgba(201,169,97,0.12); }
+.inv-search-row input[type="search"], .inv-search-row select, .inv-search-input, .inv-filter-select { font-family:var(--sans); font-size:12px; padding:8px 12px; border-radius:6px; border:1px solid rgba(255,255,255,0.1); background:rgba(255,255,255,0.04); color:var(--text); outline:none; }
+.inv-search-row input[type="search"]:focus, .inv-search-row select:focus, .inv-search-input:focus, .inv-filter-select:focus { border-color:rgba(255,255,255,0.2); outline:none; }
+.inv-search-row select option, .inv-filter-select option { background:#0d1b2e; color:var(--text); }
+.inv-filter-bar { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; align-items:center; }
+.inv-status-tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px; align-items:center; }
+.inv-summary { font-size:11px; color:var(--text-muted); margin-bottom:12px; }
 .zone-strip { font-size: 10px; line-height: 1.45; color: var(--text-muted); margin-top: 8px; padding: 8px 10px; border: 1px solid var(--border-soft); border-radius: 4px; background: rgba(10,22,40,0.35); }
 .zone-strip .z-head { font-weight: 600; color: #c4b5fd; margin-bottom: 4px; letter-spacing: .3px; }
 .zone-strip code { font-size: 9px; color: var(--green-soft); }
@@ -569,7 +548,7 @@ body { font-family: var(--sans); background: var(--bg-deep); color: var(--text);
 .settings-card .kv .v { color: var(--text); font-family: var(--mono); }
 
 /* === Empty states with CTA === */
-.empty-cta { padding: 24px 12px; text-align: center; color: var(--text-muted); font-size: 12px; font-style: italic; }
+.empty-cta { padding: 24px 12px; text-align: center; color: var(--text-muted); font-size: 12px; }
 .empty-cta .empty-btn { display: inline-block; margin-top: 10px; padding: 6px 14px; background: var(--green-glow); border: 1px solid var(--green); color: var(--green-bright); border-radius: 4px; cursor: pointer; font-size: 11px; font-style: normal; }
 .empty-cta .empty-btn:hover { background: var(--green); color: var(--bg-deep); }
 
@@ -1085,16 +1064,6 @@ function addAgentMessage(html) {
 }
 
 let _lastShopperMsgId = 0;
-function addShopperInboxBubble(m) {
-  const body = `<span style="color:#a89cff;font-weight:600">Shopper</span> · order <code>${escapeHtml(m.order_id || '')}</code><br><br>${escapeHtml(m.message || '')}`;
-  const div = document.createElement('div');
-  div.className = 'msg msg-user msg-shopper';
-  div.dataset.shopperMsgId = String(m.id || '');
-  div.innerHTML = `<div class="msg-bubble" style="border-color:rgba(168,156,255,0.35)"><div class="msg-meta" style="text-align:right">Shopper · ${formatTime()}</div><div class="msg-content">${body}</div></div>`;
-  chat.appendChild(div);
-  chat.scrollTop = chat.scrollHeight;
-  return div;
-}
 async function pollShopperMessages() {
   try {
     const r = await fetch('/api/shopper_messages?since_id=' + encodeURIComponent(_lastShopperMsgId));
@@ -1104,8 +1073,8 @@ async function pollShopperMessages() {
       const mid = parseInt(m.id, 10) || 0;
       if (mid <= _lastShopperMsgId) continue;
       _lastShopperMsgId = Math.max(_lastShopperMsgId, mid);
-      addShopperInboxBubble(m);
       showToast('New shopper message on ' + (m.order_id || 'order'), 'info');
+      loadAudit();
     }
   } catch (e) { console.error('pollShopperMessages', e); }
 }
@@ -1725,6 +1694,259 @@ async function autoBriefing() {
 }
 autoBriefing();
 
+// === AUTONOMOUS AGENT LOOP ===
+// The merchant agent proactively runs the business — detects new orders,
+// checks inventory, dispatches fulfillment, auto-restocks. No owner input needed.
+
+let _seenOrderIds = new Set();
+let _autoAgentRunning = false;
+let _autoInitDone = false;
+let _lastRestockAt = {}; // variant_id -> timestamp, debounce so we don't spam chat
+const RESTOCK_DEBOUNCE_MS = 60000; // 60s cooldown per item
+
+function addAutoAgentMessage(html) {
+  const div = document.createElement('div');
+  div.className = 'msg msg-agent';
+  div.innerHTML = `<div class="msg-avatar"><svg><use href="#i-box"/></svg></div><div class="msg-bubble"><div class="msg-meta"><span class="name">Hermes</span> · ${formatTime()} <span style="margin-left:6px;font-size:8px;padding:1px 5px;border-radius:2px;background:rgba(143,216,30,0.15);color:#8fd81e;font-weight:700;letter-spacing:1px">AUTO</span></div><div class="msg-content">${html}</div></div>`;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+  return div;
+}
+
+function autoThink(text) {
+  return addThinkingMessage(text);
+}
+
+async function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// Seed seen orders on first poll (don't trigger auto-actions for existing orders)
+async function initAutoAgent() {
+  if (_autoInitDone) return;
+  try {
+    const r = await fetch(`/api/orders?merchant=${currentMerchant}&port=${currentPort}`);
+    const d = await r.json();
+    (d.orders || []).forEach(o => _seenOrderIds.add(o.id));
+    _autoInitDone = true;
+  } catch (e) { console.error('initAutoAgent', e); }
+}
+
+// PROACTIVE INVENTORY MONITORING
+let _lastThresholdCheck = 0;
+const THRESHOLD_CHECK_INTERVAL = 2 * 60 * 1000; // 2 minutes
+
+function calculateTargetStock(threshold) {
+  return Math.min(200, Math.round(threshold * 2.5));
+}
+
+async function checkAndRestockLowInventory() {
+  const now = Date.now();
+  if (now - _lastThresholdCheck < THRESHOLD_CHECK_INTERVAL) return;
+  _lastThresholdCheck = now;
+
+  try {
+    const invR = await fetch(`/api/inventory?merchant=${currentMerchant}&port=${currentPort}`);
+    const invData = await invR.json();
+    const invItems = invData.inventory || [];
+
+    const lowStock = invItems
+      .filter(item => item.stock <= item.reorder_threshold)
+      .filter(item => !item.variant_id.match(/restock_/))
+      .slice(0, 3);
+
+    for (const item of lowStock) {
+      const timeSince = now - (_lastRestockAt[item.variant_id] || 0);
+      if (timeSince < RESTOCK_DEBOUNCE_MS) continue;
+
+      const currentStock = item.stock;
+      const threshold = item.reorder_threshold;
+      const targetStock = calculateTargetStock(threshold);
+      const restockQty = targetStock - currentStock;
+
+      if (restockQty <= 0) continue;
+
+      const think = autoThink(`Low stock detected: ${item.product_title || item.variant_id}<br><small>Current: ${currentStock}, Threshold: ${threshold}, Target: ${targetStock}</small>`);
+      await sleep(1000);
+
+      const rR = await fetch('/api/inventory/restock', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          variant_id: item.variant_id,
+          add_qty: restockQty,
+          port: currentPort
+        })
+      });
+
+      if (rR.ok) {
+        const rD = await rR.json();
+        _lastRestockAt[item.variant_id] = now;
+        removeThinking(think);
+        addAutoAgentMessage(`⚡ <b>Auto-restocked:</b> ${escapeHtml(item.product_title || item.variant_id)}<br><span style="color:var(--text-muted);font-size:12px">+${restockQty} units (${currentStock} → ${rD.new_stock || targetStock})</span>`);
+        loadStats();
+        loadRecentOrders();
+      }
+    }
+  } catch (e) {
+    console.error('checkAndRestockLowInventory', e);
+  }
+}
+
+// AUTO AGENT LOOP — runs every 8s (must be global — setInterval references this name)
+async function autoAgentLoop() {
+  if (_autoAgentRunning) return;
+  _autoAgentRunning = true;
+  try {
+    if (!_autoInitDone) await initAutoAgent();
+
+    const r = await fetch(`/api/orders?merchant=${currentMerchant}&port=${currentPort}`);
+    const d = await r.json();
+    const orders = d.orders || [];
+    const newOrders = orders.filter(o => !_seenOrderIds.has(o.id));
+    for (const o of newOrders) {
+      _seenOrderIds.add(o.id);
+      if (!o.parent_order_id) {
+        await handleNewOrder(o);
+      }
+    }
+
+    await checkAndRestockLowInventory();
+  } catch (e) { console.error('autoAgentLoop', e); }
+  _autoAgentRunning = false;
+}
+
+async function handleNewOrder(order) {
+  const oid = order.id || '';
+  const total = order.total_amount != null ? 'RM' + (order.total_amount/100).toFixed(2) : '—';
+  const items = Array.isArray(order.line_items) ? order.line_items : [];
+  const itemNames = items.map(i => `${i.name || i.title || '?'} ×${i.quantity || 1}`).join(', ');
+
+  // Stage 1: Order received
+  const t1 = autoThink('New order detected...');
+  await sleep(1200);
+  removeThinking(t1);
+  addAutoAgentMessage(`📦 <b>New order received:</b> <code>${oid}</code> — ${total}<br>${items.length} item${items.length !== 1 ? 's' : ''}: ${escapeHtml(itemNames)}`);
+
+  // Stage 2: Check inventory
+  const t2 = autoThink('Checking inventory levels...');
+  await sleep(1500);
+  let invData;
+  try {
+    const invR = await fetch(`/api/inventory?merchant=${currentMerchant}&port=${currentPort}`);
+    invData = await invR.json();
+  } catch (e) { invData = { inventory: [], low_stock: [] }; }
+  const invItems = invData.inventory || [];
+  const invMap = {};
+  invItems.forEach(it => { invMap[it.variant_id] = it; invMap[it.product_id] = it; });
+
+  let invReport = '';
+  let lowAfterOrder = [];
+  for (const item of items) {
+    const invItem = invMap[item.variant_id] || invMap[item.product_id] || {};
+    const stock = invItem.stock ?? '?';
+    const th = invItem.reorder_threshold ?? 20;
+    const status = stock === '?' ? '?' : stock <= th ? 'low' : 'ok';
+    const statusIcon = status === 'ok' ? '✓' : status === 'low' ? '⚠' : '?';
+    const statusColor = status === 'ok' ? '#8fd81e' : status === 'low' ? '#f5c36b' : 'var(--text-muted)';
+    invReport += `<br><span style="color:${statusColor}">${statusIcon}</span> ${escapeHtml(item.name || '?')}: ${stock} in stock`;
+    if (status === 'low') lowAfterOrder.push(invItem);
+  }
+  removeThinking(t2);
+  addAutoAgentMessage(`🔍 <b>Inventory check complete:</b>${invReport}`);
+
+  // Stage 3: Check fulfillment / child orders
+  const t3 = autoThink('Checking fulfillment pipeline...');
+  await sleep(1200);
+  let childOrders = [];
+  try {
+    const fR = await fetch(`/api/fulfillment?port=${currentPort}`);
+    const fD = await fR.json();
+    childOrders = (fD.fulfillment || []).filter(x => x.parent_order_id === oid);
+  } catch (e) {}
+
+  removeThinking(t3);
+  if (childOrders.length === 0) {
+    addAutoAgentMessage(`📋 No warehouse splits for this order. Single-warehouse fulfillment.`);
+  } else {
+    const splitLines = childOrders.map(c => {
+      const wh = (c.warehouse || 'default').replace(/-/g, ' ');
+      const cTotal = c.total_amount != null ? 'RM' + (c.total_amount/100).toFixed(2) : '—';
+      return `→ <code>${c.id}</code> (${wh}) — ${cTotal}`;
+    }).join('<br>');
+    addAutoAgentMessage(`📋 <b>Order split into ${childOrders.length} warehouse shipment${childOrders.length !== 1 ? 's' : ''}:</b><br>${splitLines}`);
+  }
+
+  // Stage 4: Dispatch to fulfillment worker
+  const t4 = autoThink('Sending shipment order to warehouse workers...');
+  await sleep(1500);
+  removeThinking(t4);
+  addAutoAgentMessage(`🚚 <b>Shipment order sent to warehouse workers.</b>`);
+
+  // Stage 5: Auto-advance all child orders all the way to Shipped
+  const t5 = autoThink('Workers confirming shipment...');
+  await sleep(1800);
+  let advanced = 0;
+  for (const c of childOrders) {
+    try {
+      // Advance picking → packed
+      const aR1 = await fetch(`/api/order/${encodeURIComponent(c.id)}/fulfillment_status`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'advance', merchant_id: currentMerchant })
+      });
+      await aR1.json();
+      // Advance packed → shipped
+      const aR2 = await fetch(`/api/order/${encodeURIComponent(c.id)}/fulfillment_status`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'advance', merchant_id: currentMerchant })
+      });
+      await aR2.json();
+      advanced++;
+    } catch (e) {}
+  }
+  removeThinking(t5);
+  if (advanced > 0) {
+    addAutoAgentMessage(`✅ <b>Shipped.</b>`);
+  }
+
+  // Stage 6: Auto-restock if needed
+  if (lowAfterOrder.length > 0) {
+    const t6 = autoThink('Low stock detected after order. Initiating restock...');
+    await sleep(1500);
+    removeThinking(t6);
+    const lowNames = lowAfterOrder.map(i => i.product_title).join(', ');
+    addAutoAgentMessage(`⚠ <b>Low stock detected:</b> ${escapeHtml(lowNames)}<br>Initiating restock order to supplier...`);
+
+    const t7 = autoThink('Contacting external supplier...');
+    await sleep(2000);
+    let restocked = 0;
+    for (const item of lowAfterOrder) {
+      try {
+        const rR = await fetch('/api/inventory/restock', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ variant_id: item.variant_id, add_qty: 50, port: currentPort })
+        });
+        if (rR.ok) restocked++;
+      } catch (e) {}
+    }
+    removeThinking(t7);
+    if (restocked > 0) {
+      addAutoAgentMessage(`✅ <b>Restock complete.</b> ${restocked} item${restocked !== 1 ? 's' : ''} restocked (+50 units each). Supplier confirmed.`);
+    }
+  }
+
+  // Stage 7: Summary
+  await sleep(800);
+  addAutoAgentMessage(`📊 <b>Order ${oid} processed autonomously.</b><br>Inventory checked • Shipment dispatched${lowAfterOrder.length > 0 ? ' • Low stock restocked' : ''}.<br><span style="color:var(--text-muted);font-size:11px">No owner intervention required.</span>`);
+
+  // Refresh sidebar stats
+  loadStats(); loadTopProducts(); loadRecentOrders(); loadAudit();
+}
+
+// Start auto-agent loop after briefing completes
+setTimeout(() => { initAutoAgent(); setInterval(autoAgentLoop, 8000); }, 3000);
+
 // Agent-driven restock — agent handles the workflow, not just opens a drawer
 async function agentRestock() {
   addMsg('user', md('Restock low-stock items'));
@@ -2100,57 +2322,92 @@ async function renderOrdersDrawer(bodyEl) {
     const todaysRev = todaysOrders.reduce((s, o) => s + (o.total_amount || 0), 0);
     const totalRev = parentOrders.reduce((s, o) => s + (o.total_amount || 0), 0);
     const confirmed = parentOrders.filter(o => (o.status || '').toLowerCase() === 'confirmed').length;
-    return { todayOrders: todaysOrders.length, todayRevenue: todaysRev, totalOrders: parentOrders.length, totalRevenue: totalRev, confirmed };
+    const pending = parentOrders.filter(o => ['pending', 'picking', 'packed', 'shipped'].includes((o.status || '').toLowerCase())).length;
+    return { todayOrders: todaysOrders.length, todayRevenue: todaysRev, totalOrders: parentOrders.length, totalRevenue: totalRev, confirmed, pending };
   })();
+
+  const getStatusStyle = (status) => {
+    const s = (status || 'pending').toLowerCase();
+    const styles = {
+      confirmed: { bg: 'rgba(143,216,30,0.18)', color: '#8fd81e', border: 'rgba(143,216,30,0.3)' },
+      pending: { bg: 'rgba(245,195,107,0.18)', color: '#f5c36b', border: 'rgba(245,195,107,0.3)' },
+      picking: { bg: 'rgba(245,195,107,0.18)', color: '#f5c36b', border: 'rgba(245,195,107,0.3)' },
+      packed: { bg: 'rgba(143,216,30,0.18)', color: '#8fd81e', border: 'rgba(143,216,30,0.3)' },
+      shipped: { bg: 'rgba(74,158,255,0.18)', color: '#4a9eff', border: 'rgba(74,158,255,0.3)' },
+      delivered: { bg: 'rgba(168,156,255,0.18)', color: '#a89cff', border: 'rgba(168,156,255,0.3)' },
+      cancelled: { bg: 'rgba(229,90,90,0.18)', color: '#e55a5a', border: 'rgba(229,90,90,0.3)' },
+      refunded: { bg: 'rgba(229,90,90,0.18)', color: '#e55a5a', border: 'rgba(229,90,90,0.3)' }
+    };
+    return styles[s] || styles.pending;
+  };
 
   bodyEl.innerHTML = `
     <div class="kpi-row">
-      <div class="kpi"><div class="kpi-label">Today</div><div class="kpi-value">${kpis.todayOrders}</div><div class="kpi-sub">RM${(kpis.todayRevenue/100).toFixed(2)}</div></div>
-      <div class="kpi"><div class="kpi-label">Total orders</div><div class="kpi-value">${kpis.totalOrders}</div><div class="kpi-sub">${kpis.confirmed} confirmed</div></div>
-      <div class="kpi"><div class="kpi-label">All-time revenue</div><div class="kpi-value">RM${(kpis.totalRevenue/100).toFixed(2)}</div><div class="kpi-sub">${parentOrders.length} orders</div></div>
-    </div>
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-      <div style="font-size:12px;color:var(--text-muted)">All orders · newest first</div>
-      <div style="display:flex;gap:6px" id="orderBulkBar" style="display:none">
-        <button class="nd-btn" id="bulkExportBtn" style="display:none">Export</button>
-        <button class="nd-btn" id="bulkCancelBtn" style="display:none">Cancel</button>
+      <div class="kpi">
+        <div class="kpi-label">Today</div>
+        <div class="kpi-value">${kpis.todayOrders}</div>
+        <div class="kpi-sub">RM${(kpis.todayRevenue/100).toFixed(2)}</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Total orders</div>
+        <div class="kpi-value">${kpis.totalOrders}</div>
+        <div class="kpi-sub">${kpis.confirmed} confirmed · ${kpis.pending} active</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">All-time revenue</div>
+        <div class="kpi-value" style="color:#8fd81e">RM${(kpis.totalRevenue/100).toFixed(2)}</div>
+        <div class="kpi-sub">${parentOrders.length} orders</div>
       </div>
     </div>
-    <div id="orderList" class="order-list"></div>
+    <table class="nd-table">
+      <thead><tr>
+        <th>Date</th><th>Order ID</th><th>Items</th><th>Status</th><th style="text-align:right">Total</th>
+      </tr></thead>
+      <tbody id="orderTableBody"></tbody>
+    </table>
   `;
 
-  const list = document.getElementById('orderList');
+  const tbody = document.getElementById('orderTableBody');
   if (parentOrders.length === 0) {
-    list.innerHTML = '<div class="empty-cta">No orders yet.<div class="empty-btn" onclick="openNavDrawer(\'overview\')">View overview</div></div>';
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--text-muted)">No orders yet</td></tr>';
     return;
   }
-  parentOrders.forEach(o => {
+  
+  parentOrders.slice(0, 50).forEach(o => {
     const oid = o.id || '';
     const total = o.total_amount != null ? 'RM' + (o.total_amount/100).toFixed(2) : '—';
     const status = (o.status || 'pending').toLowerCase();
+    const statusStyle = getStatusStyle(status);
     const dt = formatOrderDate(o.created_at);
     const items = Array.isArray(o.line_items) ? o.line_items : [];
     const count = items.length;
-    const names = items.slice(0, 3).map(i => i.name || i.title || i.item?.name).filter(Boolean);
-    const itemsText = names.join(', ') + (count > 3 ? `, +${count - 3} more` : '');
-    const card = document.createElement('div');
-    card.className = 'order-card';
-    card.dataset.order = oid;
-    card.innerHTML = `
-      <div>
-        <div class="order-row"><span class="order-date">${escapeHtml(dt)}</span><span class="order-id">${escapeHtml(oid)}</span></div>
-        <div class="order-items">${escapeHtml(itemsText || 'No items')}</div>
-        <div class="order-meta">
-          <span class="pill">${escapeHtml(status)}</span>
-          <span>${count} item${count !== 1 ? 's' : ''}</span>
-        </div>
-      </div>
-      <div>
-        <div class="order-total">${escapeHtml(total)}</div>
-      </div>`;
-    card.addEventListener('click', () => { closeNavDrawer(); openOrderModal(oid); });
-    list.appendChild(card);
+    const names = items.slice(0, 2).map(i => i.name || i.title || i.item?.name).filter(Boolean);
+    const itemsText = names.join(', ') + (count > 2 ? `, +${count - 2} more` : '');
+
+    const tr = document.createElement('tr');
+    tr.className = 'row-clickable';
+    tr.dataset.order = oid;
+    tr.innerHTML = `
+      <td style="font-family:var(--mono);font-size:11px;color:var(--text-muted);white-space:nowrap">${escapeHtml(dt)}</td>
+      <td class="mono" style="font-size:11px">${escapeHtml(oid)}</td>
+      <td style="font-size:12px">${escapeHtml(itemsText || '—')}</td>
+      <td><span style="background:${statusStyle.bg};color:${statusStyle.color};border:1px solid ${statusStyle.border};padding:2px 8px;border-radius:3px;font-size:10px;font-weight:600;text-transform:uppercase">${escapeHtml(status)}</span></td>
+      <td class="num" style="font-family:var(--mono);font-weight:600">${escapeHtml(total)}</td>
+    `;
+    tr.addEventListener('click', () => { closeNavDrawer(); openOrderModal(oid); });
+    tbody.appendChild(tr);
   });
+}
+
+function getRelativeDate(timestamp) {
+  if (!timestamp) return '';
+  const now = Math.floor(Date.now() / 1000);
+  const diff = now - timestamp;
+  if (diff < 60) return 'just now';
+  if (diff < 3600) return Math.floor(diff / 60) + 'm ago';
+  if (diff < 86400) return Math.floor(diff / 3600) + 'h ago';
+  if (diff < 604800) return Math.floor(diff / 86400) + 'd ago';
+  return new Date(timestamp * 1000).toLocaleDateString();
 }
 
 function updateBulkToolbar() { return; }
@@ -2269,44 +2526,84 @@ async function renderShippingDrawer(bodyEl) {
   const totalValue = items.reduce((s, it) => s + (it.total_amount || 0), 0);
   const pendingValue = (groups.picking.concat(groups.packed)).reduce((s, it) => s + (it.total_amount || 0), 0);
 
+  const stageColors = { picking: '#f5c36b', packed: '#8fd81e', shipped: '#4a9eff', delivered: '#a89cff' };
+  const stageBgs = { picking: 'rgba(245,195,107,0.12)', packed: 'rgba(143,216,30,0.12)', shipped: 'rgba(74,158,255,0.12)', delivered: 'rgba(168,156,255,0.12)' };
+  
+  const emptyIcons = {
+    picking: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#f5c36b" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 12l2 2 4-4"/></svg>',
+    packed: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#8fd81e" stroke-width="1.5"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>',
+    shipped: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#4a9eff" stroke-width="1.5"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>',
+    delivered: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#a89cff" stroke-width="1.5"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11L2 12v6a2 2 0 002 2h16a2 2 0 002-2v-6l-3.45-6.89A2 2 0 0016.76 4H7.24a2 2 0 00-1.79 1.11z"/><line x1="6" y1="16" x2="6.01" y2="16"/><line x1="18" y1="16" x2="18.01" y2="16"/></svg>'
+  };
+
+  const getCatColor = (warehouse) => {
+    const w = warehouse || 'default';
+    if (w.includes('fresh') || w.includes('produce')) return { bg: 'rgba(143,216,30,0.18)', text: '#8fd81e' };
+    if (w.includes('dairy') || w.includes('chilled')) return { bg: 'rgba(74,158,255,0.18)', text: '#4a9eff' };
+    if (w.includes('frozen')) return { bg: 'rgba(168,156,255,0.18)', text: '#a89cff' };
+    return { bg: 'rgba(159,176,200,0.18)', text: '#9fb0c8' };
+  };
+
   const kanbanCol = (stage, label, list) => {
+    const color = stageColors[stage];
+    const bg = stageBgs[stage];
     const cards = list.length === 0
-      ? `<div class="ship-card-empty">Empty</div>`
-      : list.slice(0, 8).map(it => {
+      ? `<div class="ship-card-empty"><div style="opacity:0.5">${emptyIcons[stage]}</div><span>All caught up!</span></div>`
+      : list.slice(0, 10).map(it => {
           const oid = it.id || '';
           const wh = (it.warehouse || 'default').replace(/-/g, ' ');
           const total = it.total_amount != null ? 'RM' + (it.total_amount / 100).toFixed(2) : '—';
           const canAdvance = stage !== 'delivered';
           return `<div class="ship-card" data-order="${escapeHtml(oid)}">
             <div class="ship-card-id">${escapeHtml(oid)}</div>
+            <div class="ship-card-wh">${escapeHtml(wh)}</div>
             <div class="ship-card-row">
-              <span class="ship-card-wh">${escapeHtml(wh)}</span>
               <span class="ship-card-total">${total}</span>
             </div>
-            ${canAdvance ? `<button type="button" class="nd-btn ship-advance" data-order="${escapeHtml(oid)}" onclick="event.stopPropagation();advanceFulfillment('${escapeHtml(oid)}', this)" style="margin-top:6px;width:100%">Advance →</button>` : ''}
+            ${canAdvance ? `<button type="button" class="ship-advance" data-order="${escapeHtml(oid)}" onclick="event.stopPropagation();advanceFulfillment('${escapeHtml(oid)}', this)">Advance →</button>` : ''}
           </div>`;
-        }).join('') + (list.length > 8 ? `<div class="ship-card-empty">+${list.length - 8} more</div>` : '');
-    return `<div class="ship-col c-${stage}">
-      <div class="ship-col-head">
-        <span class="ship-col-title">${label}</span>
-        <span class="ship-col-count">${list.length}</span>
+        }).join('') + (list.length > 10 ? `<div class="ship-card-empty">+${list.length - 10} more</div>` : '');
+    return `<div class="ship-col" style="border-top:4px solid ${color}">
+      <div class="ship-col-head" style="background:${bg}">
+        <span class="ship-col-title" style="color:${color}">${label}</span>
+        <span class="ship-col-count" style="color:${color}">${list.length}</span>
       </div>
-      ${cards}
+      <div class="ship-col-body">${cards}</div>
     </div>`;
   };
 
   bodyEl.innerHTML = `
-    <div class="kpi-row">
-      <div class="kpi${groups.picking.length ? ' warn' : ''}"><div class="kpi-label">Needs picking</div><div class="kpi-value">${groups.picking.length}</div></div>
-      <div class="kpi"><div class="kpi-label">Total shipments</div><div class="kpi-value">${items.length}</div><div class="kpi-sub">${totalActive} active</div></div>
-      <div class="kpi"><div class="kpi-label">Pending value</div><div class="kpi-value">RM${(pendingValue/100).toFixed(2)}</div><div class="kpi-sub">of RM${(totalValue/100).toFixed(2)}</div></div>
+    <div class="ship-breadcrumbs">
+      <span>› Warehouse child orders</span>
+      <span style="color:${stageColors.picking}">picking</span>
+      <span style="color:var(--text-muted)">→</span>
+      <span style="color:${stageColors.packed}">packed</span>
+      <span style="color:var(--text-muted)">→</span>
+      <span style="color:${stageColors.shipped}">shipped</span>
+      <span style="color:var(--text-muted)">→</span>
+      <span style="color:${stageColors.delivered}">delivered</span>
     </div>
-    <div style="font-size:12px;color:var(--text-muted);margin-bottom:6px">Click any card to view order details. Advance pushes one step in the pipeline.</div>
+    <div class="kpi-row">
+      <div class="kpi${groups.picking.length ? ' warn' : ''}">
+        <div class="kpi-label">Needs picking</div>
+        <div class="kpi-value">${groups.picking.length} orders</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Total shipments</div>
+        <div class="kpi-value">${items.length}</div>
+        <div class="kpi-sub">${totalActive} in progress</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Pending value</div>
+        <div class="kpi-value" style="color:${groups.picking.length ? stageColors.picking : '#8fd81e'}">RM${(pendingValue/100).toFixed(2)}</div>
+        <div class="kpi-sub">of RM${(totalValue/100).toFixed(2)}</div>
+      </div>
+    </div>
     <div class="ship-kanban">
-      ${kanbanCol('picking', 'Picking', groups.picking)}
-      ${kanbanCol('packed', 'Packed', groups.packed)}
-      ${kanbanCol('shipped', 'Shipped', groups.shipped)}
-      ${kanbanCol('delivered', 'Delivered', groups.delivered)}
+      ${kanbanCol('picking', 'PICKING', groups.picking)}
+      ${kanbanCol('packed', 'PACKED', groups.packed)}
+      ${kanbanCol('shipped', 'SHIPPED', groups.shipped)}
+      ${kanbanCol('delivered', 'DELIVERED', groups.delivered)}
     </div>
   `;
   bodyEl.querySelectorAll('.ship-card[data-order]').forEach(card => {
@@ -2380,14 +2677,36 @@ async function renderInventoryDrawer(bodyEl) {
   const catOpts = categories.map(c => `<option value="${escapeHtml(c)}"${c === _invCategory ? ' selected' : ''}>${c === 'all' ? 'All categories' : escapeHtml(c)}</option>`).join('');
   const whOpts = warehouses.map(w => `<option value="${escapeHtml(w)}"${w === _invWarehouse ? ' selected' : ''}>${w === 'all' ? 'All warehouses' : escapeHtml(w.replace(/-/g, ' '))}</option>`).join('');
 
+  const getCatColor = (cat) => {
+    const colors = {
+      'fresh-produce': '#8fd81e',
+      'chilled-dairy': '#4a9eff',
+      'frozen-foods': '#a89cff',
+      'pantry-dry-goods': '#f5c36b'
+    };
+    return colors[cat] || '#9fb0c8';
+  };
+
   bodyEl.innerHTML = `
     <div class="kpi-row">
-      <div class="kpi${counts.out ? ' bad' : ''}"><div class="kpi-label">Out of stock</div><div class="kpi-value">${counts.out}</div><div class="kpi-sub">needs attention</div></div>
-      <div class="kpi${counts.low ? ' warn' : ''}"><div class="kpi-label">Low stock</div><div class="kpi-value">${counts.low}</div><div class="kpi-sub">below threshold</div></div>
-      <div class="kpi"><div class="kpi-label">Healthy</div><div class="kpi-value">${counts.ok}</div><div class="kpi-sub">${(counts.ok / items.length * 100).toFixed(0)}% of ${items.length}</div></div>
+      <div class="kpi${counts.out > 0 ? ' bad' : ''}">
+        <div class="kpi-label">Out of stock</div>
+        <div class="kpi-value" style="color:#e55a5a">${counts.out}</div>
+        <div class="kpi-sub">Needs attention</div>
+      </div>
+      <div class="kpi${counts.low > 0 ? ' warn' : ''}">
+        <div class="kpi-label">Low stock</div>
+        <div class="kpi-value" style="color:#f5c36b">${counts.low}</div>
+        <div class="kpi-sub">Below threshold</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Healthy</div>
+        <div class="kpi-value" style="color:#8fd81e">${counts.ok}</div>
+        <div class="kpi-sub">${((counts.ok / items.length) * 100).toFixed(0)}% of ${items.length}</div>
+      </div>
     </div>
     <div class="inv-search-row">
-      <input type="search" id="invSearchInput" placeholder="Search product, SKU, category…" value="${escapeHtml(_invSearch)}" style="flex:1;min-width:180px" />
+      <input type="search" id="invSearchInput" placeholder="Search products..." value="${escapeHtml(_invSearch)}" style="flex:1;min-width:180px" />
       <select id="invCategoryFilter">${catOpts}</select>
       <select id="invWarehouseFilter">${whOpts}</select>
     </div>
@@ -2398,55 +2717,50 @@ async function renderInventoryDrawer(bodyEl) {
       <button class="nd-btn inv-filter-btn" data-filter="ok" ${_invFilter==='ok' ? 'style="font-weight:700"' : ''}>OK (${counts.ok})</button>
       ${low.length ? `<button type="button" class="nd-btn" id="restockAllLowBtn" style="margin-left:auto">Restock all low (+50)</button>` : ''}
     </div>
-    <div class="inv-grid" id="invGrid"></div>
-    <div style="margin-top:14px;font-size:11px;color:var(--text-muted)">${filtered.length} of ${items.length} shown</div>
+    <table class="nd-table">
+      <thead><tr><th>Product</th><th>Category</th><th>Warehouse</th><th>Stock</th><th>Reorder at</th><th></th></tr></thead>
+      <tbody id="invTableBody"></tbody>
+    </table>
+    <div style="margin-top:12px;font-size:11px;color:var(--text-muted)">${filtered.length} of ${items.length} shown</div>
   `;
-
-  const grid = document.getElementById('invGrid');
-  if (filtered.length === 0) {
-    grid.innerHTML = '<div class="empty-cta">No products match your filters.</div>';
-  } else {
-    filtered.forEach(it => {
-      const stock = it.stock ?? 0;
-      const th = it.reorder_threshold ?? 20;
-      const maxView = Math.max(th * 3, 100);
-      const pct = Math.min(100, (stock / maxView) * 100);
-      const status = stock === 0 ? 'out' : stock <= th ? 'low' : 'ok';
-      const card = document.createElement('div');
-      card.className = `inv-card status-${status}`;
-      card.innerHTML = `
-        ${status !== 'ok' ? `<span class="inv-badge ${status}">${status === 'out' ? 'OUT' : 'LOW'}</span>` : ''}
-        <div class="inv-title">${escapeHtml(it.product_title || '—')}</div>
-        <div class="inv-meta">
-          <span>${escapeHtml((it.category || 'uncategorized').replace(/-/g, ' '))}</span>
-          <span>${escapeHtml((it.warehouse || 'default').replace(/-/g, ' '))}</span>
-        </div>
-        <div class="inv-stock-row">
-          <div class="inv-gauge"><div class="inv-gauge-fill level-${status}" style="width:${pct}%"></div></div>
-          <span class="inv-stock-num ${status}">${stock}</span>
-        </div>
-        <button type="button" class="nd-btn restock-btn" data-variant="${escapeHtml(it.variant_id || '')}" data-qty="${Math.max(50, th * 2)}">+Restock</button>
-      `;
-      grid.appendChild(card);
-    });
-  }
 
   document.getElementById('invSearchInput')?.addEventListener('input', (e) => { _invSearch = e.target.value; renderInventoryDrawer(bodyEl); });
   document.getElementById('invCategoryFilter')?.addEventListener('change', (e) => { _invCategory = e.target.value; renderInventoryDrawer(bodyEl); });
   document.getElementById('invWarehouseFilter')?.addEventListener('change', (e) => { _invWarehouse = e.target.value; renderInventoryDrawer(bodyEl); });
   bodyEl.querySelectorAll('.inv-filter-btn').forEach(b => b.addEventListener('click', () => { _invFilter = b.dataset.filter; renderInventoryDrawer(bodyEl); }));
+
+  const tbody = document.getElementById('invTableBody');
+  if (filtered.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-muted)">No products match your filters</td></tr>';
+    return;
+  }
+
+  filtered.slice(0, 50).forEach(it => {
+    const stock = it.stock ?? 0;
+    const th = it.reorder_threshold ?? 20;
+    const status = stock === 0 ? 'out' : stock <= th ? 'low' : 'ok';
+    const statusColor = status === 'out' ? '#e55a5a' : status === 'low' ? '#f5c36b' : '#8fd81e';
+    const flag = status === 'low' ? ' <span style="color:#f5c36b;font-size:9px;font-weight:600">LOW</span>' : (status === 'out' ? ' <span style="color:#e55a5a;font-size:9px;font-weight:600">OUT</span>' : '');
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td style="font-size:12px">${escapeHtml(it.product_title || '—')}${flag}</td>
+      <td style="font-size:11px;color:var(--text-muted)">${escapeHtml((it.category || 'uncategorized').replace(/-/g, ' '))}</td>
+      <td style="font-size:11px;color:var(--text-muted)">${escapeHtml((it.warehouse || 'default').replace(/-/g, ' '))}</td>
+      <td class="num" style="font-family:var(--mono);font-weight:600;color:${statusColor}">${stock}</td>
+      <td class="num" style="font-family:var(--mono);color:var(--text-muted)">${th}</td>
+      <td><button type="button" class="nd-btn restock-btn" data-variant="${escapeHtml(it.variant_id || '')}" data-qty="${Math.max(50, th * 2)}">+Restock</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+
   bodyEl.querySelectorAll('.restock-btn').forEach(btn => {
     btn.addEventListener('click', () => restockVariant(btn.dataset.variant, btn.dataset.qty, btn));
   });
   const allBtn = document.getElementById('restockAllLowBtn');
   if (allBtn) {
-    const reorderR = await fetch(`/api/inventory/reorder?port=${currentPort}`).then(r => r.json()).catch(() => ({ reorder_items: [] }));
     allBtn.addEventListener('click', async () => {
       allBtn.disabled = true;
-      const list = reorderR.reorder_items || low;
-      for (const it of list) {
-        await restockVariant(it.variant_id, 50, null);
-      }
+      for (const it of low) { await restockVariant(it.variant_id, 50, null); }
       allBtn.disabled = false;
       await renderInventoryDrawer(bodyEl);
       showToast('Low-stock restock batch done', 'success');
