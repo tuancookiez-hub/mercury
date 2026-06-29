@@ -1,32 +1,27 @@
-# React + TypeScript + Vite
+# Mercury Buyer Dashboard (React)
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React + TypeScript + Vite frontend for the NemoHermes buyer experience.
 
-Currently, two official plugins are available:
+This is the modern UI variant of the buyer dashboard. The production demo currently runs the Python-served HTML version at `src/hermes-skills/shopper/static/buyer_dashboard.html` on port 8095. This React app is the next-gen replacement, built with:
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- **React 19** + **TypeScript**
+- **Vite** (Oxc compiler)
+- **Bun** (package manager + runtime)
 
-## React Compiler
+## Develop
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+cd buyer-dashboard-react
+bun install
+bun run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+The dev server proxies API calls to the Python buyer dashboard backend at `http://127.0.0.1:8095`.
+
+## Build
+
+```bash
+bun run build
+```
+
+Output goes to `dist/` (gitignored).

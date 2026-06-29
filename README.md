@@ -125,48 +125,68 @@ python scripts/orchestrator_start.py
 ## Project structure
 
 ```
-NousHackathon/
-├── scripts/
-│   ├── orchestrator_start.py            # One-command startup
-│   ├── start_demo.ps1                   # Full demo (PowerShell)
-│   ├── restart_buyer_dashboard.sh       # Buyer :8095 (git-bash / Hermes)
-│   ├── restart_buyer_dashboard.ps1      # Buyer :8095 (interactive PowerShell only)
-│   └── start_buyer_dashboard.sh
+mercury/
 ├── src/
 │   ├── registry/
 │   │   └── main.py                      # Merchant registry (port 8090)
 │   ├── hermes-skills/
 │   │   ├── merchant/
+│   │   │   ├── SKILL.md                 # Merchant skill definition
 │   │   │   ├── scripts/
 │   │   │   │   ├── acp_server.py        # Parameterized merchant ACP server
-│   │   │   │   ├── combined_merchant_dashboard.py
-│   │   │   │   ├── exchange_theater.py   # Live ACP event trace
-│   │   │   │   └── order_handler.py
+│   │   │   │   ├── combined_merchant_dashboard.py  # Merchant console (:8096)
+│   │   │   │   ├── exchange_theater.py   # Live ACP event trace (:8097)
+│   │   │   │   ├── merchant_agent_bridge.py  # Merchant LLM bridge
+│   │   │   │   ├── catalog_manager.py    # Product catalog management
+│   │   │   │   └── order_handler.py      # Order processing logic
 │   │   │   └── static/
-│   │   │       └── merchant_dashboard.html
+│   │   │       ├── merchant_dashboard.html
+│   │   │       └── new_autoloop.js       # Auto-agent loop client
 │   │   └── shopper/
+│   │       ├── SKILL.md                 # Shopper skill definition
 │   │       ├── scripts/
-│   │       │   ├── buyer_dashboard.py       # Buyer web UI (host)
+│   │       │   ├── buyer_dashboard.py       # Buyer web UI (host, :8095)
 │   │       │   ├── buyer_agent_bridge.py    # LLM agent bridge (sandbox)
 │   │       │   ├── discover_merchants.py
+│   │       │   ├── search_products.py
 │   │       │   ├── compare_products.py
+│   │       │   ├── check_policy.py         # Budget & approval enforcement
 │   │       │   ├── buy_product.py
+│   │       │   ├── confirm_order.py
 │   │       │   └── get_audit.py
 │   │       └── static/
 │   │           └── buyer_dashboard.html
 │   ├── consumer/shopper.py              # CLI consumer mode
 │   ├── enterprise/procurement.py        # CLI enterprise/bulk mode
 │   ├── core/agent.py                    # Shared agent logic
-│   └── merchant/acp_server.py           # Original ACP server
+│   └── merchant/acp_server.py           # Original standalone ACP server
 ├── buyer-dashboard-react/               # React/Vite buyer UI (TypeScript)
+├── scripts/
+│   ├── orchestrator_start.py            # One-command startup
+│   ├── start_demo.ps1                   # Full demo (PowerShell)
+│   ├── bring_up_demo.ps1                # Demo environment setup
+│   ├── supervisor.py                    # Process supervisor
+│   ├── sync_merchant_acp.ps1            # Sync .env + restart ACP in sandbox
+│   ├── reset_demo_state.py              # Reset buyer chat + demo state
+│   ├── restart_buyer_dashboard.sh       # Buyer :8095 (git-bash)
+│   ├── restart_buyer_dashboard.ps1      # Buyer :8095 (PowerShell)
+│   ├── restart_merchant_dashboard.sh    # Merchant :8096
+│   ├── restart_merchant_dashboard.ps1   # Merchant :8096 (PowerShell)
+│   ├── restart_exchange_theater.sh      # Theater :8097
+│   ├── restart_merchant_acp_in_sandbox.sh
+│   ├── start_alice_sandbox.sh           # Alice merchant sandbox
+│   ├── start_bob_sandbox.sh             # Bob merchant sandbox
+│   └── ...
 ├── config/
-│   ├── merchants.json
+│   ├── merchants.json                   # Merchant registry config
 │   ├── products.json                    # 203-SKU supermarket catalog
 │   ├── nemoclaw-policy-*.yaml           # Sandbox network policies
 │   └── policy-*.yaml                    # Budget & approval policies
 ├── sandboxes/
-│   ├── community/Dockerfile
-│   └── enterprise/Dockerfile
+│   ├── community/Dockerfile             # Community tier container
+│   └── enterprise/Dockerfile            # Enterprise tier container
+├── tests/
+│   └── test_acp_loop.py                 # ACP integration test
 ├── docs/
 │   ├── ACP_COMMERCE_FLOW.md             # Full ACP flow documentation
 │   ├── design-concept-summary.md
@@ -177,7 +197,9 @@ NousHackathon/
 ├── .env.example                         # Environment template
 ├── docker-compose.yml
 ├── pyproject.toml
-└── HERMES_TIER.md                       # Tier architecture docs
+├── HERMES_TIER.md                       # Tier architecture docs
+├── LICENSE
+└── README.md
 ```
 
 ## How auto-pay works
