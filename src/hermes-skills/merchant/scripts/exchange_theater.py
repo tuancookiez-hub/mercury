@@ -3,19 +3,26 @@
 ACP Exchange Theater — middle pane for demo video (Option A).
 
 Serves a live timeline of ACP exchange events at http://127.0.0.1:8097/
-Polls merchant ACP server GET /api/exchange/recent on :8081.
+Background thread polls merchant ACP GET /api/exchange/recent on :8081.
+Browser /api/events reads from in-memory cache (no per-request ACP hop).
 """
+
+from __future__ import annotations
 
 import json
 import os
 import sys
-from http.server import HTTPServer, BaseHTTPRequestHandler
-from socketserver import ThreadingMixIn
-from urllib.parse import urlparse, parse_qs
+import threading
+import time
 import urllib.request
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from socketserver import ThreadingMixIn
+from urllib.parse import parse_qs, urlparse
 
 PORT = int(os.environ.get("EXCHANGE_THEATER_PORT", "8097"))
-ACP_BASE = os.environ.get("EXCHANGE_ACP_BASE", "http://127.0.0.1:8081")
+ACP_BASE = os.environ.get("EXCHANGE_ACP_BASE", "http://127.0.0.1:8081").rstrip("/")
+ACP_POLL_SEC = float(os.environ.get("EXCHANGE_ACP_POLL_SEC", "1.5"))
+ACP_TIMEOUT_SEC = float(os.environ.get("EXCHANGE_ACP_TIMEOUT_SEC", "4"))
 
 THEATER_HTML = r"""<!DOCTYPE html>
 <html lang="en">
@@ -150,12 +157,6 @@ let seen = new Set();
 const feed = document.getElementById('feed');
 const stack = document.getElementById('feedStack');
 
-function scrollTail(smooth) {
-  requestAnimationFrame(() => {
-    feed.scrollTo({ top: feed.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
-  });
-}
-
 function actorClass(a) {
   if (a === 'shopper_agent') return 'shopper_agent';
   if (a === 'stripe') return 'stripe';
@@ -206,6 +207,10 @@ async function poll() {
     const url = '/api/events?since_id=' + lastId;
     const r = await fetch(url);
     const d = await r.json();
+    if (d.acp_error && (!d.events || d.events.length === 0)) {
+      document.getElementById('status').textContent = 'LIVE · ACP reconnecting…';
+      return;
+    }
     if (!d.events || d.events.length === 0) {
       document.getElementById('status').textContent = 'LIVE · polling (no new events)';
       return;
@@ -236,7 +241,6 @@ async function bootstrap() {
     const d = await r.json();
     if (d.events && d.events.length) {
       stack.innerHTML = '';
-      // Sort oldest first — appendRow prepends each, so newest ends up at top
       const sorted = [...d.events].sort((a, b) => a.id - b.id);
       for (const ev of sorted) {
         seen.add(ev.id);
@@ -247,7 +251,7 @@ async function bootstrap() {
     }
   } catch (_) {}
   poll();
-  setInterval(poll, 500);
+  setInterval(poll, 1500);
 }
 bootstrap();
 </script>
@@ -256,54 +260,117 @@ bootstrap();
 """
 
 
+class AcpEventCache:
+    """Single background poller — avoids thread storms from browser polling."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._events: list[dict] = []
+        self._merchant_id: str | None = None
+        self._last_ok = 0.0
+        self._last_error: str | None = None
+        self._stop = threading.Event()
+        self._thread = threading.Thread(target=self._loop, name="acp-poller", daemon=True)
+
+    def start(self) -> None:
+        self._thread.start()
+
+    def stop(self) -> None:
+        self._stop.set()
+
+    def _fetch_acp(self) -> None:
+        url = f"{ACP_BASE}/api/exchange/recent?tail=250"
+        try:
+            with urllib.request.urlopen(url, timeout=ACP_TIMEOUT_SEC) as resp:
+                raw = resp.read()
+            payload = json.loads(raw.decode("utf-8", errors="replace"))
+            events = payload.get("events") or []
+            if not isinstance(events, list):
+                events = []
+            with self._lock:
+                self._events = events
+                self._merchant_id = payload.get("merchant_id")
+                self._last_ok = time.time()
+                self._last_error = None
+        except Exception as e:
+            with self._lock:
+                self._last_error = str(e)
+
+    def _loop(self) -> None:
+        while not self._stop.is_set():
+            self._fetch_acp()
+            self._stop.wait(ACP_POLL_SEC)
+
+    def query(self, since_id: int | None, tail: int | None, limit: int | None) -> bytes:
+        with self._lock:
+            events = list(self._events)
+            merchant_id = self._merchant_id
+            last_error = self._last_error
+            last_ok = self._last_ok
+
+        if since_id is not None:
+            events = [e for e in events if int(e.get("id") or 0) > since_id]
+        if tail is not None and tail > 0:
+            events = events[-tail:]
+        if limit is not None and limit > 0:
+            events = events[-limit:]
+
+        out: dict = {"events": events}
+        if merchant_id:
+            out["merchant_id"] = merchant_id
+        if last_error and (time.time() - last_ok) > ACP_POLL_SEC * 2:
+            out["acp_error"] = last_error
+            out["acp_base"] = ACP_BASE
+        return json.dumps(out).encode("utf-8")
+
+
+CACHE = AcpEventCache()
+
+
+def _safe_write(handler: BaseHTTPRequestHandler, data: bytes) -> None:
+    try:
+        handler.wfile.write(data)
+    except (BrokenPipeError, ConnectionAbortedError, ConnectionResetError):
+        pass
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         sys.stderr.write("[exchange_theater] " + (fmt % args) + "\n")
 
-    def _proxy_acp(self, path):
-        url = ACP_BASE.rstrip("/") + path
-        with urllib.request.urlopen(url, timeout=10) as resp:
-            return resp.read(), resp.status
-
     def do_GET(self):
         parsed = urlparse(self.path)
-        if parsed.path in ("/", "/exchange", "/theater"):
-            body = THEATER_HTML.encode("utf-8")
-            self.send_response(200)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
-            return
-        if parsed.path == "/api/events":
-            qs = parse_qs(parsed.query)
-            q = []
-            if "since_id" in qs:
-                q.append("since_id=" + qs["since_id"][0])
-            if "tail" in qs:
-                q.append("tail=" + qs["tail"][0])
-            if "limit" in qs:
-                q.append("limit=" + qs["limit"][0])
-            suffix = "?" + "&".join(q) if q else ""
-            try:
-                data, code = self._proxy_acp("/api/exchange/recent" + suffix)
+        try:
+            if parsed.path in ("/", "/exchange", "/theater"):
+                body = THEATER_HTML.encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                _safe_write(self, body)
+                return
+            if parsed.path == "/api/events":
+                qs = parse_qs(parsed.query)
+                since_id = int(qs["since_id"][0]) if "since_id" in qs else None
+                tail = int(qs["tail"][0]) if "tail" in qs else None
+                limit = int(qs["limit"][0]) if "limit" in qs else None
+                data = CACHE.query(since_id, tail, limit)
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")
                 self.send_header("Access-Control-Allow-Origin", "*")
                 self.send_header("Content-Length", str(len(data)))
                 self.end_headers()
-                self.wfile.write(data)
-            except Exception as e:
-                err = json.dumps({"events": [], "error": str(e), "acp_base": ACP_BASE}).encode()
-                self.send_response(200)
-                self.send_header("Content-Type", "application/json")
-                self.send_header("Access-Control-Allow-Origin", "*")
-                self.send_header("Content-Length", str(len(err)))
+                _safe_write(self, data)
+                return
+            self.send_response(404)
+            self.end_headers()
+        except Exception as e:
+            sys.stderr.write(f"[exchange_theater] handler error: {e}\n")
+            try:
+                self.send_response(500)
                 self.end_headers()
-                self.wfile.write(err)
-            return
-        self.send_response(404)
-        self.end_headers()
+            except Exception:
+                pass
 
 
 class ThreadedHTTPServer(ThreadingMixIn, HTTPServer):
@@ -311,9 +378,13 @@ class ThreadedHTTPServer(ThreadingMixIn, HTTPServer):
 
 
 def main():
+    CACHE.start()
     server = ThreadedHTTPServer(("0.0.0.0", PORT), Handler)
-    print(f"ACP Exchange Theater http://127.0.0.1:{PORT}/  (ACP feed: {ACP_BASE})")
-    server.serve_forever()
+    print(f"ACP Exchange Theater http://127.0.0.1:{PORT}/  (ACP feed: {ACP_BASE}, poll={ACP_POLL_SEC}s)")
+    try:
+        server.serve_forever()
+    finally:
+        CACHE.stop()
 
 
 if __name__ == "__main__":
