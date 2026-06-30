@@ -38,6 +38,12 @@ NemoHermes Buyer Agent:
   9. Merchant dashboard shows fulfillment pipeline: picking → packed → shipped → delivered
 ```
 
+## Live demo
+
+![Merchant Console in action](demoassets/demo-merchant-console.gif)
+
+The merchant console auto-briefs the shop owner, tracks revenue and orders in real time, surfaces top sellers, and flags low-stock items. The shop owner agent can advance fulfillment stages, restock inventory, and answer questions about sales — all from the chat input.
+
 ## Screenshots
 
 | Overview | User Journey | Live Demo |
@@ -47,7 +53,6 @@ NemoHermes Buyer Agent:
 | Safety & Trust | Security Zones | Technical Topology |
 |:---:|:---:|:---:|
 | ![Safety Architecture](demoassets/safety-trust-architecture.png) | ![Security Zones](demoassets/security-zones.png) | ![Technical Topology](demoassets/technical-topology.png) |
-
 ## Demo scenarios
 
 Open the buyer dashboard and click a demo chip to watch the agent plan and buy in real time:
